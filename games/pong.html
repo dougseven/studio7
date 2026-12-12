@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Neon Rally</title>
+<meta name="claude:search" content="Neon Rally is a 3D paddle-and-ball arcade game built with Three.js. Two glowing paddles volley a ball across a floating neon table, and the first to seven points wins. Play against a computer opponent on three difficulty levels or against a friend on one keyboard. A retro table-tennis style arcade duel with lighting, particles and synthesized sound.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--c1:#2ef2ff;--c2:#ff3d7f;--ink:#e8f6ff;--dim:rgba(232,246,255,.62);--bg:#04070d}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.5 "Chakra Petch",system-ui,sans-serif;overflow:hidden}
+#gl{display:block;position:fixed;inset:0;width:100%;height:100%}
+.ov{position:fixed;inset:0;display:grid;place-items:center;padding:16px;background:rgba(4,7,13,.5)}
+.ov[hidden],[hidden]{display:none}
+.card{text-align:center;max-width:540px;padding:28px 24px;border-radius:20px;background:rgba(4,9,18,.72);border:1px solid rgba(95,184,255,.22);backdrop-filter:blur(6px)}
+h1,h2{line-height:1.05;margin:0 0 8px;font-weight:700;color:#fff}
+h1{font-size:clamp(40px,9vw,60px);text-shadow:0 0 22px rgba(46,242,255,.8)}
+h1 b{color:var(--c2);text-shadow:0 0 22px rgba(255,61,127,.8)}
+h2{font-size:clamp(34px,7vw,48px)}
+p{margin:0 0 14px;color:var(--dim)}
+.seg{display:inline-flex;flex-wrap:wrap;justify-content:center;border:1px solid rgba(232,246,255,.22);border-radius:999px;padding:4px;margin:6px 4px}
+.seg button{background:none;border:0;color:var(--ink);font:inherit;font-size:15px;padding:8px 18px;min-height:44px;border-radius:999px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--c1);color:#03151b;font-weight:700}
+.go{display:block;margin:18px auto 6px;padding:12px 44px;min-height:50px;font:700 20px/1 "Chakra Petch",system-ui,sans-serif;color:#03151b;background:var(--c1);border:0;border-radius:999px;box-shadow:0 0 26px rgba(46,242,255,.5);cursor:pointer}
+.go.alt{background:none;color:var(--ink);box-shadow:none;border:1px solid rgba(232,246,255,.3);font-size:17px;padding:10px 32px}
+button:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.keys{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:4px;font-size:14px;color:var(--dim)}
+kbd{font:inherit;font-weight:700;color:var(--ink);border:1px solid rgba(232,246,255,.3);border-radius:6px;padding:0 6px}
+.k1{color:var(--c1)}.k2{color:var(--c2)}
+#hud{position:fixed;left:0;right:0;bottom:10px;display:flex;justify-content:center;gap:20px;font-size:14px;color:var(--dim);pointer-events:none}
+#rally{color:#fff3c4;font-weight:700}
+#mute{position:fixed;top:12px;right:12px;min-height:44px;padding:0 16px;font:500 14px "Chakra Petch",system-ui,sans-serif;color:var(--ink);background:rgba(4,9,18,.6);border:1px solid rgba(232,246,255,.22);border-radius:999px;cursor:pointer}
+</style>
+</head>
+<body>
+<canvas id="gl" aria-label="Game table"></canvas>
+<div id="hud"><span id="rally"></span><span id="hint" hidden><kbd>P</kbd> pause · <kbd>M</kbd> sound</span></div>
+<button id="mute" type="button">Sound on</button>
+
+<section id="menu" class="ov"><div class="card">
+  <h1>Neon <b>Rally</b></h1>
+  <p>A 3D paddle duel. First to 7 wins.</p>
+  <div class="seg" role="group" aria-label="Opponent">
+    <button type="button" data-mode="1" aria-pressed="true">Vs computer</button>
+    <button type="button" data-mode="2" aria-pressed="false">Two players</button>
+  </div>
+  <div class="seg" id="diffs" role="group" aria-label="Difficulty">
+    <button type="button" data-diff="0" aria-pressed="false">Easy</button>
+    <button type="button" data-diff="1" aria-pressed="true">Normal</button>
+    <button type="button" data-diff="2" aria-pressed="false">Hard</button>
+  </div>
+  <button type="button" id="start" class="go">Start</button>
+  <ul class="keys">
+    <li><span class="k1">Cyan (left)</span>: <kbd>W</kbd> <kbd>S</kbd> or the mouse</li>
+    <li><span class="k2">Pink (right)</span>: <kbd>↑</kbd> <kbd>↓</kbd> in two-player mode</li>
+    <li><kbd>P</kbd> or <kbd>Esc</kbd> pause · <kbd>M</kbd> sound · <kbd>Enter</kbd> start</li>
+  </ul>
+</div></section>
+
+<section id="pause" class="ov" hidden><div class="card">
+  <h2>Paused</h2>
+  <button type="button" id="resume" class="go">Resume</button>
+  <button type="button" id="quit1" class="go alt">Quit to menu</button>
+</div></section>
+
+<section id="over" class="ov" hidden><div class="card">
+  <h2 id="winner">You win</h2>
+  <p id="final"></p>
+  <button type="button" id="again" class="go">Play again</button>
+  <button type="button" id="quit2" class="go alt">Menu</button>
+</div></section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const $ = s => document.querySelector(s);
+if (!window.THREE) {
+  $('#menu p').textContent = 'The 3D engine could not load. Check your connection and reload.';
+  $('#start').hidden = true;
+} else {
+
+/* ---------- constants ---------- */
+const TW = 32, TD = 20, R = .45, PW = .8, PH = 1.1, PL = 4.2, PHALF = PL / 2;
+const PX = TW / 2 - 1.6, L = TD / 2 - R, PZMAX = TD / 2 - PHALF;
+const BASE = 15, MAXS = 38, ACC = 1.055, PSPEED = 24, WIN = 7;
+const C1 = 0x2ef2ff, C2 = 0xff3d7f, CB = 0xfff3c4, WALL = 0x5fb8ff;
+const AI = [
+  { spd: 12, react: .3, err: 2.2, predict: false },
+  { spd: 17, react: .16, err: 1.2, predict: true },
+  { spd: 23, react: .07, err: .45, predict: true }
+];
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---------- prefs ---------- */
+const S = { mode: 1, diff: 1, score: [0, 0], serveDir: 1 };
+try { const p = JSON.parse(localStorage.getItem('neonRally') || '{}'); if (p.mode) S.mode = p.mode; if (p.diff != null) S.diff = p.diff; } catch (e) {}
+const savePrefs = () => { try { localStorage.setItem('neonRally', JSON.stringify({ mode: S.mode, diff: S.diff })); } catch (e) {} };
+
+/* ---------- renderer / scene ---------- */
+const canvas = $('#gl');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x04070d);
+scene.fog = new THREE.Fog(0x04070d, 45, 110);
+const camera = new THREE.PerspectiveCamera(45, 1, .1, 300);
+const camBase = new THREE.Vector3(), camLook = new THREE.Vector3(0, 0, -.5);
+
+function glowTexture() {
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  const g = c.getContext('2d'), r = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(.22, 'rgba(255,255,255,.5)'); r.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = r; g.fillRect(0, 0, 128, 128);
+  return new THREE.CanvasTexture(c);
+}
+const glow = glowTexture();
+const addMat = (color, opacity) => new THREE.MeshBasicMaterial({ map: glow, color, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false });
+function floorGlow(color, w, d, op) {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), addMat(color, op));
+  m.rotation.x = -Math.PI / 2; m.position.y = .03; scene.add(m); return m;
+}
+
+/* lights */
+scene.add(new THREE.AmbientLight(0x6080a0, .45));
+const sun = new THREE.DirectionalLight(0xdfefff, .55);
+sun.position.set(-6, 30, 10); sun.castShadow = true;
+Object.assign(sun.shadow.camera, { left: -20, right: 20, top: 14, bottom: -14, near: 5, far: 60 });
+sun.shadow.mapSize.set(1024, 1024);
+scene.add(sun);
+
+/* table surface (canvas texture with grid, centre line and circle) */
+function tableTexture() {
+  const c = document.createElement('canvas'); c.width = 1280; c.height = 800;
+  const g = c.getContext('2d');
+  g.fillStyle = '#0a1626'; g.fillRect(0, 0, 1280, 800);
+  g.strokeStyle = 'rgba(95,184,255,.08)'; g.lineWidth = 2;
+  for (let x = 0; x <= 1280; x += 40) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, 800); g.stroke(); }
+  for (let y = 0; y <= 800; y += 40) { g.beginPath(); g.moveTo(0, y); g.lineTo(1280, y); g.stroke(); }
+  g.strokeStyle = 'rgba(200,230,255,.55)'; g.lineWidth = 6; g.setLineDash([26, 20]);
+  g.beginPath(); g.moveTo(640, 0); g.lineTo(640, 800); g.stroke();
+  g.setLineDash([]); g.lineWidth = 4; g.strokeStyle = 'rgba(200,230,255,.3)';
+  g.beginPath(); g.arc(640, 400, 110, 0, Math.PI * 2); g.stroke();
+  g.fillStyle = 'rgba(46,242,255,.10)'; g.fillRect(0, 0, 70, 800);
+  g.fillStyle = 'rgba(255,61,127,.10)'; g.fillRect(1210, 0, 70, 800);
+  const t = new THREE.CanvasTexture(c); t.anisotropy = renderer.capabilities.getMaxAnisotropy(); return t;
+}
+const tTex = tableTexture();
+const top = new THREE.Mesh(new THREE.PlaneGeometry(TW, TD), new THREE.MeshStandardMaterial({ map: tTex, emissiveMap: tTex, emissive: 0xffffff, emissiveIntensity: .35, roughness: .55, metalness: .25 }));
+top.rotation.x = -Math.PI / 2; top.receiveShadow = true; scene.add(top);
+const baseGeo = new THREE.BoxGeometry(TW + 1, 1.4, TD + 1.4);
+const base = new THREE.Mesh(baseGeo, new THREE.MeshStandardMaterial({ color: 0x060c17, roughness: .7, metalness: .3 }));
+base.position.y = -.72; scene.add(base);
+const baseEdge = new THREE.LineSegments(new THREE.EdgesGeometry(baseGeo), new THREE.LineBasicMaterial({ color: 0x1d5a8f }));
+baseEdge.position.copy(base.position); scene.add(baseEdge);
+
+/* side walls */
+const walls = [-1, 1].map(s => {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(TW + 1, .5, .4), new THREE.MeshBasicMaterial({ color: WALL }));
+  m.position.set(0, .25, s * (TD / 2 + .2)); scene.add(m);
+  const pool = floorGlow(WALL, TW + 2, 2.6, .22); pool.position.z = s * (TD / 2 - .4);
+  return { m, pool, flash: 0 };
+});
+const wallCol = new THREE.Color(WALL), white = new THREE.Color(0xffffff);
+
+/* floor grid and stars */
+const grid = new THREE.GridHelper(260, 130, 0x1d4a78, 0x0f2540); grid.position.y = -9; scene.add(grid);
+{
+  const n = 700, pos = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * Math.PI * 2, r = 70 + Math.random() * 60;
+    pos.set([Math.cos(a) * r, -4 + Math.random() * 70, Math.sin(a) * r], i * 3);
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  scene.add(new THREE.Points(g, new THREE.PointsMaterial({ color: 0x7fb2dd, size: .5, fog: false })));
+}
+
+/* paddles */
+function makePaddle(color, x, side) {
+  const g = new THREE.Group(), geo = new THREE.BoxGeometry(PW, PH, PL);
+  const core = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0x0b1220, emissive: color, emissiveIntensity: .55, roughness: .35, metalness: .4 }));
+  core.castShadow = true;
+  g.add(core, new THREE.LineSegments(new THREE.EdgesGeometry(geo), new THREE.LineBasicMaterial({ color })));
+  const cap = new THREE.Mesh(new THREE.BoxGeometry(PW * .5, .06, PL * .86), new THREE.MeshBasicMaterial({ color }));
+  cap.position.y = PH / 2 + .03; g.add(cap);
+  g.position.set(x, PH / 2, 0); scene.add(g);
+  const pool = floorGlow(color, 5, 8.5, .55); pool.position.x = x;
+  const light = new THREE.PointLight(color, 1.1, 12, 1.5); light.position.set(x + side * 1.3, 1.8, 0); scene.add(light);
+  return { g, core, pool, light, x, side, face: x + side * PW / 2, z: 0, v: 0, target: 0, think: 0, err: 0, squash: 0, color };
+}
+const pad = [makePaddle(C1, -PX, 1), makePaddle(C2, PX, -1)];
+
+/* ball, halo, light, trail */
+const ballMesh = new THREE.Mesh(new THREE.SphereGeometry(R, 28, 18), new THREE.MeshBasicMaterial({ color: CB }));
+ballMesh.castShadow = true; scene.add(ballMesh);
+const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glow, color: CB, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: .85 }));
+halo.scale.set(3.2, 3.2, 1); scene.add(halo);
+const ballPool = floorGlow(CB, 3.6, 3.6, .5);
+const ballLight = new THREE.PointLight(CB, 1.4, 10, 1.5); scene.add(ballLight);
+const TRAIL = 14, hist = [], trail = [];
+for (let i = 0; i < TRAIL; i++) {
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glow, color: CB, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0 }));
+  scene.add(s); trail.push(s);
+}
+
+/* score boards (canvas textures standing behind the far wall) */
+const boards = [0, 1].map(i => {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 300;
+  const tex = new THREE.CanvasTexture(c);
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(4.3, 5.04), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false }));
+  m.position.set(i ? 6.5 : -6.5, 2.7, -TD / 2 - 2.6); scene.add(m);
+  return { c, tex, m, flash: 0 };
+});
+function drawBoard(i) {
+  const b = boards[i], g = b.c.getContext('2d'), col = i ? '#ff3d7f' : '#2ef2ff';
+  const label = S.mode === 1 ? (i ? 'CPU' : 'You') : (i ? 'Pink' : 'Cyan');
+  g.clearRect(0, 0, 256, 300);
+  g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+  g.shadowColor = col; g.shadowBlur = 28; g.fillStyle = col;
+  g.font = '700 210px "Chakra Petch", system-ui, sans-serif'; g.fillText(String(S.score[i]), 128, 228);
+  g.shadowBlur = 10; g.fillStyle = 'rgba(232,246,255,.85)';
+  g.font = '500 40px "Chakra Petch", system-ui, sans-serif'; g.fillText(label, 128, 286);
+  b.tex.needsUpdate = true;
+}
+const drawBoards = () => { drawBoard(0); drawBoard(1); };
+drawBoards();
+if (document.fonts) document.fonts.ready.then(drawBoards);
+
+/* particles */
+const PN = 500, pPos = new Float32Array(PN * 3).fill(-100), pCol = new Float32Array(PN * 3), pBase = new Float32Array(PN * 3), pVel = new Float32Array(PN * 3), pLife = new Float32Array(PN);
+const pGeo = new THREE.BufferGeometry();
+pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+pGeo.setAttribute('color', new THREE.BufferAttribute(pCol, 3));
+const parts = new THREE.Points(pGeo, new THREE.PointsMaterial({ size: .55, map: glow, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+parts.frustumCulled = false; scene.add(parts);
+let pNext = 0;
+function burst(x, y, z, color, n, spd) {
+  const c = new THREE.Color(color);
+  for (let k = 0; k < n; k++) {
+    const i = pNext; pNext = (pNext + 1) % PN;
+    const th = Math.random() * Math.PI * 2, ph = Math.random() * Math.PI * .5, v = spd * (.3 + Math.random() * .7);
+    pPos.set([x, y, z], i * 3);
+    pVel.set([Math.cos(th) * Math.cos(ph) * v, Math.sin(ph) * v + 2, Math.sin(th) * Math.cos(ph) * v], i * 3);
+    pBase.set([c.r, c.g, c.b], i * 3);
+    pLife[i] = .5 + Math.random() * .7;
+  }
+}
+function updateParts(dt) {
+  for (let i = 0; i < PN; i++) {
+    if (pLife[i] <= 0) continue;
+    pLife[i] -= dt; const j = i * 3;
+    if (pLife[i] <= 0) { pPos[j + 1] = -100; continue; }
+    pVel[j + 1] -= 14 * dt;
+    pPos[j] += pVel[j] * dt; pPos[j + 1] += pVel[j + 1] * dt; pPos[j + 2] += pVel[j + 2] * dt;
+    if (pPos[j + 1] < .05 && pVel[j + 1] < 0 && Math.abs(pPos[j]) < TW / 2 && Math.abs(pPos[j + 2]) < TD / 2) { pPos[j + 1] = .05; pVel[j + 1] *= -.4; }
+    const f = Math.min(1, pLife[i] * 1.6);
+    pCol[j] = pBase[j] * f; pCol[j + 1] = pBase[j + 1] * f; pCol[j + 2] = pBase[j + 2] * f;
+  }
+  pGeo.attributes.position.needsUpdate = true; pGeo.attributes.color.needsUpdate = true;
+}
+
+/* ---------- audio ---------- */
+let ac = null, muted = false;
+function audio() {
+  if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; } }
+  if (ac.state === 'suspended') ac.resume().catch(() => {});
+}
+function tone(f, dur, type = 'square', vol = .1, slide = 0) {
+  if (!ac || muted || demo) return;
+  const t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, t);
+  if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(40, f * slide), t + dur);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+  o.connect(g).connect(ac.destination); o.start(t); o.stop(t + dur + .02);
+}
+const sfx = {
+  paddle: () => tone(330 + Math.min(rally, 24) * 16, .08, 'square', .08),
+  wall: () => tone(210, .07, 'triangle', .14),
+  serve: () => tone(520, .06, 'sine', .08),
+  point: () => tone(760, .4, 'sawtooth', .06, .3),
+  win: () => [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => tone(f, .2, 'square', .07), i * 120)),
+  lose: () => [392, 330, 262].forEach((f, i) => setTimeout(() => tone(f, .25, 'triangle', .12), i * 160))
+};
+
+/* ---------- game state ---------- */
+const ball = { x: 0, y: R, z: 0, vx: 0, vz: 0, speed: 0 };
+let phase = 'serve', demo = true, paused = false, serveT = 1, pointT = 0, rally = 0, shake = 0, nextDir = 1, t = 0;
+const keys = {};
+let mouseActive = false, mouseZ = 0;
+
+function serve(dir) {
+  Object.assign(ball, { x: 0, y: R, z: 0, vx: 0, vz: 0, speed: 0 });
+  S.serveDir = dir; serveT = demo ? .7 : 1.1; phase = 'serve'; rally = 0; hist.length = 0;
+}
+function launch() {
+  const a = (Math.random() * 2 - 1) * .45;
+  ball.speed = BASE; ball.vx = Math.cos(a) * BASE * S.serveDir; ball.vz = Math.sin(a) * BASE;
+  pad.forEach(p => p.err = Math.random() * 2 - 1);
+  phase = 'play'; sfx.serve();
+}
+function predictZ(x) {
+  const tt = (x - ball.x) / ball.vx;
+  if (!(tt > 0)) return ball.z;
+  const span = 2 * L, z = ball.z + ball.vz * tt;
+  let u = ((z + L) % (2 * span) + 2 * span) % (2 * span);
+  if (u > span) u = 2 * span - u;
+  return u - L;
+}
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+function movePaddles(dt) {
+  pad.forEach((p, i) => {
+    const prev = p.z;
+    const ai = demo || (i === 1 && S.mode === 1);
+    if (ai) {
+      const prof = demo ? AI[1] : AI[S.diff];
+      p.think -= dt;
+      if (p.think <= 0) {
+        p.think = prof.react;
+        const coming = phase === 'play' && ball.vx * p.side < 0;
+        p.target = coming ? (prof.predict ? predictZ(p.face) : ball.z) + p.err * prof.err
+                          : (phase === 'play' ? ball.z * .3 : 0);
+      }
+      const d = p.target - p.z;
+      if (Math.abs(d) > .08) p.z += Math.sign(d) * Math.min(Math.abs(d), prof.spd * dt);
+    } else {
+      const up = i === 0 ? keys.KeyW || (S.mode === 1 && keys.ArrowUp) : keys.ArrowUp;
+      const dn = i === 0 ? keys.KeyS || (S.mode === 1 && keys.ArrowDown) : keys.ArrowDown;
+      const dir = (dn ? 1 : 0) - (up ? 1 : 0);
+      if (dir) { p.z += dir * PSPEED * dt; if (i === 0) mouseActive = false; }
+      else if (i === 0 && mouseActive) p.z += (mouseZ - p.z) * Math.min(1, dt * 16);
+    }
+    p.z = clamp(p.z, -PZMAX, PZMAX);
+    p.v = dt > 0 ? (p.z - prev) / dt : 0;
+  });
+}
+
+function hitPaddle(p) {
+  ball.x = p.face + p.side * R;
+  const rel = clamp((ball.z - p.z) / (PHALF + R), -1, 1);
+  const a = clamp(rel * 1.0 + clamp(p.v / PSPEED, -1, 1) * .18, -1.1, 1.1);
+  ball.speed = Math.min(MAXS, ball.speed * ACC);
+  ball.vx = Math.cos(a) * ball.speed * p.side; ball.vz = Math.sin(a) * ball.speed;
+  p.squash = 1; rally++;
+  pad.forEach(q => { if (q !== p) { q.err = Math.random() * 2 - 1; q.think = 0; } });
+  burst(p.face, .6, ball.z, p.color, 22, 7);
+  shake = Math.max(shake, .12);
+  sfx.paddle();
+}
+function hitWall(s) {
+  const w = walls[s > 0 ? 1 : 0]; w.flash = 1;
+  burst(ball.x, .5, s * TD / 2, WALL, 10, 4);
+  sfx.wall();
+}
+function scored(who) {
+  phase = 'point'; pointT = demo ? .6 : 1.3; nextDir = who === 0 ? 1 : -1;
+  const gx = who === 0 ? TW / 2 : -TW / 2;
+  burst(gx, .8, clamp(ball.z, -L, L), pad[who].color, demo ? 50 : 140, demo ? 8 : 13);
+  if (demo) return;
+  S.score[who]++; drawBoard(who); boards[who].flash = 1;
+  shake = Math.max(shake, .7);
+  sfx.point();
+}
+function stepBall(dt) {
+  const n = Math.max(1, Math.ceil(ball.speed * dt / .2)), h = dt / n;
+  for (let k = 0; k < n; k++) {
+    ball.x += ball.vx * h; ball.z += ball.vz * h;
+    if (ball.z > L) { ball.z = 2 * L - ball.z; ball.vz = -Math.abs(ball.vz); hitWall(1); }
+    else if (ball.z < -L) { ball.z = -2 * L - ball.z; ball.vz = Math.abs(ball.vz); hitWall(-1); }
+    for (const p of pad) {
+      if (ball.vx * p.side >= 0) continue;
+      const gap = p.side * (ball.x - p.side * R - p.face);
+      if (gap <= 0 && gap > -PW - .6 && Math.abs(ball.z - p.z) <= PHALF + R) { hitPaddle(p); break; }
+    }
+    const over = Math.abs(ball.x) - TW / 2;
+    ball.y = over > 0 ? R - over * over * 1.2 : R;
+    if (ball.x < -TW / 2 - 1.6) return scored(1);
+    if (ball.x > TW / 2 + 1.6) return scored(0);
+  }
+}
+
+function update(dt) {
+  movePaddles(dt);
+  if (phase === 'serve') { serveT -= dt; if (serveT <= 0) launch(); }
+  else if (phase === 'play') stepBall(dt);
+  else if (phase === 'point') {
+    pointT -= dt;
+    if (pointT <= 0) {
+      if (!demo && Math.max(...S.score) >= WIN) gameOver();
+      else serve(nextDir);
+    }
+  }
+}
+
+/* ---------- visuals ---------- */
+function render(dt) {
+  t += dt;
+  const showBall = phase === 'play' || phase === 'serve' || (phase === 'point' && ball.y > -4);
+  const pulse = phase === 'serve' ? .75 + .25 * Math.sin(t * 14) : 1;
+  ballMesh.visible = halo.visible = ballPool.visible = showBall;
+  ballMesh.position.set(ball.x, ball.y, ball.z);
+  halo.position.copy(ballMesh.position); halo.scale.setScalar(3.2 * pulse);
+  ballPool.position.set(ball.x, .03, ball.z); ballPool.material.opacity = Math.max(0, .5 * (1 + Math.min(0, ball.y) / 2));
+  ballLight.position.set(ball.x, ball.y + 1.2, ball.z); ballLight.intensity = showBall ? 1.4 * pulse : 0;
+
+  if (phase === 'play') { hist.unshift(ball.x, ball.y, ball.z); if (hist.length > TRAIL * 3) hist.length = TRAIL * 3; }
+  else if (phase !== 'point') hist.length = 0;
+  trail.forEach((s, i) => {
+    const j = i * 3, on = j + 2 < hist.length && showBall;
+    s.visible = on;
+    if (on) { s.position.set(hist[j], hist[j + 1], hist[j + 2]); const f = 1 - i / TRAIL; s.material.opacity = .45 * f * Math.min(1, ball.speed / 22); s.scale.setScalar(1.5 * f + .3); }
+  });
+
+  pad.forEach(p => {
+    p.squash *= Math.exp(-dt * 9);
+    p.g.position.z = p.z; p.g.scale.set(1 + p.squash * .7, 1 + p.squash * .15, 1 - p.squash * .06);
+    p.core.material.emissiveIntensity = .55 + p.squash * 1.4;
+    p.pool.position.z = p.z; p.pool.material.opacity = .55 + p.squash * .4;
+    p.light.position.z = p.z; p.light.intensity = 1.1 + p.squash * 2.4;
+  });
+  walls.forEach(w => {
+    w.flash *= Math.exp(-dt * 7);
+    w.m.material.color.copy(wallCol).lerp(white, w.flash);
+    w.pool.material.opacity = .22 + w.flash * .5;
+  });
+  boards.forEach(b => { b.flash *= Math.exp(-dt * 4); b.m.scale.setScalar(1 + b.flash * .18); });
+  updateParts(dt);
+
+  shake *= Math.exp(-dt * 6);
+  const cam = camera.position.copy(camBase);
+  if (demo && !reduce) cam.applyAxisAngle(new THREE.Vector3(0, 1, 0), Math.sin(t * .12) * .38);
+  else if (!reduce) cam.x += ball.x * .05;
+  if (!reduce && shake > .002) cam.add(new THREE.Vector3((Math.random() - .5) * shake, (Math.random() - .5) * shake, (Math.random() - .5) * shake));
+  camera.lookAt(camLook);
+  boards.forEach(b => b.m.quaternion.copy(camera.quaternion));
+
+  $('#rally').textContent = !demo && phase === 'play' && rally >= 3 ? 'Rally ' + rally : '';
+  renderer.render(scene, camera);
+}
+
+function fit() {
+  const w = innerWidth, h = innerHeight, a = w / h;
+  renderer.setSize(w, h, false);
+  camera.aspect = a; camera.updateProjectionMatrix();
+  const dir = new THREE.Vector3(0, 26, 21).normalize();
+  const hf = Math.atan(Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * a);
+  const d = Math.max(33.4, 20.5 / Math.tan(hf));
+  camBase.copy(dir).multiplyScalar(d);
+  scene.fog.near = d + 12; scene.fog.far = d + 80;
+}
+addEventListener('resize', fit); fit();
+
+/* ---------- flow ---------- */
+const menu = $('#menu'), pauseOv = $('#pause'), overOv = $('#over');
+function syncMenu() {
+  document.querySelectorAll('[data-mode]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.mode === S.mode)));
+  document.querySelectorAll('[data-diff]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.diff === S.diff)));
+  $('#diffs').hidden = S.mode !== 1;
+}
+function start() {
+  audio(); demo = false; paused = false;
+  S.score = [0, 0]; drawBoards();
+  menu.hidden = pauseOv.hidden = overOv.hidden = true; $('#hint').hidden = false;
+  pad.forEach(p => { p.z = 0; p.target = 0; });
+  serve(Math.random() < .5 ? 1 : -1);
+  canvas.focus && canvas.blur();
+}
+function toMenu() {
+  demo = true; paused = false; mouseActive = false;
+  S.score = [0, 0]; drawBoards();
+  pauseOv.hidden = overOv.hidden = true; menu.hidden = false; $('#hint').hidden = true;
+  serve(1); $('#start').focus();
+}
+function togglePause(force) {
+  if (demo || phase === 'over') return;
+  paused = force != null ? force : !paused;
+  pauseOv.hidden = !paused;
+  if (paused) $('#resume').focus();
+}
+function gameOver() {
+  phase = 'over';
+  const w = S.score[0] > S.score[1] ? 0 : 1;
+  $('#winner').textContent = S.mode === 1 ? (w === 0 ? 'You win' : 'Computer wins') : (w === 0 ? 'Cyan wins' : 'Pink wins');
+  $('#winner').style.color = w === 0 ? 'var(--c1)' : 'var(--c2)';
+  $('#final').textContent = `Final score ${S.score[0]} – ${S.score[1]}`;
+  overOv.hidden = false; $('#hint').hidden = true; $('#again').focus();
+  (S.mode === 1 && w === 1 ? sfx.lose : sfx.win)();
+  burst(0, 1, 0, pad[w].color, 200, 16);
+}
+
+document.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => { audio(); S.mode = +b.dataset.mode; syncMenu(); drawBoards(); savePrefs(); }));
+document.querySelectorAll('[data-diff]').forEach(b => b.addEventListener('click', () => { audio(); S.diff = +b.dataset.diff; syncMenu(); savePrefs(); }));
+$('#start').addEventListener('click', start);
+$('#again').addEventListener('click', start);
+$('#resume').addEventListener('click', () => togglePause(false));
+$('#quit1').addEventListener('click', toMenu);
+$('#quit2').addEventListener('click', toMenu);
+const muteBtn = $('#mute');
+function toggleMute() { muted = !muted; muteBtn.textContent = muted ? 'Sound off' : 'Sound on'; }
+muteBtn.addEventListener('click', () => { audio(); toggleMute(); muteBtn.blur(); });
+
+addEventListener('keydown', e => {
+  if (['ArrowUp', 'ArrowDown', 'Space'].includes(e.code)) e.preventDefault();
+  audio();
+  keys[e.code] = true;
+  if (e.repeat) return;
+  if (e.code === 'KeyP' || e.code === 'Escape') togglePause();
+  else if (e.code === 'KeyM') toggleMute();
+  else if (e.code === 'Enter' && document.activeElement?.tagName !== 'BUTTON' && (!menu.hidden || !overOv.hidden)) start();
+});
+addEventListener('keyup', e => { keys[e.code] = false; });
+addEventListener('blur', () => { for (const k in keys) keys[k] = false; togglePause(true); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) togglePause(true); });
+
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hitPt = new THREE.Vector3();
+addEventListener('mousemove', e => {
+  if (demo || paused) return;
+  ndc.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+  ray.setFromCamera(ndc, camera);
+  if (ray.ray.intersectPlane(plane, hitPt)) { mouseZ = hitPt.z; mouseActive = true; }
+});
+
+/* ---------- loop ---------- */
+syncMenu(); drawBoards(); serve(1);
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(.033, (now - last) / 1000); last = now;
+  if (!paused) update(dt);
+  render(paused ? 0 : dt);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+}
+}
+</script>
+</body>
+</html>
