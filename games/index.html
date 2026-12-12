@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Studio 7 Arcade | Games &amp; Countdown</title>
-<meta name="description" content="Play Neon Rally, the Neon Coil snake arena, the Stormydoku logic puzzle and Mexican Train dominoes, or celebrate midnight with a neon 3D New Year's Eve countdown clock and fireworks in the Studio 7 Arcade.">
+<meta name="description" content="Play Neon Rally, the Neon Coil snake arena, the Rimfall tube shooter, the Stormydoku logic puzzle and Mexican Train dominoes, or celebrate midnight with a neon 3D New Year's Eve countdown clock and fireworks in the Studio 7 Arcade.">
 <style>
 :root{color-scheme:dark;--bg:#04070d;--surface:#0a1422;--ink:#e8f6ff;--muted:#a6b9cd;--cyan:#2ef2ff;--pink:#ff3d7f;--line:#29415b}
 *{box-sizing:border-box}
@@ -57,7 +57,7 @@ footer p{margin:0}
 <main class="wrap">
   <p class="eyebrow">Games &amp; celebrations</p>
   <h1>A little competition.<br>A lot of <span>neon.</span></h1>
-  <p class="intro">Chase the next point, grow the longest snake, help Stormy's pack nap, build your train, or count down to midnight. Pick a game or start the New Year's Eve celebration below.</p>
+  <p class="intro">Chase the next point, grow the longest snake, hold the rim, help Stormy's pack nap, build your train, or count down to midnight. Pick a game or start the New Year's Eve celebration below.</p>
   <section aria-labelledby="games-heading">
     <div class="section-title"><h2 id="games-heading">Games &amp; experiences</h2></div>
     <article class="game" aria-labelledby="neon-rally-title">
@@ -142,6 +142,57 @@ footer p{margin:0}
         <p class="description">Steer a glowing snake around a neon arena, eat orbs to grow, and boost to cut off up to 17 computer snakes. If your head hits another snake's body or the edge, you're out. Choose Easy, Normal or Hard.</p>
         <a class="play" href="coil.html">Play Neon Coil <span aria-hidden="true">&rarr;</span></a>
         <p class="controls">Works on computers, phones and tablets. Steer with the mouse or arrow keys and hold click or Space to boost; on touch screens, drag to steer and hold Boost.</p>
+      </div>
+    </article>
+    <article class="game" aria-labelledby="rimfall-title">
+      <div class="preview" aria-hidden="true">
+        <svg viewBox="0 0 480 300" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <filter id="glow3" x="-50%" y="-50%" width="200%" height="200%">
+              <feGaussianBlur stdDeviation="5"/>
+            </filter>
+            <radialGradient id="wellShade" cx="240" cy="132" r="126" gradientUnits="userSpaceOnUse">
+              <stop offset="0" stop-color="#04070d" stop-opacity=".95"/>
+              <stop offset=".6" stop-color="#04070d" stop-opacity=".35"/>
+              <stop offset="1" stop-color="#04070d" stop-opacity="0"/>
+            </radialGradient>
+          </defs>
+          <path d="M 215.4 273.6 L 264.6 273.6 L 247.0 167.3 L 233.0 167.3 Z" fill="#0f3a44"/><path d="M 264.6 273.6 L 310.0 254.8 L 260.0 161.9 L 247.0 167.3 Z" fill="#0b2e37"/><path d="M 310.0 254.8 L 344.8 220.0 L 269.9 152.0 L 260.0 161.9 Z" fill="#0f3a44"/><path d="M 344.8 220.0 L 363.6 174.6 L 275.3 139.0 L 269.9 152.0 Z" fill="#0b2e37"/><path d="M 363.6 174.6 L 363.6 125.4 L 275.3 125.0 L 275.3 139.0 Z" fill="#0f3a44"/><path d="M 363.6 125.4 L 344.8 80.0 L 269.9 112.0 L 275.3 125.0 Z" fill="#0b2e37"/><path d="M 344.8 80.0 L 310.0 45.2 L 260.0 102.1 L 269.9 112.0 Z" fill="#0f3a44"/><path d="M 310.0 45.2 L 264.6 26.4 L 247.0 96.7 L 260.0 102.1 Z" fill="#0b2e37"/><path d="M 264.6 26.4 L 215.4 26.4 L 233.0 96.7 L 247.0 96.7 Z" fill="#0f3a44"/><path d="M 215.4 26.4 L 170.0 45.2 L 220.0 102.1 L 233.0 96.7 Z" fill="#0b2e37"/><path d="M 170.0 45.2 L 135.2 80.0 L 210.1 112.0 L 220.0 102.1 Z" fill="#0f3a44"/><path d="M 135.2 80.0 L 116.4 125.4 L 204.7 125.0 L 210.1 112.0 Z" fill="#0b2e37"/><path d="M 116.4 125.4 L 116.4 174.6 L 204.7 139.0 L 204.7 125.0 Z" fill="#0f3a44"/><path d="M 116.4 174.6 L 135.2 220.0 L 210.1 152.0 L 204.7 139.0 Z" fill="#0b2e37"/><path d="M 135.2 220.0 L 170.0 254.8 L 220.0 161.9 L 210.1 152.0 Z" fill="#0f3a44"/><path d="M 170.0 254.8 L 215.4 273.6 L 233.0 167.3 L 220.0 161.9 Z" fill="#0b2e37"/>
+          <path d="M 215.4 273.6 L 264.6 273.6 L 310.0 254.8 L 344.8 220.0 L 363.6 174.6 L 363.6 125.4 L 344.8 80.0 L 310.0 45.2 L 264.6 26.4 L 215.4 26.4 L 170.0 45.2 L 135.2 80.0 L 116.4 125.4 L 116.4 174.6 L 135.2 220.0 L 170.0 254.8 Z" fill="url(#wellShade)"/>
+          <path d="M 215.4 273.6 L 264.6 273.6 L 247.0 167.3 L 233.0 167.3 Z" fill="#2ef2ff" opacity=".22"/>
+          <path d="M 219.8 247.0 L 260.2 247.0 L 297.5 231.6 L 326.1 203.0 L 341.5 165.7 L 341.5 125.3 L 326.1 88.0 L 297.5 59.4 L 260.2 44.0 L 219.8 44.0 L 182.5 59.4 L 153.9 88.0 L 138.5 125.3 L 138.5 165.7 L 153.9 203.0 L 182.5 231.6 Z M 224.2 220.4 L 255.8 220.4 L 285.0 208.3 L 307.3 186.0 L 319.4 156.8 L 319.4 125.2 L 307.3 96.0 L 285.0 73.7 L 255.8 61.6 L 224.2 61.6 L 195.0 73.7 L 172.7 96.0 L 160.6 125.2 L 160.6 156.8 L 172.7 186.0 L 195.0 208.3 Z M 228.1 197.1 L 251.9 197.1 L 274.0 187.9 L 290.9 171.0 L 300.0 149.0 L 300.0 125.1 L 290.9 103.0 L 274.0 86.2 L 251.9 77.0 L 228.1 77.0 L 206.0 86.2 L 189.1 103.0 L 180.0 125.1 L 180.0 149.0 L 189.1 171.0 L 206.0 187.9 Z " fill="none" stroke="#2ef2ff" stroke-width="1" opacity=".18"/>
+          <path d="M 215.4 273.6 L 233.0 167.3 M 264.6 273.6 L 247.0 167.3 M 310.0 254.8 L 260.0 161.9 M 344.8 220.0 L 269.9 152.0 M 363.6 174.6 L 275.3 139.0 M 363.6 125.4 L 275.3 125.0 M 344.8 80.0 L 269.9 112.0 M 310.0 45.2 L 260.0 102.1 M 264.6 26.4 L 247.0 96.7 M 215.4 26.4 L 233.0 96.7 M 170.0 45.2 L 220.0 102.1 M 135.2 80.0 L 210.1 112.0 M 116.4 125.4 L 204.7 125.0 M 116.4 174.6 L 204.7 139.0 M 135.2 220.0 L 210.1 152.0 M 170.0 254.8 L 220.0 161.9 " stroke="#8ff8ff" stroke-width="1.6" opacity=".75"/>
+          <circle cx="240" cy="132" r="32" fill="#2ef2ff" opacity=".18" filter="url(#glow3)"/>
+          <path d="M 233.0 167.3 L 247.0 167.3 L 260.0 161.9 L 269.9 152.0 L 275.3 139.0 L 275.3 125.0 L 269.9 112.0 L 260.0 102.1 L 247.0 96.7 L 233.0 96.7 L 220.0 102.1 L 210.1 112.0 L 204.7 125.0 L 204.7 139.0 L 210.1 152.0 L 220.0 161.9 Z" fill="none" stroke="#2ef2ff" stroke-width="1" opacity=".4"/>
+          <path d="M 215.4 273.6 L 264.6 273.6 L 310.0 254.8 L 344.8 220.0 L 363.6 174.6 L 363.6 125.4 L 344.8 80.0 L 310.0 45.2 L 264.6 26.4 L 215.4 26.4 L 170.0 45.2 L 135.2 80.0 L 116.4 125.4 L 116.4 174.6 L 135.2 220.0 L 170.0 254.8 Z" fill="none" stroke="#2ef2ff" stroke-width="7" opacity=".55" filter="url(#glow3)"/>
+          <path d="M 215.4 273.6 L 264.6 273.6 L 310.0 254.8 L 344.8 220.0 L 363.6 174.6 L 363.6 125.4 L 344.8 80.0 L 310.0 45.2 L 264.6 26.4 L 215.4 26.4 L 170.0 45.2 L 135.2 80.0 L 116.4 125.4 L 116.4 174.6 L 135.2 220.0 L 170.0 254.8 Z" fill="none" stroke="#bffcff" stroke-width="2.5" stroke-linejoin="round"/>
+          <g filter="url(#glow3)" opacity=".9">
+            <circle cx="317.5" cy="174.0" r="8" fill="#ff3df0"/><circle cx="150.3" cy="107.4" r="9" fill="#ffe14a"/>
+            <circle cx="263.6" cy="80.3" r="6" fill="#ff9f1c"/><circle cx="176.4" cy="165.2" r="7" fill="#5cff8a"/>
+            <circle cx="240.0" cy="269.7" r="14" fill="#2ef2ff"/>
+          </g>
+          <path d="M 317.5 167.0 L 324.5 178.0 L 310.5 178.0 Z" fill="#ff3df0"/>
+          <path d="M 150.3 99.4 L 158.3 113.4 L 142.3 113.4 Z" fill="#ffe14a"/>
+          <circle cx="263.6" cy="80.3" r="5" fill="#ff9f1c"/>
+          <circle cx="176.4" cy="165.2" r="6" fill="none" stroke="#5cff8a" stroke-width="3"/>
+          <g fill="#e8fdff">
+            <path d="M 240.0 234.7 L 243.0 241.7 L 240.0 248.7 L 237.0 241.7 Z"/>
+            <path d="M 240.0 210.1 L 242.0 215.1 L 240.0 220.1 L 238.0 215.1 Z"/>
+          </g>
+          <path d="M 214.0 279.7 L 231.0 271.7 L 231.0 277.7 Z M 266.0 279.7 L 249.0 271.7 L 249.0 277.7 Z" fill="#1fb9c6"/>
+          <path d="M 240.0 253.7 L 251.0 271.7 L 240.0 283.7 L 229.0 271.7 Z" fill="#2ef2ff" stroke="#dffeff" stroke-width="1.5" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div class="details">
+        <ul class="tags" aria-label="Game features">
+          <li>Arcade</li>
+          <li>1 player</li>
+          <li>3D</li>
+        </ul>
+        <h3 id="rimfall-title">Rim<span>fall</span></h3>
+        <p class="description">Slide around the rim of a neon well and shoot down the lanes at everything climbing toward you. Clear the well and dive into a deeper, faster one, across 16 well shapes. Save Overcharge for when it gets crowded.</p>
+        <a class="play" href="rimfall.html">Play Rimfall <span aria-hidden="true">&rarr;</span></a>
+        <p class="controls">Works on computers, phones and tablets. Move with A / D or the arrow keys, or aim with the mouse; Space fires and E sets off Overcharge. On touch screens, circle a finger around the screen like a dial.</p>
       </div>
     </article>
     <article class="game" aria-labelledby="stormydoku-title">
