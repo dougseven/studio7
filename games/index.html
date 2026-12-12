@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Studio 7 Arcade | Games &amp; Countdown</title>
-<meta name="description" content="Play Neon Rally, the Neon Coil snake arena, the Rimfall tube shooter, the Space Shooter rock blaster, the Skyguard missile defense game, the Stormydoku logic puzzle and Mexican Train dominoes, or celebrate midnight with a neon 3D New Year's Eve countdown clock and fireworks in the Studio 7 Arcade.">
+<meta name="description" content="Play Neon Rally, the Neon Coil snake arena, the Rimfall tube shooter, the Space Shooter rock blaster, the Skyguard missile defense game, the Neon Swarm formation shooter, the Stormydoku logic puzzle and Mexican Train dominoes, or celebrate midnight with a neon 3D New Year's Eve countdown clock and fireworks in the Studio 7 Arcade.">
 <style>
 :root{color-scheme:dark;--bg:#04070d;--surface:#0a1422;--ink:#e8f6ff;--muted:#a6b9cd;--cyan:#2ef2ff;--pink:#ff3d7f;--line:#29415b}
 *{box-sizing:border-box}
@@ -57,7 +57,7 @@ footer p{margin:0}
 <main class="wrap">
   <p class="eyebrow">Games &amp; celebrations</p>
   <h1>A little competition.<br>A lot of <span>neon.</span></h1>
-  <p class="intro">Chase the next point, grow the longest snake, hold the rim, blast the rocks, guard the skyline, help Stormy's pack nap, build your train, or count down to midnight. Pick a game or start the New Year's Eve celebration below.</p>
+  <p class="intro">Chase the next point, grow the longest snake, hold the rim, blast the rocks, guard the skyline, break the swarm, help Stormy's pack nap, build your train, or count down to midnight. Pick a game or start the New Year's Eve celebration below.</p>
   <section aria-labelledby="games-heading">
     <div class="section-title"><h2 id="games-heading">Games &amp; experiences</h2></div>
     <article class="game" aria-labelledby="neon-rally-title">
@@ -286,6 +286,70 @@ footer p{margin:0}
         <p class="description">Guard a neon skyline from streaks of light falling out of the sky. Fire into their path and your shots burst into rings that set off chain reactions. Each tower's shots recharge over time, and splitters, weavers, bombers and armored heavies join as the waves speed up.</p>
         <a class="play" href="skyguard.html">Play Skyguard <span aria-hidden="true">&rarr;</span></a>
         <p class="controls">Works on computers, phones and tablets. Click the sky to fire, or move a crosshair with W A S D or the arrow keys and fire with Space. On touch screens, tap the sky to fire.</p>
+      </div>
+    </article>
+    <article class="game" aria-labelledby="neon-swarm-title">
+      <div class="preview" aria-hidden="true">
+        <svg viewBox="0 0 480 300" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <filter id="glow6" x="-60%" y="-60%" width="220%" height="220%">
+              <feGaussianBlur stdDeviation="5"/>
+            </filter>
+            <radialGradient id="neb6" cx="30%" cy="35%" r="60%"><stop offset="0" stop-color="#3a2bff" stop-opacity=".35"/><stop offset="1" stop-color="#3a2bff" stop-opacity="0"/></radialGradient>
+          </defs>
+          <rect x="0" y="0" width="480" height="300" fill="#050a14"/>
+          <rect x="0" y="0" width="480" height="300" fill="url(#neb6)"/>
+          <g fill="#9cc4f0" opacity=".7"><circle cx="40" cy="40" r="1.2"/><circle cx="430" cy="70" r="1.2"/><circle cx="72" cy="210" r="1"/><circle cx="410" cy="230" r="1.2"/><circle cx="250" cy="200" r="1"/><circle cx="330" cy="40" r="1"/><circle cx="60" cy="120" r="1"/><circle cx="445" cy="160" r="1"/></g>
+          <path d="M 70 20 L 58 280 M 410 20 L 422 280" stroke="#2ef2ff" stroke-width="1.5" opacity=".35"/>
+          <g filter="url(#glow6)" opacity=".5"><rect x="100" y="50" width="280" height="105" rx="40" fill="#ff3d7f" opacity=".25"/></g>
+          <g transform="translate(186 62) scale(1.05)"><path d="M -14 -4 L -5 2 M 14 -4 L 5 2" stroke="#c04dff" stroke-width="3" stroke-linecap="round"/><path d="M 0 9 L 7 -2 L 0 -7 L -7 -2 Z" fill="#c04dff"/><circle cy="0" r="2" fill="#fff"/></g>
+          <g transform="translate(222 62) scale(1.05)"><path d="M -14 -4 L -5 2 M 14 -4 L 5 2" stroke="#c04dff" stroke-width="3" stroke-linecap="round"/><path d="M 0 9 L 7 -2 L 0 -7 L -7 -2 Z" fill="#c04dff"/><circle cy="0" r="2" fill="#fff"/></g>
+          <g transform="translate(258 62) scale(1.05)"><path d="M -14 -4 L -5 2 M 14 -4 L 5 2" stroke="#c04dff" stroke-width="3" stroke-linecap="round"/><path d="M 0 9 L 7 -2 L 0 -7 L -7 -2 Z" fill="#c04dff"/><circle cy="0" r="2" fill="#fff"/></g>
+          <g transform="translate(294 62) scale(1.05)"><path d="M -14 -4 L -5 2 M 14 -4 L 5 2" stroke="#c04dff" stroke-width="3" stroke-linecap="round"/><path d="M 0 9 L 7 -2 L 0 -7 L -7 -2 Z" fill="#c04dff"/><circle cy="0" r="2" fill="#fff"/></g>
+          <g transform="translate(114 92) scale(0.9)"><path d="M -14 -4 L -5 2 M 14 -4 L 5 2" stroke="#ffe14a" stroke-width="3" stroke-linecap="round"/><path d="M 0 9 L 7 -2 L 0 -7 L -7 -2 Z" fill="#ffe14a"/><circle cy="0" r="2" fill="#fff"/></g>
+          <g transform="translate(150 92) scale(0.9)"><path d="M -14 -4 L -5 2 M 14 -4 L 5 2" stroke="#ffe14a" stroke-width="3" stroke-linecap="round"/><path d="M 0 9 L 7 -2 L 0 -7 L -7 -2 Z" fill="#ffe14a"/><circle cy="0" r="2" fill="#fff"/></g>
+          <g transform="translate(186 92) scale(0.9)"><path d="M -14 -4 L -5 2 M 14 -4 L 5 2" stroke="#ffe14a" stroke-width="3" stroke-linecap="round"/><path d="M 0 9 L 7 -2 L 0 -7 L -7 -2 Z" fill="#ffe14a"/><circle cy="0" r="2" fill="#fff"/></g>
+          <g transform="translate(222 92) scale(0.9)"><path d="M -14 -4 L -5 2 M 14 -4 L 5 2" stroke="#ffe14a" stroke-width="3" stroke-linecap="round"/><path d="M 0 9 L 7 -2 L 0 -7 L -7 -2 Z" fill="#ffe14a"/><circle cy="0" r="2" fill="#fff"/></g>
+          <g transform="translate(258 92) scale(0.9)"><path d="M -14 -4 L -5 2 M 14 -4 L 5 2" stroke="#ffe14a" stroke-width="3" stroke-linecap="round"/><path d="M 0 9 L 7 -2 L 0 -7 L -7 -2 Z" fill="#ffe14a"/><circle cy="0" r="2" fill="#fff"/></g>
+          <g transform="translate(294 92) scale(0.9)"><path d="M -14 -4 L -5 2 M 14 -4 L 5 2" stroke="#ffe14a" stroke-width="3" stroke-linecap="round"/><path d="M 0 9 L 7 -2 L 0 -7 L -7 -2 Z" fill="#ffe14a"/><circle cy="0" r="2" fill="#fff"/></g>
+          <g transform="translate(330 92) scale(0.9)"><path d="M -14 -4 L -5 2 M 14 -4 L 5 2" stroke="#ffe14a" stroke-width="3" stroke-linecap="round"/><path d="M 0 9 L 7 -2 L 0 -7 L -7 -2 Z" fill="#ffe14a"/><circle cy="0" r="2" fill="#fff"/></g>
+          <g transform="translate(366 92) scale(0.9)"><path d="M -14 -4 L -5 2 M 14 -4 L 5 2" stroke="#ffe14a" stroke-width="3" stroke-linecap="round"/><path d="M 0 9 L 7 -2 L 0 -7 L -7 -2 Z" fill="#ffe14a"/><circle cy="0" r="2" fill="#fff"/></g>
+          <g transform="translate(114 118) scale(0.9)"><path d="M -14 -4 L -5 2 M 14 -4 L 5 2" stroke="#ff3d7f" stroke-width="3" stroke-linecap="round"/><path d="M 0 9 L 7 -2 L 0 -7 L -7 -2 Z" fill="#ff3d7f"/><circle cy="0" r="2" fill="#fff"/></g>
+          <g transform="translate(150 118) scale(0.9)"><path d="M -14 -4 L -5 2 M 14 -4 L 5 2" stroke="#ff3d7f" stroke-width="3" stroke-linecap="round"/><path d="M 0 9 L 7 -2 L 0 -7 L -7 -2 Z" fill="#ff3d7f"/><circle cy="0" r="2" fill="#fff"/></g>
+          <g transform="translate(186 118) scale(0.9)"><path d="M -14 -4 L -5 2 M 14 -4 L 5 2" stroke="#ff3d7f" stroke-width="3" stroke-linecap="round"/><path d="M 0 9 L 7 -2 L 0 -7 L -7 -2 Z" fill="#ff3d7f"/><circle cy="0" r="2" fill="#fff"/></g>
+          <g transform="translate(222 118) scale(0.9)"><path d="M -14 -4 L -5 2 M 14 -4 L 5 2" stroke="#ff3d7f" stroke-width="3" stroke-linecap="round"/><path d="M 0 9 L 7 -2 L 0 -7 L -7 -2 Z" fill="#ff3d7f"/><circle cy="0" r="2" fill="#fff"/></g>
+          <g transform="translate(258 118) scale(0.9)"><path d="M -14 -4 L -5 2 M 14 -4 L 5 2" stroke="#ff3d7f" stroke-width="3" stroke-linecap="round"/><path d="M 0 9 L 7 -2 L 0 -7 L -7 -2 Z" fill="#ff3d7f"/><circle cy="0" r="2" fill="#fff"/></g>
+          <g transform="translate(330 118) scale(0.9)"><path d="M -14 -4 L -5 2 M 14 -4 L 5 2" stroke="#ff3d7f" stroke-width="3" stroke-linecap="round"/><path d="M 0 9 L 7 -2 L 0 -7 L -7 -2 Z" fill="#ff3d7f"/><circle cy="0" r="2" fill="#fff"/></g>
+          <g transform="translate(366 118) scale(0.9)"><path d="M -14 -4 L -5 2 M 14 -4 L 5 2" stroke="#ff3d7f" stroke-width="3" stroke-linecap="round"/><path d="M 0 9 L 7 -2 L 0 -7 L -7 -2 Z" fill="#ff3d7f"/><circle cy="0" r="2" fill="#fff"/></g>
+          <g transform="translate(114 144) scale(0.9)"><path d="M -14 -4 L -5 2 M 14 -4 L 5 2" stroke="#ff3d7f" stroke-width="3" stroke-linecap="round"/><path d="M 0 9 L 7 -2 L 0 -7 L -7 -2 Z" fill="#ff3d7f"/><circle cy="0" r="2" fill="#fff"/></g>
+          <g transform="translate(150 144) scale(0.9)"><path d="M -14 -4 L -5 2 M 14 -4 L 5 2" stroke="#ff3d7f" stroke-width="3" stroke-linecap="round"/><path d="M 0 9 L 7 -2 L 0 -7 L -7 -2 Z" fill="#ff3d7f"/><circle cy="0" r="2" fill="#fff"/></g>
+          <g transform="translate(222 144) scale(0.9)"><path d="M -14 -4 L -5 2 M 14 -4 L 5 2" stroke="#ff3d7f" stroke-width="3" stroke-linecap="round"/><path d="M 0 9 L 7 -2 L 0 -7 L -7 -2 Z" fill="#ff3d7f"/><circle cy="0" r="2" fill="#fff"/></g>
+          <g transform="translate(258 144) scale(0.9)"><path d="M -14 -4 L -5 2 M 14 -4 L 5 2" stroke="#ff3d7f" stroke-width="3" stroke-linecap="round"/><path d="M 0 9 L 7 -2 L 0 -7 L -7 -2 Z" fill="#ff3d7f"/><circle cy="0" r="2" fill="#fff"/></g>
+          <g transform="translate(294 144) scale(0.9)"><path d="M -14 -4 L -5 2 M 14 -4 L 5 2" stroke="#ff3d7f" stroke-width="3" stroke-linecap="round"/><path d="M 0 9 L 7 -2 L 0 -7 L -7 -2 Z" fill="#ff3d7f"/><circle cy="0" r="2" fill="#fff"/></g>
+          <g transform="translate(330 144) scale(0.9)"><path d="M -14 -4 L -5 2 M 14 -4 L 5 2" stroke="#ff3d7f" stroke-width="3" stroke-linecap="round"/><path d="M 0 9 L 7 -2 L 0 -7 L -7 -2 Z" fill="#ff3d7f"/><circle cy="0" r="2" fill="#fff"/></g>
+          <g transform="translate(366 144) scale(0.9)"><path d="M -14 -4 L -5 2 M 14 -4 L 5 2" stroke="#ff3d7f" stroke-width="3" stroke-linecap="round"/><path d="M 0 9 L 7 -2 L 0 -7 L -7 -2 Z" fill="#ff3d7f"/><circle cy="0" r="2" fill="#fff"/></g>
+          <path d="M 294 118 C 330 140 340 190 300 222" fill="none" stroke="#ff3d7f" stroke-width="2" stroke-dasharray="2 6" opacity=".8"/>
+          <path d="M 186 144 C 150 170 120 180 150 214" fill="none" stroke="#ff3d7f" stroke-width="2" stroke-dasharray="2 6" opacity=".8"/>
+          <g filter="url(#glow6)"><circle cx="300" cy="222" r="11" fill="#ff3d7f"/><circle cx="150" cy="214" r="11" fill="#ff3d7f"/><circle cx="268" cy="196" r="12" fill="#2ef2ff" opacity=".7"/><circle cx="232" cy="262" r="18" fill="#2ef2ff" opacity=".6"/><circle cx="268" cy="266" r="12" fill="#9ff8ff" opacity=".5"/></g>
+          <g transform="translate(300 222) scale(1.1)"><path d="M -14 -4 L -5 2 M 14 -4 L 5 2" stroke="#ff3d7f" stroke-width="3" stroke-linecap="round"/><path d="M 0 9 L 7 -2 L 0 -7 L -7 -2 Z" fill="#ff3d7f"/><circle cy="0" r="2" fill="#fff"/></g>
+          <g transform="translate(150 214) scale(1.1)"><path d="M -14 -4 L -5 2 M 14 -4 L 5 2" stroke="#ff3d7f" stroke-width="3" stroke-linecap="round"/><path d="M 0 9 L 7 -2 L 0 -7 L -7 -2 Z" fill="#ff3d7f"/><circle cy="0" r="2" fill="#fff"/></g>
+          <circle cx="268" cy="196" r="9" fill="none" stroke="#bff9ff" stroke-width="2.5"/>
+          <g fill="#dffeff"><rect x="230" y="200" width="4" height="14" rx="2"/><rect x="230" y="224" width="4" height="14" rx="2"/><rect x="266" y="214" width="4" height="14" rx="2"/></g>
+          <circle cx="196" cy="246" r="4" fill="#ffd0e0"/>
+          <g transform="translate(232 262)"><path d="M 0 -16 L 6 4 L 18 8 L 18 12 L -18 12 L -18 8 L -6 4 Z" fill="#2ef2ff" stroke="#dffeff" stroke-width="1.5" stroke-linejoin="round"/><circle cy="-2" r="2.6" fill="#fff"/></g>
+          <g transform="translate(268 266) scale(.72)"><path d="M 0 -16 L 6 4 L 18 8 L 18 12 L -18 12 L -18 8 L -6 4 Z" fill="#9ff8ff" stroke="#ffffff" stroke-width="1.5" stroke-linejoin="round"/></g>
+        </svg>
+      </div>
+      <div class="details">
+        <ul class="tags" aria-label="Game features">
+          <li>Arcade</li>
+          <li>1 player</li>
+          <li>3D</li>
+        </ul>
+        <h3 id="neon-swarm-title">Neon <span>Swarm</span></h3>
+        <p class="description">A swarm of glowing alien ships settles into formation overhead and breaks off to dive at you in loops. Hit them mid-dive for double points, outlast two-hit Wardens and Splitters, score big in flyby rounds, and clear a wave untouched to earn a wingman.</p>
+        <a class="play" href="neon-swarm.html">Play Neon Swarm <span aria-hidden="true">&rarr;</span></a>
+        <p class="controls">Works on computers, phones and tablets. Move with A / D or the arrow keys and hold Space to fire, or steer with the mouse and hold the left button. On touch screens, drag anywhere to slide your ship. It fires while your finger is down.</p>
       </div>
     </article>
     <article class="game" aria-labelledby="stormydoku-title">
