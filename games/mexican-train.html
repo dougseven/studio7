@@ -1,0 +1,1431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mexican Train dominoes</title>
+<meta name="claude:search" content="A 3D Mexican Train dominoes game for one player against 1 to 7 computer opponents at Normal or Hard difficulty. Lay tiles on your own train, the Mexican Train or any open train branching from the central hub, cover doubles, and finish with the lowest score. Rendered on a cobalt felt table with colored-pip dominoes, spiraling trains and little locomotive markers.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@500;700;800&display=swap">
+<style>
+:root{color-scheme:dark;--room:#1c1013;--panel:#2b1a1f;--panel2:#3a242b;--ink:#fbf3e6;--muted:#d6c3b0;--pink:#ff4f8b;--teal:#2ec4b6;--felt:#1d4e93;--line:rgba(255,255,255,.14)}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--room);color:var(--ink);font:16px/1.45 Nunito,system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+h1,h2,.logo{font-family:"Lilita One",Nunito,system-ui,sans-serif;font-weight:400;line-height:1.05;margin:0}
+#app{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto auto}
+#top{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;padding:8px max(16px,env(safe-area-inset-left));background:var(--panel);border-bottom:1px solid var(--line)}
+.logo{font-size:24px;color:var(--ink)}
+.logo i{font-style:normal;color:var(--pink)}
+#info{color:var(--muted);font-size:15px;display:flex;gap:14px;flex-wrap:wrap}
+#info b{color:var(--ink)}
+#top nav{display:flex;gap:6px;order:3}
+.ghost{background:transparent;border:1px solid var(--line);border-radius:999px;padding:0 14px;min-height:40px}
+.ghost:hover{background:var(--panel2)}
+#players{order:2;flex:1 1 300px;display:flex;gap:8px;overflow-x:auto;scrollbar-width:thin;justify-content:flex-start}
+@media(max-width:1100px){#players{order:4;flex-basis:100%}#top nav{margin-left:auto}}
+.chip{flex:none;display:grid;grid-template-columns:auto auto;gap:0 8px;align-items:center;padding:5px 12px 5px 8px;border-radius:12px;background:var(--panel2);border:2px solid transparent;font-size:14px;line-height:1.25}
+.chip.on{border-color:var(--c);box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 30%,transparent)}
+.chip .dot{grid-row:span 2;width:14px;height:14px;border-radius:50%;background:var(--c)}
+.chip b{font-weight:800}
+.chip small{color:var(--muted);font-size:13px}
+.chip .open{color:var(--c);font-weight:800}
+#stage{position:relative;overflow:hidden;background:radial-gradient(circle at 50% 40%,#3a2228,var(--room) 70%)}
+#board,#hand{display:block;width:100%;height:100%;touch-action:none}
+#loading{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);font-size:18px}
+#banner{position:absolute;left:50%;top:14px;transform:translate(-50%,-10px);opacity:0;transition:.35s;background:var(--ink);color:#1c1013;padding:8px 18px;border-radius:999px;font-weight:800;pointer-events:none;white-space:nowrap;max-width:calc(100% - 32px);overflow:hidden;text-overflow:ellipsis}
+#banner.show{opacity:1;transform:translate(-50%,0)}
+#banner.alert{background:var(--pink);color:#fff}
+#log{position:absolute;right:12px;bottom:12px;width:min(310px,40%);max-height:min(150px,34%);overflow:auto;background:rgba(28,16,19,.82);border:1px solid var(--line);border-radius:12px;padding:8px 12px;font-size:13.5px;color:var(--muted)}
+#log:empty{display:none}
+#log p{margin:2px 0}
+#log p:last-child{color:var(--ink)}
+#viewBtns{position:absolute;left:12px;bottom:12px;display:flex;gap:6px}
+#viewBtns button{background:rgba(28,16,19,.8)}
+#bar{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;padding:8px 16px;background:var(--panel);border-top:1px solid var(--line)}
+#msg{flex:1 1 260px;font-weight:700}
+#targets{display:flex;gap:6px;flex-wrap:wrap}
+#targets button{border:0;border-radius:999px;padding:0 14px;min-height:40px;background:var(--pink);color:#fff;font-weight:800}
+.acts{display:flex;gap:6px;margin-left:auto}
+.btn{border:0;border-radius:999px;padding:0 18px;min-height:44px;background:var(--ink);color:#1c1013;font-weight:800}
+.btn:disabled{opacity:.35;cursor:default}
+.btn.go{background:var(--pink);color:#fff;animation:pulse 1.2s infinite}
+.btn.soft{background:var(--panel2);color:var(--ink)}
+@keyframes pulse{50%{box-shadow:0 0 0 6px rgba(255,79,139,.35)}}
+#handWrap{height:clamp(130px,25vh,215px);background:#24150f;border-top:3px solid #5a3420;transition:border-color .3s}
+#handWrap.on{border-top-color:var(--pink)}
+.modal{position:fixed;inset:0;display:none;place-items:center;padding:16px;background:rgba(18,9,12,.62);z-index:10;overflow:auto}
+.modal.show{display:grid}
+.card{width:min(560px,100%);background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:clamp(20px,4vw,32px);box-shadow:0 30px 80px rgba(0,0,0,.5)}
+.card h1{font-size:clamp(38px,7vw,52px)}
+.card h1 i{font-style:normal;color:var(--pink)}
+.card h2{font-size:32px;margin-bottom:6px}
+.card p{color:var(--muted);margin:8px 0 0}
+.field{margin-top:18px}
+.field>span{display:block;font-weight:800;margin-bottom:6px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{min-width:44px;min-height:44px;padding:0 14px;border-radius:12px;border:2px solid var(--line);background:var(--panel2);font-weight:800}
+.seg button[aria-pressed=true]{background:var(--pink);border-color:var(--pink);color:#fff}
+.card .row{display:flex;gap:8px;margin-top:24px;flex-wrap:wrap}
+table{width:100%;border-collapse:collapse;margin-top:14px;font-size:15px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line)}
+th{color:var(--muted);font-weight:700}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+tr.win td{color:var(--pink);font-weight:800}
+.sw{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:8px;vertical-align:-1px}
+.rules ol{padding-left:20px;margin:12px 0 0;color:var(--muted)}
+.rules li{margin:8px 0}
+.rules b{color:var(--ink)}
+#logBtn{display:none}
+@media(max-width:700px){#logBtn{display:inline-block}#log{display:none}#log.show{display:block;width:calc(100% - 24px);max-height:50%}.logo{font-size:21px}#info{font-size:14px;gap:10px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="top">
+    <span class="logo">Mexican <i>Train</i></span>
+    <div id="info"><span id="roundInfo"></span><span id="boneInfo"></span></div>
+    <div id="players"></div>
+    <nav><button class="ghost" id="logBtn">Log</button><button class="ghost" id="rulesBtn">Rules</button><button class="ghost" id="newBtn">New game</button></nav>
+  </header>
+  <div id="stage">
+    <canvas id="board" aria-label="Domino table"></canvas>
+    <div id="loading">Setting the table…</div>
+    <div id="banner"></div>
+    <div id="viewBtns"><button class="ghost" id="seatView">Seat view</button><button class="ghost" id="topView">Top view</button></div>
+    <div id="log" aria-live="polite"></div>
+  </div>
+  <div id="bar">
+    <div id="msg">Choose your table to begin.</div>
+    <div id="targets"></div>
+    <div class="acts"><button class="btn soft" id="sortBtn">Sort</button><button class="btn" id="drawBtn" disabled>Draw</button><button class="btn" id="passBtn" disabled>Pass</button></div>
+  </div>
+  <div id="handWrap"><canvas id="hand" aria-label="Your tiles"></canvas></div>
+</div>
+
+<div class="modal" id="setup"><div class="card">
+  <h1>Mexican <i>Train</i></h1>
+  <p>Dominoes against the table. Empty your hand first, keep your score low.</p>
+  <div class="field"><span>Opponents</span><div class="seg" id="optNpcs"></div></div>
+  <div class="field"><span>Domino set</span><div class="seg" id="optSet"><button data-v="12">Double-12</button><button data-v="9">Double-9</button></div></div>
+  <div class="field"><span>Game length</span><div class="seg" id="optLen"><button data-v="full">Full game</button><button data-v="quick">Quick · 3 rounds</button></div></div>
+  <div class="field"><span>Difficulty</span><div class="seg" id="optLevel"><button data-v="normal">Normal</button><button data-v="hard">Hard</button></div></div>
+  <div class="field"><span>Opponent speed</span><div class="seg" id="optSpeed"><button data-v="slow">Relaxed</button><button data-v="normal">Normal</button><button data-v="fast">Fast</button></div></div>
+  <div class="row"><button class="btn go" id="startBtn">Deal the tiles</button><button class="btn soft" id="setupRules">How to play</button><button class="btn soft" id="backBtn" hidden>Back to game</button></div>
+</div></div>
+
+<div class="modal" id="roundEnd"><div class="card">
+  <h2 id="reTitle"></h2>
+  <p id="reSub"></p>
+  <div style="overflow-x:auto"><table id="reTable"></table></div>
+  <div class="row"><button class="btn go" id="nextBtn"></button></div>
+</div></div>
+
+<div class="modal" id="rules"><div class="card rules">
+  <h2>How to play</h2>
+  <ol>
+    <li>Each round starts with a double in the hub: <b>12-12</b>, then 11-11, down to <b>0-0</b> (double-9 starts at 9-9).</li>
+    <li>On your turn, play <b>one tile</b> on your own train, on the <b>Mexican Train</b>, or on any train showing a <b>locomotive marker</b>. Touching ends must match.</li>
+    <li>Can't play? <b>Draw</b> one tile. If it fits, play it. If not, <b>pass</b>: a locomotive goes on your train and anyone may play there until you play on it again.</li>
+    <li>Play a <b>double</b> and you play again: the double must be <b>covered</b> before anyone plays anywhere else, you included. If you can't cover it, draw, then pass.</li>
+    <li>The round ends when someone plays their last tile, or when nobody can move. The pips left in your hand are your points. <b>Lowest total wins.</b></li>
+  </ol>
+  <p>Tap a tile in your tray, then tap a glowing spot on the table or a train button. Drag the table to look around; pinch or scroll to zoom. Keyboard: arrow keys pick a tile, Enter plays it, D draws, P passes.</p>
+  <div class="row"><button class="btn" id="rulesClose">Got it</button></div>
+</div></div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+// Mexican Train rules engine. Pure data, no DOM: the state object is plain JSON.
+const MT = (() => {
+  const NAMES = ['Rosa', 'Diego', 'Mae', 'Hank', 'Lupe', 'Otis', 'June'];
+
+  function handSize(set, n) {
+    if (set === 12) return n <= 4 ? 15 : n <= 6 ? 12 : 10;
+    return { 2: 15, 3: 13, 4: 10, 5: 8, 6: 7, 7: 6, 8: 5 }[n];
+  }
+
+  function shuffle(a, rnd) {
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(rnd() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  // cfg: { npcs: 1-7, set: 12|9, quick: bool, speed: 'slow'|'normal'|'fast' }
+  function newGame(cfg) {
+    const n = cfg.npcs + 1;
+    const players = [];
+    for (let i = 0; i < n; i++) {
+      players.push({ name: i ? NAMES[i - 1] : 'You', human: i === 0, hand: [], scores: [], total: 0 });
+    }
+    const rounds = [];
+    for (let v = cfg.set; v >= 0; v--) rounds.push(v);
+    if (cfg.quick) rounds.length = 3;
+    return { cfg, players, rounds, round: -1, phase: 'ready', log: [], trains: [], boneyard: [] };
+  }
+
+  function sortHand(hand) {
+    hand.sort((x, y) => (y[0] + y[1]) - (x[0] + x[1]) || y[0] - x[0]);
+  }
+
+  function startRound(S, rnd = Math.random) {
+    S.round++;
+    const n = S.players.length, set = S.cfg.set, eng = S.rounds[S.round];
+    const tiles = [];
+    for (let a = 0; a <= set; a++) for (let b = a; b <= set; b++) if (!(a === eng && b === eng)) tiles.push([b, a]);
+    shuffle(tiles, rnd);
+    const hs = handSize(set, n);
+    S.players.forEach(p => { p.hand = tiles.splice(0, hs); sortHand(p.hand); });
+    S.boneyard = tiles;
+    S.engine = eng;
+    S.trains = S.players.map((p, i) => ({ owner: i, tiles: [], open: false }));
+    S.trains.push({ owner: -1, tiles: [], open: true }); // the Mexican Train
+    S.turn = S.round % n;
+    S.drew = false;
+    S.pending = null; // { train, by, value } while a double waits to be covered
+    S.passes = 0;
+    S.result = null;
+    S.phase = 'play';
+  }
+
+  const pips = t => t[0] + t[1];
+  const fits = (t, v) => t[0] === v || t[1] === v;
+
+  function end(S, t) {
+    const tr = S.trains[t];
+    return tr.tiles.length ? tr.tiles[tr.tiles.length - 1][1] : S.engine;
+  }
+
+  function canUseTrain(S, p, t) {
+    const tr = S.trains[t];
+    return tr.owner === p || tr.owner === -1 || tr.open;
+  }
+
+  function legalMoves(S, p) {
+    if (S.phase !== 'play') return [];
+    const hand = S.players[p].hand, out = [];
+    const trains = S.pending ? [S.pending.train] : S.trains.map((_, i) => i).filter(t => canUseTrain(S, p, t));
+    hand.forEach((tile, i) => {
+      for (const t of trains) if (fits(tile, end(S, t))) out.push({ tile: i, train: t });
+    });
+    return out;
+  }
+
+  const isTurn = (S, p) => S.phase === 'play' && S.turn === p;
+  const canDraw = (S, p) => isTurn(S, p) && !S.drew && S.boneyard.length > 0 && legalMoves(S, p).length === 0;
+  const canPass = (S, p) => isTurn(S, p) && legalMoves(S, p).length === 0 && (S.drew || S.boneyard.length === 0);
+
+  function nextTurn(S) {
+    S.turn = (S.turn + 1) % S.players.length;
+    S.drew = false;
+  }
+
+  function endRound(S, winner) {
+    const pts = S.players.map(p => p.hand.reduce((s, t) => s + pips(t), 0));
+    S.players.forEach((p, i) => { p.scores.push(pts[i]); p.total += pts[i]; });
+    S.result = { winner, blocked: winner < 0, pts };
+    S.final = S.round >= S.rounds.length - 1;
+    S.phase = 'roundEnd';
+  }
+
+  function play(S, p, ti, t) {
+    if (!isTurn(S, p)) throw new Error('not your turn');
+    if (!legalMoves(S, p).some(m => m.tile === ti && m.train === t)) throw new Error('illegal move');
+    const hand = S.players[p].hand;
+    const tile = hand[ti], e = end(S, t);
+    hand.splice(ti, 1);
+    const placed = tile[0] === e ? [tile[0], tile[1]] : [tile[1], tile[0]];
+    const tr = S.trains[t];
+    tr.tiles.push(placed);
+    S.passes = 0;
+    const ev = { type: 'play', p, tile: placed, train: t, index: tr.tiles.length - 1 };
+    if (tr.owner === p && tr.open) { tr.open = false; ev.closed = true; }
+    if (S.pending && S.pending.train === t) { S.pending = null; ev.covered = true; }
+    if (hand.length === 0) { ev.out = true; endRound(S, p); return ev; }
+    if (placed[0] === placed[1]) {
+      // A double: it must be covered next, and the same player plays again.
+      S.pending = { train: t, by: p, value: placed[0] };
+      S.drew = false;
+      ev.double = true;
+    } else nextTurn(S);
+    return ev;
+  }
+
+  function draw(S, p) {
+    if (!canDraw(S, p)) throw new Error('cannot draw');
+    const tile = S.boneyard.pop();
+    S.players[p].hand.push(tile);
+    S.drew = true;
+    return { type: 'draw', p, tile, playable: legalMoves(S, p).length > 0 };
+  }
+
+  function pass(S, p) {
+    if (!canPass(S, p)) throw new Error('cannot pass');
+    const tr = S.trains[p];
+    const opened = !tr.open;
+    tr.open = true;
+    // Count passes that change nothing. A whole table of them means nobody can move.
+    if (opened || S.boneyard.length > 0) S.passes = 0; else S.passes++;
+    nextTurn(S);
+    const ev = { type: 'pass', p, opened };
+    if (S.boneyard.length === 0 && S.passes >= S.players.length) { ev.blocked = true; endRound(S, -1); }
+    return ev;
+  }
+
+  // NPC choice: returns {type:'play', tile, train} | {type:'draw'} | {type:'pass'}
+  function aiChoose(S, p, rnd = Math.random) {
+    const moves = legalMoves(S, p);
+    if (!moves.length) return canDraw(S, p) ? { type: 'draw' } : { type: 'pass' };
+    const hand = S.players[p].hand;
+    let best = null, bs = -Infinity;
+    for (const m of moves) {
+      const tile = hand[m.tile], e = end(S, m.train), tr = S.trains[m.train];
+      const other = tile[0] === e ? tile[1] : tile[0];
+      const follow = hand.some((t, i) => i !== m.tile && fits(t, other));
+      let s = pips(tile);
+      if (tile[0] === tile[1]) s += follow ? 25 : -4;
+      if (tr.owner === p) { if (tr.open) s += 12; if (follow) s += 3; }
+      else if (tr.owner >= 0) s += 4; // use an opponent's open train while it lasts
+      s += rnd() * 2;
+      if (s > bs) { bs = s; best = m; }
+    }
+    return { type: 'play', tile: best.tile, train: best.train };
+  }
+
+  // ---------- Hard NPC ----------
+  // Uses only what a human at the table could know: its own hand, the tiles on the table,
+  // how many tiles each player holds, and which trains are open. Never other hands or the boneyard.
+
+  // How many unseen tiles (in other hands or the boneyard) carry each number.
+  function unseen(S, p) {
+    const set = S.cfg.set, key = (a, b) => (a > b ? a * 16 + b : b * 16 + a);
+    const seen = new Set([key(S.engine, S.engine)]);
+    S.trains.forEach(tr => tr.tiles.forEach(t => seen.add(key(t[0], t[1]))));
+    S.players[p].hand.forEach(t => seen.add(key(t[0], t[1])));
+    const cnt = new Array(set + 1).fill(0);
+    let total = 0;
+    for (let a = 0; a <= set; a++) for (let b = 0; b <= a; b++) {
+      if (seen.has(key(a, b))) continue;
+      total++; cnt[a]++; if (a !== b) cnt[b]++;
+    }
+    return { cnt, total };
+  }
+
+  // Longest chain the hand can lay from `start`; ties go to the chain holding more pips.
+  function longestChain(hand, start) {
+    let best = { len: 0, pips: 0, used: [] }, budget = 3000;
+    const used = new Array(hand.length).fill(false), path = [];
+    (function dfs(e, len, sum) {
+      if (len > best.len || (len === best.len && sum > best.pips)) best = { len, pips: sum, used: path.slice() };
+      for (let i = 0; i < hand.length && budget > 0; i++) {
+        const t = hand[i];
+        if (used[i] || !fits(t, e)) continue;
+        budget--;
+        used[i] = true; path.push(i);
+        dfs(t[0] === e ? t[1] : t[0], len + 1, sum + pips(t));
+        path.pop(); used[i] = false;
+      }
+    })(start, 0, 0);
+    return best;
+  }
+
+  // Value of holding `hand` with these train ends: tiles that extend our own train are safe,
+  // tiles with nowhere to go are a liability, and pips count more as an opponent nears going out.
+  function evalPosition(S, p, ctx, hand, ends, open) {
+    const ch = longestChain(hand, ends[p]);
+    const inChain = new Set(ch.used);
+    const outlets = ends.filter((v, t) => t !== p && (S.trains[t].owner === -1 || open[t]));
+    let s = ch.len * ctx.wLen;
+    hand.forEach((t, i) => {
+      if (inChain.has(i)) { s -= pips(t) * ctx.wChain; return; }
+      s -= (outlets.some(v => fits(t, v)) ? 1 : 2.2) + pips(t) * ctx.wPip;
+    });
+    if (open[p]) s -= 2; // an open train invites everyone to play on it
+    return s;
+  }
+
+  function moveTerms(S, p, ctx, t, other) {
+    const owner = S.trains[t].owner, dead = ctx.cnt[other] === 0;
+    let s = 0;
+    if (owner >= 0 && owner !== p) {
+      // an opponent's open train: leave them an end they cannot match
+      const hc = S.players[owner].hand.length;
+      if (dead) s += 3 + Math.max(0, 6 - hc);
+      else s -= 1.5 * Math.min(1, ctx.cnt[other] * hc / Math.max(ctx.total, 1));
+    } else if (owner === -1) {
+      if (dead) s += 1.2;
+      else s -= 0.8 * Math.min(1, ctx.cnt[other] * ctx.oppTiles / Math.max(ctx.total, 1) / Math.max(ctx.opps, 1));
+    } else if (dead) s += 0.4;
+    return s;
+  }
+
+  function hardBest(S, p, ctx, H, pendingTrain, depth) {
+    const trains = pendingTrain != null ? [pendingTrain]
+      : H.ends.map((_, t) => t).filter(t => S.trains[t].owner === p || S.trains[t].owner === -1 || H.open[t]);
+    let best = null;
+    H.hand.forEach((tile, i) => {
+      for (const t of trains) {
+        const e = H.ends[t];
+        if (!fits(tile, e)) continue;
+        const other = tile[0] === e ? tile[1] : tile[0];
+        const hand = H.hand.filter((_, j) => j !== i);
+        const ends = H.ends.slice(); ends[t] = other;
+        const open = H.open.slice(); if (t === p) open[p] = false;
+        let s = moveTerms(S, p, ctx, t, other);
+        if (!hand.length) s += 1e6;
+        else if (tile[0] === tile[1]) {
+          const cover = depth < 2 && hardBest(S, p, ctx, { hand, ends, open }, t, depth + 1);
+          if (cover) s += cover.score + 2.5; // a double we can cover is a free extra tile
+          else {
+            // we will have to draw and open our train; it only pays if opponents struggle to cover it
+            const c = ctx.cnt[other];
+            const nextHas = 1 - Math.pow(1 - c / Math.max(ctx.total, 1), ctx.nextHand);
+            s += evalPosition(S, p, ctx, hand, ends, open) - 3 + (c === 0 ? -6 : 2.5 * (1 - nextHas));
+          }
+        } else s += evalPosition(S, p, ctx, hand, ends, open);
+        if (!best || s > best.score) best = { score: s, tile: i, train: t };
+      }
+    });
+    return best;
+  }
+
+  function aiHard(S, p, rnd) {
+    const moves = legalMoves(S, p);
+    if (!moves.length) return canDraw(S, p) ? { type: 'draw' } : { type: 'pass' };
+    const n = S.players.length, { cnt, total } = unseen(S, p);
+    const opps = S.players.filter((_, i) => i !== p);
+    const minOpp = Math.min(...opps.map(o => o.hand.length));
+    const danger = minOpp <= 2 ? 1 : minOpp <= 4 ? 0.5 : 0;
+    const ctx = {
+      cnt, total, opps: opps.length,
+      oppTiles: opps.reduce((s, o) => s + o.hand.length, 0),
+      nextHand: S.players[(p + 1) % n].hand.length,
+      wLen: 3 * (1 - 0.5 * danger), wPip: 0.12 + 0.5 * danger, wChain: 0.04 + 0.4 * danger,
+    };
+    const H = { hand: S.players[p].hand.slice(), ends: S.trains.map((_, t) => end(S, t)), open: S.trains.map(tr => tr.open) };
+    const best = hardBest(S, p, ctx, H, S.pending ? S.pending.train : null, 0);
+    return { type: 'play', tile: best.tile, train: best.train };
+  }
+
+  function aiPick(S, p, rnd = Math.random, level = S.cfg.level) {
+    return level === 'hard' ? aiHard(S, p, rnd) : aiChoose(S, p, rnd);
+  }
+
+  return { NAMES, handSize, newGame, startRound, legalMoves, canDraw, canPass, play, draw, pass, aiChoose, aiHard, aiPick, end, pips, sortHand };
+})();
+if (typeof module !== 'undefined') module.exports = MT;
+
+</script>
+<script>
+{
+const $ = s => document.querySelector(s);
+if (!window.THREE || !THREE.OrbitControls) { $('#loading').textContent = "The 3D library didn't load. Check your connection and reload."; throw new Error('three.js missing'); }
+const TAU = Math.PI * 2;
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const COLORS = ['#ff6b6b', '#ffd166', '#06d6a0', '#c77dff', '#ff9f1c', '#4cc9f0', '#f15bb5', '#b5e48c'];
+const MEX = '#f4f1ea';
+const PIPC = [null, '#2a9fd6', '#2e9b4e', '#d6342c', '#7a4a22', '#7b3fb0', '#1f3f9a', '#e09a12', '#14857f', '#c2337a', '#55691a', '#222222', '#8a8a8a'];
+const L = 2, W = 1, T = 0.34, GAP = 0.1;
+const R0 = 2.75, RS = 10, TABLE_R = 27, RACK_R = 24.4, HUB_Y = 0.355;
+const SPEED = { slow: 1.6, normal: 1, fast: 0.45 };
+
+let S = null;          // game state: plain JSON, owned by MT
+let gameId = 0;        // bumps on new game so stale async turns stop
+let busy = false;      // an animation or NPC turn is running
+let selected = -1;     // selected hand index
+let settings = { npcs: 3, set: 12, len: 'full', speed: 'normal', level: 'normal' };
+try { Object.assign(settings, JSON.parse(localStorage.getItem('mt-settings') || '{}')); } catch (e) {}
+const saveSettings = () => { try { localStorage.setItem('mt-settings', JSON.stringify(settings)); } catch (e) {} };
+const spd = () => reduceMotion ? 0.05 : (SPEED[(S && S.cfg.speed) || settings.speed] || 1);
+const wait = ms => new Promise(r => setTimeout(r, ms * spd()));
+const ABORT = {};
+const guard = gid => { if (gid !== gameId) throw ABORT; };
+
+// ---------- renderers ----------
+const boardCanvas = $('#board'), handCanvas = $('#hand');
+function makeRenderer(canvas, shadows) {
+  const r = new THREE.WebGLRenderer({ canvas, antialias: true });
+  r.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+  r.outputEncoding = THREE.sRGBEncoding;
+  r.toneMapping = THREE.ACESFilmicToneMapping;
+  r.toneMappingExposure = 1.05;
+  if (shadows) { r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; }
+  return r;
+}
+const R1 = makeRenderer(boardCanvas, true);
+R1.toneMapping = THREE.NoToneMapping;
+const R2 = makeRenderer(handCanvas, false);
+R2.toneMapping = THREE.NoToneMapping;
+const ANISO = Math.min(4, R1.capabilities.getMaxAnisotropy());
+
+// ---------- textures ----------
+function canvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')]; }
+function tex(c) { const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = ANISO; return t; }
+function mix(hex, k) {
+  const n = parseInt(hex.slice(1), 16), f = v => Math.round(v + (255 - v) * k);
+  return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`;
+}
+
+function woodTexture() {
+  const [c, g] = canvas(1024, 128);
+  g.fillStyle = '#5a3420'; g.fillRect(0, 0, 1024, 128);
+  for (let i = 0; i < 80; i++) {
+    g.strokeStyle = Math.random() < 0.5 ? `rgba(30,14,6,${0.12 + Math.random() * 0.25})` : `rgba(150,96,56,${0.1 + Math.random() * 0.2})`;
+    g.lineWidth = 1 + Math.random() * 3;
+    const y = Math.random() * 128;
+    g.beginPath(); g.moveTo(0, y);
+    for (let x = 0; x <= 1024; x += 32) g.lineTo(x, y + Math.sin(x / 140 + i) * 5);
+    g.stroke();
+  }
+  const t = tex(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
+}
+
+function feltTexture() {
+  const [c, g] = canvas(1024, 1024);
+  const grd = g.createRadialGradient(512, 512, 30, 512, 512, 512);
+  grd.addColorStop(0, '#2b65b3'); grd.addColorStop(0.75, '#1d4e93'); grd.addColorStop(1, '#163d75');
+  g.fillStyle = grd; g.fillRect(0, 0, 1024, 1024);
+  const img = g.getImageData(0, 0, 1024, 1024), d = img.data;
+  for (let i = 0; i < d.length; i += 4) { const n = (Math.random() - 0.5) * 16; d[i] += n; d[i + 1] += n; d[i + 2] += n; }
+  g.putImageData(img, 0, 0);
+  g.translate(512, 512);
+  g.strokeStyle = 'rgba(255,255,255,.2)'; g.lineWidth = 3;
+  for (const r of [430, 498]) { g.beginPath(); g.arc(0, 0, r, 0, TAU); g.stroke(); }
+  const N = 56;
+  for (let i = 0; i < N; i++) {
+    g.save(); g.rotate(i / N * TAU); g.translate(0, -464);
+    if (i % 2) {
+      g.fillStyle = 'rgba(255,255,255,.3)';
+      for (let k = 0; k < 4; k++) { g.save(); g.rotate(k * TAU / 4); g.beginPath(); g.ellipse(0, -10, 5.5, 10, 0, 0, TAU); g.fill(); g.restore(); }
+      g.fillStyle = 'rgba(255,201,74,.6)'; g.beginPath(); g.arc(0, 0, 4.5, 0, TAU); g.fill();
+    } else { g.fillStyle = 'rgba(255,79,139,.45)'; g.beginPath(); g.arc(0, 0, 4.5, 0, TAU); g.fill(); }
+    g.restore();
+  }
+  return tex(c);
+}
+
+const PIPS = (() => {
+  const P = { 0: [], 1: [[.5, .5]], 2: [[.25, .25], [.75, .75]], 3: [[.25, .25], [.5, .5], [.75, .75]] };
+  P[4] = [[.25, .25], [.75, .25], [.25, .75], [.75, .75]];
+  P[5] = [...P[4], [.5, .5]];
+  P[6] = [[.27, .2], [.27, .5], [.27, .8], [.73, .2], [.73, .5], [.73, .8]];
+  P[7] = [...P[6], [.5, .5]];
+  P[8] = [...P[6], [.5, .2], [.5, .8]];
+  P[9] = [.2, .5, .8].flatMap(x => [.2, .5, .8].map(y => [x, y]));
+  const r4 = [.14, .38, .62, .86];
+  P[10] = [...r4.map(y => [.2, y]), ...r4.map(y => [.8, y]), [.5, .27], [.5, .73]];
+  P[11] = [...r4.map(y => [.18, y]), ...r4.map(y => [.82, y]), [.5, .2], [.5, .5], [.5, .8]];
+  P[12] = [.18, .5, .82].flatMap(x => r4.map(y => [x, y]));
+  return P;
+})();
+
+function drawPips(g, n, x0) {
+  const r = n <= 6 ? 15 : n <= 9 ? 13 : 11.5;
+  const col = PIPC[n];
+  for (const [u, v] of PIPS[n]) {
+    const x = x0 + 26 + u * 140, y = 26 + v * 140;
+    g.fillStyle = 'rgba(60,40,25,.5)';
+    g.beginPath(); g.arc(x, y - 1, r + 1.6, 0, TAU); g.fill();
+    const gr = g.createRadialGradient(x + r * 0.3, y + r * 0.35, r * 0.1, x, y, r);
+    gr.addColorStop(0, mix(col, 0.18)); gr.addColorStop(1, col);
+    g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill();
+  }
+}
+
+function faceTexture(hi, lo) {
+  const [c, g] = canvas(384, 192);
+  const grd = g.createLinearGradient(0, 0, 0, 192);
+  grd.addColorStop(0, '#fffaf0'); grd.addColorStop(1, '#eee3cf');
+  g.fillStyle = grd; g.fillRect(0, 0, 384, 192);
+  g.strokeStyle = '#b6a98f'; g.lineWidth = 5; g.lineCap = 'round';
+  g.beginPath(); g.moveTo(192, 28); g.lineTo(192, 164); g.stroke();
+  g.fillStyle = '#b98a32'; g.beginPath(); g.arc(192, 96, 9, 0, TAU); g.fill();
+  g.fillStyle = '#f3d995'; g.beginPath(); g.arc(190, 94, 4, 0, TAU); g.fill();
+  drawPips(g, hi, 0); drawPips(g, lo, 192);
+  const t = tex(c); t.repeat.set(0.5, 1); t.offset.set(0.5, 0.5);
+  return t;
+}
+
+function labelTexture(text, color, w = 512, h = 96, size = 56) {
+  const [c, g] = canvas(w, h);
+  g.font = `800 ${size}px Nunito, system-ui, sans-serif`;
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.lineWidth = 10; g.strokeStyle = 'rgba(10,20,45,.55)'; g.lineJoin = 'round';
+  g.strokeText(text, w / 2, h / 2 + 2);
+  g.fillStyle = color; g.fillText(text, w / 2, h / 2 + 2);
+  return tex(c);
+}
+
+function pillTexture(text, color) {
+  const [c, g] = canvas(512, 128);
+  g.font = '800 58px Nunito, system-ui, sans-serif';
+  const tw = Math.min(g.measureText(text).width, 380), w = tw + 130, x = (512 - w) / 2;
+  g.fillStyle = 'rgba(28,16,19,.88)';
+  g.beginPath(); g.roundRect ? g.roundRect(x, 14, w, 100, 50) : g.rect(x, 14, w, 100); g.fill();
+  g.fillStyle = color; g.beginPath(); g.arc(x + 52, 64, 18, 0, TAU); g.fill();
+  g.fillStyle = '#fbf3e6'; g.textBaseline = 'middle'; g.fillText(text, x + 86, 66, 380);
+  return tex(c);
+}
+
+function glowTexture() {
+  const [c, g] = canvas(128, 128);
+  const gr = g.createRadialGradient(64, 64, 4, 64, 64, 64);
+  gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.5, 'rgba(255,255,255,.45)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+  return tex(c);
+}
+const GLOW = glowTexture();
+const WOOD = woodTexture();
+
+// ---------- board scene ----------
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#1c1013');
+scene.fog = new THREE.Fog('#1c1013', 80, 170);
+const camera = new THREE.PerspectiveCamera(42, 1, 0.5, 400);
+const controls = new THREE.OrbitControls(camera, boardCanvas);
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+controls.maxPolarAngle = 1.32;
+controls.minDistance = 6;
+controls.maxDistance = 120;
+controls.target.set(0, 0, 2);
+controls.autoRotateSpeed = 0.4;
+
+scene.add(new THREE.HemisphereLight('#fff1e0', '#2a1418', 0.5));
+const sun = new THREE.DirectionalLight('#ffe7c4', 0.95);
+sun.position.set(14, 36, 20);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -32, right: 32, top: 32, bottom: -32, near: 5, far: 100 });
+sun.shadow.bias = -0.0005;
+sun.shadow.normalBias = 0.02;
+scene.add(sun);
+const rim = new THREE.PointLight('#ff9fb8', 0.4, 100);
+rim.position.set(-24, 16, -20);
+scene.add(rim);
+
+const feltMat = new THREE.MeshStandardMaterial({ map: feltTexture(), roughness: 0.95 });
+const felt = new THREE.Mesh(new THREE.CircleGeometry(TABLE_R, 128).rotateX(-Math.PI / 2), feltMat);
+felt.receiveShadow = true;
+scene.add(felt);
+const woodMat = new THREE.MeshStandardMaterial({ map: WOOD, roughness: 0.55, color: '#c8a088' });
+const rimMesh = new THREE.Mesh(new THREE.TorusGeometry(TABLE_R + 0.55, 0.75, 20, 160), woodMat);
+rimMesh.rotation.x = Math.PI / 2; rimMesh.position.y = 0.1; rimMesh.castShadow = true; rimMesh.receiveShadow = true;
+scene.add(rimMesh);
+const skirt = new THREE.Mesh(new THREE.CylinderGeometry(TABLE_R + 1.2, TABLE_R + 0.6, 1.8, 128, 1, true), woodMat);
+skirt.position.y = -0.85;
+scene.add(skirt);
+const floor = new THREE.Mesh(new THREE.CircleGeometry(160, 64).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#140a0c' }));
+floor.position.y = -16;
+scene.add(floor);
+
+// hub
+const brass = new THREE.MeshStandardMaterial({ color: '#c99a3e', metalness: 0.75, roughness: 0.32 });
+const hubBase = new THREE.Mesh(new THREE.CylinderGeometry(2.4, 2.6, 0.32, 64), brass);
+hubBase.position.y = 0.16; hubBase.castShadow = hubBase.receiveShadow = true;
+const hubTop = new THREE.Mesh(new THREE.CylinderGeometry(2.12, 2.12, 0.06, 64), new THREE.MeshStandardMaterial({ color: '#7a1f3d', roughness: 0.6 }));
+hubTop.position.y = 0.33; hubTop.receiveShadow = true;
+scene.add(hubBase, hubTop);
+
+const tilesGroup = new THREE.Group(), decor = new THREE.Group(), fx = new THREE.Group();
+scene.add(tilesGroup, decor, fx);
+
+// ---------- dominoes ----------
+function makeTileGeo() {
+  const bev = 0.07, w = L - 2 * bev, h = W - 2 * bev, r = 0.06, x0 = -w / 2, y0 = -h / 2;
+  const s = new THREE.Shape();
+  s.moveTo(x0 + r, y0); s.lineTo(x0 + w - r, y0); s.quadraticCurveTo(x0 + w, y0, x0 + w, y0 + r);
+  s.lineTo(x0 + w, y0 + h - r); s.quadraticCurveTo(x0 + w, y0 + h, x0 + w - r, y0 + h);
+  s.lineTo(x0 + r, y0 + h); s.quadraticCurveTo(x0, y0 + h, x0, y0 + h - r);
+  s.lineTo(x0, y0 + r); s.quadraticCurveTo(x0, y0, x0 + r, y0);
+  const depth = T - 2 * bev;
+  const g = new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: true, bevelThickness: bev, bevelSize: bev, bevelSegments: 3, curveSegments: 4 });
+  g.rotateX(-Math.PI / 2);
+  g.translate(0, -depth / 2, 0);
+  return g;
+}
+const tileGeo = makeTileGeo();
+const sideMat = new THREE.MeshStandardMaterial({ color: '#f4ecdc', roughness: 0.38 });
+const backMat = new THREE.MeshStandardMaterial({ color: '#8e1e3c', roughness: 0.42 });
+const backMats = [backMat, sideMat];
+const plateGeo = new THREE.PlaneGeometry(L + 0.22, W + 0.22).rotateX(-Math.PI / 2);
+const keyOf = t => Math.max(t[0], t[1]) + '-' + Math.min(t[0], t[1]);
+const tileMeshes = {};
+
+function tileMesh(t) {
+  const k = keyOf(t);
+  let m = tileMeshes[k];
+  if (!m) {
+    const hi = Math.max(t[0], t[1]), lo = Math.min(t[0], t[1]);
+    m = new THREE.Mesh(tileGeo, [new THREE.MeshStandardMaterial({ map: faceTexture(hi, lo), roughness: 0.33 }), sideMat]);
+    m.castShadow = true; m.receiveShadow = true;
+    const plate = new THREE.Mesh(plateGeo, new THREE.MeshBasicMaterial({ color: '#fff', transparent: true, opacity: 0.75, depthWrite: false }));
+    plate.position.y = -T / 2 + 0.012;
+    m.add(plate);
+    m.userData = { key: k, plate };
+    tileMeshes[k] = m;
+  }
+  return m;
+}
+function resetLook(m) {
+  m.material[0].color.setScalar(1);
+  m.material[0].emissive.setScalar(0);
+  m.scale.setScalar(1);
+}
+function backTile() { const m = new THREE.Mesh(tileGeo, backMats); m.castShadow = true; return m; }
+
+// ---------- train paths: straight out from the hub, then a spiral so long trains never collide ----------
+let paths = [];
+const polar = (a, r) => new THREE.Vector2(Math.sin(a) * r, Math.cos(a) * r);
+const trainAngle = t => t / S.trains.length * TAU;
+function buildPaths() {
+  const k = S.trains.length, b = Math.max(2.8 * k / TAU, 1.6);
+  paths = S.trains.map((_, t) => {
+    const th = trainAngle(t), pts = [];
+    for (let r = R0; r < RS; r += 0.25) pts.push(polar(th, r));
+    for (let ph = 0; ph < TAU * 3;) { const r = RS + b * ph; pts.push(polar(th + ph, r)); ph += 0.25 / r; }
+    const cum = [0];
+    for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + pts[i].distanceTo(pts[i - 1]));
+    return { th, pts, cum };
+  });
+}
+function pathAt(t, s) {
+  const P = paths[t];
+  if (s <= 0) return polar(P.th, R0 + s);
+  let lo = 0, hi = P.cum.length - 1;
+  if (s >= P.cum[hi]) return P.pts[hi].clone();
+  while (hi - lo > 1) { const m = (lo + hi) >> 1; if (P.cum[m] <= s) lo = m; else hi = m; }
+  return P.pts[lo].clone().lerp(P.pts[hi], (s - P.cum[lo]) / (P.cum[hi] - P.cum[lo]));
+}
+const foot = t => (t[0] === t[1] ? W : L);
+function tilePose(t, i, tile) {
+  const tiles = S.trains[t].tiles;
+  let s = 0;
+  for (let j = 0; j < i; j++) s += foot(tiles[j]) + GAP;
+  const c = s + foot(tile) / 2;
+  const p = pathAt(t, c), a = pathAt(t, c - 0.7), b = pathAt(t, c + 0.7);
+  let rot = Math.atan2(-(b.y - a.y), b.x - a.x);
+  if (tile[0] === tile[1]) rot += Math.PI / 2;
+  else if (tile[0] < tile[1]) rot += Math.PI; // the texture puts the high end on local -x
+  return { x: p.x, y: T / 2 + 0.01, z: p.y, rot };
+}
+const trainColor = t => (S.trains[t].owner < 0 ? MEX : COLORS[S.trains[t].owner]);
+const trainLabel = t => { const o = S.trains[t].owner; return o < 0 ? 'Mexican Train' : o === 0 ? 'Your train' : `${S.players[o].name}'s train`; };
+
+// ---------- locomotive markers ----------
+function makeLoco(body, cab) {
+  const g = new THREE.Group();
+  const mb = new THREE.MeshStandardMaterial({ color: body, roughness: 0.4, metalness: 0.15 });
+  const mc = new THREE.MeshStandardMaterial({ color: cab, roughness: 0.4, metalness: 0.15 });
+  const dk = new THREE.MeshStandardMaterial({ color: '#1b1b1f', roughness: 0.55, metalness: 0.4 });
+  const add = (geo, mat, x, y, z, rx = 0, rz = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.set(rx, 0, rz); m.castShadow = true; g.add(m); };
+  add(new THREE.BoxGeometry(0.46, 0.09, 0.95), dk, 0, 0.13, 0);
+  add(new THREE.CylinderGeometry(0.19, 0.19, 0.6, 18), mb, 0, 0.36, 0.14, Math.PI / 2);
+  add(new THREE.BoxGeometry(0.44, 0.42, 0.34), mc, 0, 0.39, -0.26);
+  add(new THREE.BoxGeometry(0.5, 0.05, 0.42), dk, 0, 0.63, -0.26);
+  add(new THREE.CylinderGeometry(0.06, 0.08, 0.22, 12), dk, 0, 0.62, 0.32);
+  for (const z of [-0.3, 0, 0.3]) for (const x of [-0.23, 0.23]) add(new THREE.CylinderGeometry(0.1, 0.1, 0.06, 14), dk, x, 0.1, z, 0, Math.PI / 2);
+  add(new THREE.ConeGeometry(0.16, 0.2, 4), dk, 0, 0.14, 0.52, Math.PI / 2);
+  g.scale.setScalar(1.5);
+  return g;
+}
+
+// ---------- per-round decor: labels, locomotives, racks, boneyard ----------
+let locos = [], racks = [], labels = [], boneyard = null, pendingGlow = null;
+function disposeTree(o) { o.traverse(n => { if (n.material) [].concat(n.material).forEach(m => { if (m.map && m.map !== WOOD && m.map !== GLOW) m.map.dispose(); m.dispose(); }); if (n.geometry && n.geometry !== tileGeo && n.geometry !== plateGeo) n.geometry.dispose(); }); }
+
+function glowMesh(color, w, h, opacity = 0.6) {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: GLOW, color, transparent: true, opacity, depthWrite: false }));
+  m.position.y = 0.02; m.renderOrder = 1;
+  return m;
+}
+
+function buildDecor() {
+  [...decor.children].forEach(c => { decor.remove(c); disposeTree(c); });
+  locos = []; racks = []; labels = [];
+  const k = S.trains.length;
+  S.trains.forEach((tr, t) => {
+    const th = trainAngle(t), col = trainColor(t);
+    // flat label beside the start of the train
+    const lab = new THREE.Mesh(new THREE.PlaneGeometry(5.2, 0.98).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: labelTexture(tr.owner < 0 ? 'Mexican Train' : tr.owner === 0 ? 'You' : S.players[tr.owner].name, col), transparent: true, depthWrite: false }));
+    const mid = polar(th, 6.6), side = polar(th - Math.PI / 2, k > 6 ? 1.1 : 1.35);
+    lab.position.set(mid.x + side.x, 0.015, mid.y + side.y);
+    lab.rotation.y = Math.atan2(-Math.cos(th), Math.sin(th));
+    decor.add(lab); labels.push(lab);
+    // locomotive on the hub rim: always there for the Mexican Train, shows when a player's train is open
+    const loco = tr.owner < 0 ? makeLoco('#2a9d5c', '#e63946') : makeLoco(col, mix(col, 0.45));
+    const lp = polar(th, 1.78);
+    loco.position.set(lp.x, HUB_Y, lp.y);
+    loco.rotation.y = th;
+    loco.visible = tr.open;
+    decor.add(loco); locos.push(loco);
+    // NPC racks at the rim, behind their train
+    if (tr.owner > 0) {
+      const g = new THREE.Group();
+      const rp = polar(th, RACK_R);
+      g.position.set(rp.x, 0, rp.y);
+      g.rotation.y = th + Math.PI;
+      const base = new THREE.Mesh(new THREE.BoxGeometry(1, 0.3, 1.1), woodMat);
+      base.position.y = 0.15; base.castShadow = base.receiveShadow = true;
+      const glow = glowMesh(col, 1, 4.6, 0);
+      const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthWrite: false }));
+      sprite.position.y = 4; sprite.scale.set(7.2, 1.8, 1);
+      g.add(glow, base, sprite);
+      g.userData = { base, glow, sprite, tiles: [], player: tr.owner, text: '' };
+      decor.add(g); racks[tr.owner] = g;
+    }
+  });
+  // boneyard sits by the Mexican Train's spot on the rim
+  boneyard = new THREE.Group();
+  const bp = polar(trainAngle(k - 1), RACK_R - 0.6);
+  boneyard.position.set(bp.x, 0, bp.y);
+  boneyard.rotation.y = trainAngle(k - 1);
+  boneyard.userData.tiles = [];
+  decor.add(boneyard);
+  pendingGlow = glowMesh('#ff4f8b', 3.2, 3.2, 0);
+  decor.add(pendingGlow);
+}
+
+function rackLayout(n) { const sp = Math.min(1.08, 11 / Math.max(n, 1)); return { sp, len: Math.max(3.5, n * sp + 0.8) }; }
+function syncRacks() {
+  racks.forEach((g, p) => {
+    if (!g) return;
+    const n = S.players[p].hand.length, u = g.userData, { sp, len } = rackLayout(n);
+    while (u.tiles.length < n) { const m = backTile(); g.add(m); u.tiles.push(m); }
+    while (u.tiles.length > n) { const m = u.tiles.pop(); g.remove(m); }
+    u.tiles.forEach((m, j) => { m.position.set((j - (n - 1) / 2) * sp, 0.3 + L / 2, 0); m.rotation.set(Math.PI / 2 - 0.12, Math.PI / 2, 0); });
+    u.base.scale.x = len;
+    u.glow.scale.x = len + 2.5;
+    const text = `${S.players[p].name} · ${n}`;
+    if (u.text !== text) { u.text = text; if (u.sprite.material.map) u.sprite.material.map.dispose(); u.sprite.material.map = pillTexture(text, COLORS[p]); u.sprite.material.needsUpdate = true; }
+  });
+}
+function rackSlot(p, i) {
+  const g = racks[p], n = S.players[p].hand.length, { sp } = rackLayout(n);
+  return g.localToWorld(new THREE.Vector3((i - (n - 1) / 2) * sp, 0.3 + L / 2, 0));
+}
+function syncBoneyard() {
+  const u = boneyard.userData, n = S.boneyard.length;
+  while (u.tiles.length < n) { const m = backTile(); boneyard.add(m); u.tiles.push(m); }
+  while (u.tiles.length > n) boneyard.remove(u.tiles.pop());
+  u.tiles.forEach((m, j) => {
+    const layer = Math.floor(j / 14), q = j % 14, row = Math.floor(q / 7), col = q % 7;
+    m.position.set((col - 3) * 1.08 + (layer % 2) * 0.12, T / 2 + layer * (T + 0.01), (row - 0.5) * 2.1);
+    m.rotation.set(0, Math.PI / 2 + (((j * 37) % 7) - 3) * 0.015, 0);
+  });
+}
+const boneyardTop = () => boneyard.localToWorld(new THREE.Vector3(0, T / 2 + Math.floor(Math.max(S.boneyard.length - 1, 0) / 14) * (T + 0.01) + 0.4, 0));
+
+function syncBoard() {
+  const used = new Set();
+  const eng = tileMesh([S.engine, S.engine]);
+  if (eng.parent !== tilesGroup) tilesGroup.add(eng);
+  resetLook(eng);
+  eng.position.set(0, HUB_Y + T / 2, 0); eng.rotation.set(0, 0, 0);
+  eng.userData.plate.visible = false;
+  used.add(eng);
+  S.trains.forEach((tr, t) => tr.tiles.forEach((tile, i) => {
+    const m = tileMesh(tile), p = tilePose(t, i, tile);
+    if (m.parent !== tilesGroup) tilesGroup.add(m);
+    resetLook(m);
+    m.position.set(p.x, p.y, p.z); m.rotation.set(0, p.rot, 0);
+    m.userData.plate.visible = true;
+    m.userData.plate.material.color.set(trainColor(t));
+    used.add(m);
+  }));
+  [...tilesGroup.children].forEach(c => { if (!used.has(c)) tilesGroup.remove(c); });
+  S.trains.forEach((tr, t) => { locos[t].visible = tr.open; });
+  syncRacks();
+  syncBoneyard();
+  if (S.pending && S.phase === 'play') {
+    const tr = S.trains[S.pending.train], p = tilePose(S.pending.train, tr.tiles.length - 1, tr.tiles[tr.tiles.length - 1]);
+    pendingGlow.position.set(p.x, 0.02, p.z);
+    pendingGlow.userData.on = true;
+  } else { pendingGlow.userData.on = false; pendingGlow.material.opacity = 0; }
+}
+
+// ---------- hand scene ----------
+const hScene = new THREE.Scene();
+hScene.background = new THREE.Color('#24150f');
+const hCam = new THREE.OrthographicCamera(-5, 5, 2, -2, 0.1, 60);
+hCam.position.set(0, 0, 20);
+hScene.add(new THREE.AmbientLight('#fff4e6', 0.55));
+const hSun = new THREE.DirectionalLight('#fff0dc', 0.95);
+hSun.position.set(3, 7, 10);
+hScene.add(hSun);
+const handGroup = new THREE.Group(), ledges = new THREE.Group();
+hScene.add(ledges, handGroup);
+const plank = new THREE.Mesh(new THREE.PlaneGeometry(400, 60), new THREE.MeshStandardMaterial({ map: WOOD.clone(), roughness: 0.7, color: '#9c7a66' }));
+plank.material.map.repeat.set(12, 8); plank.material.map.needsUpdate = true;
+plank.position.z = -2;
+hScene.add(plank);
+const ledgeMat = new THREE.MeshStandardMaterial({ map: WOOD, color: '#d9b49a', roughness: 0.5 });
+let handLayout = { rows: 1, per: 1, scale: 1 };
+let hover = -1, popKey = null;
+
+function layoutHand() {
+  const hand = S ? S.players[0].hand : [];
+  const w = handCanvas.clientWidth || 1, h = handCanvas.clientHeight || 1, asp = w / h;
+  const n = Math.max(hand.length, 1), SP = 1.14, RH = 2.55;
+  let rows = 1;
+  while (rows < 3 && Math.floor(((rows * RH + 0.5) * asp - 0.6) / SP) * rows < n) rows++;
+  const vh = rows * RH + 0.5, vw = vh * asp, per = Math.ceil(n / rows);
+  const scale = Math.min(1, (vw - 0.6) / (per * SP));
+  Object.assign(hCam, { left: -vw / 2, right: vw / 2, top: vh / 2, bottom: -vh / 2 });
+  hCam.updateProjectionMatrix();
+  handLayout = { rows, per, scale, vh, RH };
+  const sig = rows + ':' + per + ':' + scale.toFixed(3) + ':' + vw.toFixed(2);
+  if (ledges.userData.sig === sig) return;
+  ledges.userData.sig = sig;
+  ledges.children.forEach(c => c.geometry.dispose());
+  ledges.clear();
+  for (let r = 0; r < rows; r++) {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(Math.min(vw - 0.3, per * SP * scale + 0.8), 0.24, 1.2), ledgeMat);
+    m.position.set(0, vh / 2 - 0.25 - RH * (r + 0.5) - 1.08 * scale, 0);
+    ledges.add(m);
+  }
+}
+
+function placeHandTile(m, i, lift) {
+  const { per, scale, vh, RH } = handLayout, n = S.players[0].hand.length;
+  const r = Math.floor(i / per), c = i % per, inRow = Math.min(per, n - r * per);
+  m.position.set((c - (inRow - 1) / 2) * 1.14 * scale, vh / 2 - 0.25 - RH * (r + 0.5) + lift * scale, 0);
+  m.rotation.set(Math.PI / 2 - 0.22, Math.PI / 2, 0);
+}
+
+function syncHand() {
+  const hand = S ? S.players[0].hand : [];
+  layoutHand();
+  const meshes = hand.map(t => tileMesh(t));
+  [...handGroup.children].forEach(c => { if (!meshes.includes(c)) handGroup.remove(c); });
+  const myTurn = humanTurn();
+  const playable = new Set(myTurn ? MT.legalMoves(S, 0).map(m => m.tile) : []);
+  meshes.forEach((m, i) => {
+    if (m.parent !== handGroup) handGroup.add(m);
+    m.userData.plate.visible = false;
+    const sel = i === selected;
+    placeHandTile(m, i, sel ? 0.4 : i === hover && myTurn ? 0.14 : 0);
+    m.scale.setScalar(handLayout.scale);
+    m.material[0].color.setScalar(myTurn && !playable.has(i) && !busy ? 0.42 : 1);
+    m.material[0].emissive.set(sel ? '#ff4f8b' : '#000');
+    m.material[0].emissiveIntensity = sel ? 0.1 : 0;
+    if (m.userData.key === popKey) {
+      popKey = null;
+      const s1 = handLayout.scale;
+      tween(420, k => m.scale.setScalar(s1 * (k < 0.7 ? k / 0.7 * 1.15 : 1.15 - (k - 0.7) / 0.3 * 0.15)));
+    }
+  });
+}
+
+// ---------- tweens ----------
+const tweens = [];
+function tween(dur, fn) {
+  return new Promise(res => tweens.push({ t0: performance.now(), dur: Math.max(1, dur * spd()), fn, res }));
+}
+function runTweens(now) {
+  for (let i = tweens.length - 1; i >= 0; i--) {
+    const tw = tweens[i], k = Math.min(1, (now - tw.t0) / tw.dur);
+    tw.fn(k < 0.5 ? 2 * k * k : 1 - ((-2 * k + 2) ** 2) / 2);
+    if (k >= 1) { tweens.splice(i, 1); tw.res(); }
+  }
+}
+function fly(m, to, rotTo, dur = 520, arc = 3) {
+  const from = m.position.clone(), r0 = m.rotation.y;
+  let dr = (rotTo - r0) % TAU; if (dr > Math.PI) dr -= TAU; if (dr < -Math.PI) dr += TAU;
+  return tween(dur, k => {
+    m.position.lerpVectors(from, to, k);
+    m.position.y += Math.sin(Math.PI * k) * arc;
+    m.rotation.y = r0 + dr * k;
+  });
+}
+
+// ---------- animations of game events ----------
+const seatPos = () => new THREE.Vector3(0, 3, RACK_R + 1);
+async function animPlay(ev, from) {
+  const m = tileMesh(ev.tile), p = tilePose(ev.train, ev.index, ev.tile);
+  tilesGroup.add(m);
+  resetLook(m);
+  m.userData.plate.visible = false;
+  m.position.copy(from);
+  m.rotation.set(0, p.rot + (ev.p === 0 ? 0 : Math.PI / 2), 0);
+  syncRacks();
+  await fly(m, new THREE.Vector3(p.x, p.y, p.z), p.rot, 560, 3.2);
+  syncBoard();
+}
+async function animDraw(p) {
+  const m = backTile();
+  fx.add(m);
+  m.position.copy(boneyardTop());
+  m.rotation.set(0, Math.PI / 2, 0);
+  syncBoneyard();
+  const to = p === 0 ? seatPos() : rackSlot(p, S.players[p].hand.length - 1);
+  await fly(m, to, 0, 420, 2.5);
+  fx.remove(m);
+}
+async function popLoco(t) {
+  const lo = locos[t];
+  lo.visible = true;
+  await tween(450, k => lo.scale.setScalar(1.5 * (k < 0.7 ? k / 0.7 * 1.25 : 1.25 - (k - 0.7) / 0.3 * 0.25)));
+}
+
+// ---------- HUD ----------
+const tName = t => (t[0] + '-' + t[1]);
+let bannerTimer = 0;
+function banner(text, alert = false, ms = 1800) {
+  const b = $('#banner');
+  b.textContent = text; b.className = 'show' + (alert ? ' alert' : '');
+  clearTimeout(bannerTimer);
+  bannerTimer = setTimeout(() => { bannerTimer = 0; stickyBanner(); }, ms * Math.max(spd(), 0.6));
+}
+function stickyBanner() {
+  if (bannerTimer) return;
+  const b = $('#banner');
+  if (S && S.phase === 'play' && S.pending) { b.textContent = `Double ${S.pending.value}-${S.pending.value} must be covered`; b.className = 'show alert'; }
+  else b.className = '';
+}
+
+function log(text) {
+  S.log.push(text);
+  if (S.log.length > 60) S.log.shift();
+  renderLog();
+}
+function renderLog() {
+  const el = $('#log');
+  el.replaceChildren(...S.log.slice(-8).map(t => { const p = document.createElement('p'); p.textContent = t; return p; }));
+  el.scrollTop = el.scrollHeight;
+}
+function trainWords(t, p) {
+  const o = S.trains[t].owner;
+  if (o < 0) return 'the Mexican Train';
+  if (o === p) return p === 0 ? 'your train' : 'their own train';
+  return o === 0 ? 'your train' : `${S.players[o].name}'s train`;
+}
+function logEvent(ev) {
+  const who = ev.p === 0 ? 'You' : S.players[ev.p].name;
+  if (ev.type === 'play') {
+    let s = `${who} played ${tName(ev.tile)} on ${trainWords(ev.train, ev.p)}`;
+    if (ev.covered) s += ', covering the double';
+    if (ev.double) s += ' — a double';
+    log(s + '.');
+    if (ev.closed) log(ev.p === 0 ? 'Your train is closed again.' : `${who}'s train is closed again.`);
+    if (ev.out) log(ev.p === 0 ? 'You played your last tile!' : `${who} played their last tile!`);
+  } else if (ev.type === 'draw') {
+    log(ev.p === 0 ? `You drew ${tName(ev.tile)}.` : `${who} drew a tile.`);
+  } else {
+    log(`${who} passed` + (ev.opened ? ` — ${ev.p === 0 ? 'your' : who + "'s"} train is open.` : '.'));
+    if (ev.blocked) log('Nobody can move. The round is blocked.');
+  }
+}
+
+const humanTurn = () => S && S.phase === 'play' && S.turn === 0;
+function syncHUD() {
+  if (!S || S.phase === 'ready') return;
+  const e = S.engine;
+  $('#roundInfo').innerHTML = `Round <b>${S.round + 1}</b> of ${S.rounds.length} · Engine <b>${e}-${e}</b>`;
+  $('#boneInfo').innerHTML = `Boneyard <b>${S.boneyard.length}</b> · ${S.cfg.level === 'hard' ? '<b>Hard</b>' : 'Normal'}`;
+  $('#players').innerHTML = S.players.map((p, i) => {
+    const on = S.phase === 'play' && S.turn === i;
+    const status = on && i > 0 ? 'thinking…' : `${p.hand.length} tile${p.hand.length === 1 ? '' : 's'}`;
+    return `<div class="chip${on ? ' on' : ''}" style="--c:${COLORS[i]}"><span class="dot"></span><b>${p.name}${S.trains[i] && S.trains[i].open ? ' <span class="open">· open</span>' : ''}</b><small>${status} · ${p.total} pts</small></div>`;
+  }).join('');
+  racks.forEach((g, p) => { if (g) g.userData.active = S.phase === 'play' && S.turn === p; });
+  $('#handWrap').classList.toggle('on', humanTurn() && !busy);
+  const canDraw = humanTurn() && !busy && MT.canDraw(S, 0), canPass = humanTurn() && !busy && MT.canPass(S, 0);
+  const db = $('#drawBtn'), pb = $('#passBtn');
+  db.disabled = !canDraw; db.classList.toggle('go', canDraw);
+  pb.disabled = !canPass; pb.classList.toggle('go', canPass);
+  renderTargets();
+  $('#msg').textContent = message();
+  stickyBanner();
+}
+function message() {
+  if (S.phase === 'roundEnd') return S.result.blocked ? 'The round is blocked.' : `${S.players[S.result.winner].name === 'You' ? 'You' : S.players[S.result.winner].name} went out!`;
+  if (S.phase !== 'play') return '';
+  if (S.turn !== 0) return `${S.players[S.turn].name} is thinking…`;
+  if (busy) return 'Placing your tile…';
+  const moves = MT.legalMoves(S, 0);
+  if (selected >= 0) {
+    const n = moves.filter(m => m.tile === selected).length;
+    return n === 1 ? `Play ${tName(S.players[0].hand[selected])} — tap it again, or:` : `Play ${tName(S.players[0].hand[selected])} on:`;
+  }
+  if (moves.length) {
+    if (S.pending) return `Cover the double: play a tile with a ${S.pending.value}.`;
+    if (S.drew) return 'Your drawn tile fits. Pick a tile to play.';
+    return 'Your turn. Pick a tile to play.';
+  }
+  if (MT.canDraw(S, 0)) return S.pending ? `You can't cover the double. Draw a tile.` : 'No tile fits. Draw from the boneyard.';
+  return S.drew ? "The drawn tile doesn't fit. Pass to put out your marker." : 'No tile fits and the boneyard is empty. Pass.';
+}
+function renderTargets() {
+  const box = $('#targets');
+  box.replaceChildren();
+  if (!humanTurn() || busy || selected < 0) return;
+  MT.legalMoves(S, 0).filter(m => m.tile === selected).forEach(m => {
+    const b = document.createElement('button');
+    b.textContent = trainLabel(m.train);
+    b.style.boxShadow = `inset 0 0 0 3px ${trainColor(m.train)}`;
+    b.onclick = () => humanPlay(selected, m.train);
+    box.append(b);
+  });
+}
+
+// ---------- ghosts: where the selected tile can go ----------
+let ghosts = [];
+function clearGhosts() {
+  ghosts.forEach(g => { fx.remove(g); g.children.forEach(c => { c.material.dispose(); c.geometry.dispose(); }); g.userData.mats.forEach(m => m.dispose()); });
+  ghosts = [];
+}
+function showGhosts() {
+  clearGhosts();
+  if (selected < 0) return;
+  const tile = S.players[0].hand[selected];
+  MT.legalMoves(S, 0).filter(m => m.tile === selected).forEach(m => {
+    const e = MT.end(S, m.train), placed = tile[0] === e ? [tile[0], tile[1]] : [tile[1], tile[0]];
+    const p = tilePose(m.train, S.trains[m.train].tiles.length, placed);
+    const face = new THREE.MeshStandardMaterial({ map: tileMesh(tile).material[0].map, transparent: true, opacity: 0.85, emissive: '#ff4f8b', emissiveIntensity: 0.45 });
+    const side = new THREE.MeshStandardMaterial({ color: '#ffd1e0', transparent: true, opacity: 0.85 });
+    const g = new THREE.Mesh(tileGeo, [face, side]);
+    g.position.set(p.x, p.y + 0.12, p.z); g.rotation.y = p.rot;
+    const halo = glowMesh('#ff4f8b', 4.4, 3.2, 0.8);
+    halo.position.y = -p.y - 0.1;
+    g.add(halo);
+    g.userData = { train: m.train, mats: [face, side], halo, y: p.y + 0.12 };
+    fx.add(g); ghosts.push(g);
+  });
+}
+function select(i) {
+  selected = i;
+  showGhosts();
+  syncHand(); syncHUD();
+}
+
+// ---------- human actions ----------
+function humanPlay(i, t) {
+  if (!humanTurn() || busy) return;
+  const gid = gameId;
+  busy = true;
+  selected = -1; clearGhosts();
+  const ev = MT.play(S, 0, i, t);
+  logEvent(ev);
+  syncHand(); syncHUD();
+  animPlay(ev, seatPos()).then(() => {
+    if (gid !== gameId) return;
+    busy = false;
+    syncBoard(); syncHand(); syncHUD();
+    if (ev.double && humanTurn()) banner('A double! Now cover it.', true);
+    if (!humanTurn()) advance();
+  });
+}
+function humanDraw() {
+  if (!humanTurn() || busy || !MT.canDraw(S, 0)) return;
+  const gid = gameId;
+  busy = true;
+  selected = -1; clearGhosts();
+  const ev = MT.draw(S, 0);
+  logEvent(ev);
+  syncHUD();
+  animDraw(0).then(() => {
+    if (gid !== gameId) return;
+    busy = false;
+    popKey = keyOf(ev.tile);
+    syncHand(); syncHUD();
+    banner(ev.playable ? `You drew ${tName(ev.tile)}. It fits!` : `You drew ${tName(ev.tile)}.`);
+  });
+}
+function humanPass() {
+  if (!humanTurn() || busy || !MT.canPass(S, 0)) return;
+  const ev = MT.pass(S, 0);
+  logEvent(ev);
+  syncBoard(); syncHand(); syncHUD();
+  (ev.opened ? popLoco(0) : Promise.resolve()).then(() => advance());
+}
+
+// ---------- NPC turns ----------
+async function npcTurn(p) {
+  const gid = gameId, name = S.players[p].name;
+  syncHUD();
+  await wait(700); guard(gid);
+  while (S.phase === 'play' && S.turn === p) {
+    const a = MT.aiPick(S, p);
+    if (a.type === 'play') {
+      const from = rackSlot(p, a.tile);
+      const ev = MT.play(S, p, a.tile, a.train);
+      logEvent(ev); syncHUD();
+      await animPlay(ev, from); guard(gid);
+      syncHUD();
+      if (ev.double && S.phase === 'play') { banner(`${name} played a double!`, true); await wait(650); guard(gid); }
+    } else if (a.type === 'draw') {
+      const ev = MT.draw(S, p);
+      logEvent(ev); syncHUD();
+      await animDraw(p); guard(gid);
+      syncRacks(); syncHUD();
+      await wait(450); guard(gid);
+    } else {
+      const ev = MT.pass(S, p);
+      logEvent(ev); syncBoard(); syncHUD();
+      if (ev.opened) await popLoco(p);
+      guard(gid);
+      await wait(300); guard(gid);
+    }
+  }
+}
+async function advance() {
+  if (busy) return;
+  busy = true;
+  const gid = gameId;
+  try {
+    while (S.phase === 'play' && S.turn !== 0) await npcTurn(S.turn);
+  } catch (e) { if (e !== ABORT) throw e; return; }
+  finally { if (gid === gameId) busy = false; }
+  syncBoard(); syncHand(); syncHUD();
+  if (S.phase === 'roundEnd') setTimeout(() => { if (gid === gameId) showRoundEnd(); }, 900 * Math.max(spd(), 0.5));
+}
+
+// ---------- rounds and modals ----------
+function modal(id, on) { $('#' + id).classList.toggle('show', on); }
+function startRoundScene(animate) {
+  selected = -1; hover = -1; clearGhosts();
+  buildPaths();
+  buildDecor();
+  syncBoard(); syncHand(); syncHUD(); renderLog();
+  if (animate) {
+    const eng = tileMesh([S.engine, S.engine]);
+    const y = eng.position.y;
+    eng.position.y = y + 9;
+    tween(650, k => { eng.position.y = y + 9 * (1 - k); });
+    banner(`Round ${S.round + 1} · Engine ${S.engine}-${S.engine}`, false, 2000);
+    handGroup.children.forEach((m, i) => { const s = m.scale.x; m.scale.setScalar(0.001); setTimeout(() => tween(260, k => m.scale.setScalar(s * k)), 40 * i); });
+  }
+}
+function nextRound() {
+  modal('roundEnd', false);
+  MT.startRound(S);
+  log(`Round ${S.round + 1} begins. Engine ${S.engine}-${S.engine}. ${S.players[S.turn].name === 'You' ? 'You go' : S.players[S.turn].name + ' goes'} first.`);
+  startRoundScene(true);
+  setTimeout(() => advance(), 900 * spd());
+}
+function newGame() {
+  gameId++;
+  busy = false;
+  tweens.length = 0;
+  const cfg = { npcs: settings.npcs, set: settings.set, quick: settings.len === 'quick', speed: settings.speed, level: settings.level };
+  S = MT.newGame(cfg);
+  modal('setup', false);
+  controls.autoRotate = false;
+  setView('seat');
+  nextRound();
+}
+function scoreTable(final) {
+  const rows = S.players.map((p, i) => ({ p, i }));
+  if (final) rows.sort((a, b) => a.p.total - b.p.total);
+  const best = Math.min(...S.players.map(p => p.total));
+  const head = final ? '<tr><th>Player</th><th class="n">Best round</th><th class="n">Total</th></tr>' : '<tr><th>Player</th><th class="n">Tiles left</th><th class="n">Round</th><th class="n">Total</th></tr>';
+  return head + rows.map(({ p, i }) => {
+    const win = final ? p.total === best : S.result.winner === i;
+    const cells = final ? `<td class="n">${Math.min(...p.scores)}</td>` : `<td class="n">${p.hand.length}</td><td class="n">${S.result.pts[i]}</td>`;
+    return `<tr class="${win ? 'win' : ''}"><td><span class="sw" style="background:${COLORS[i]}"></span>${p.name}</td>${cells}<td class="n">${p.total}</td></tr>`;
+  }).join('');
+}
+function showRoundEnd() {
+  if (S.phase === 'over') return showFinal();
+  const r = S.result, w = r.blocked ? null : S.players[r.winner];
+  $('#reTitle').textContent = r.blocked ? 'Blocked! Nobody can move' : w.human ? 'You went out!' : `${w.name} went out`;
+  $('#reSub').textContent = `Round ${S.round + 1} of ${S.rounds.length} · engine ${S.engine}-${S.engine}. Pips left in hand count against you.`;
+  $('#reTable').innerHTML = scoreTable(false);
+  const nb = $('#nextBtn');
+  if (S.final) { nb.textContent = 'See final results'; nb.onclick = () => { S.phase = 'over'; showFinal(); }; }
+  else { const v = S.rounds[S.round + 1]; nb.textContent = `Next round · engine ${v}-${v}`; nb.onclick = nextRound; }
+  modal('roundEnd', true);
+}
+function showFinal() {
+  S.phase = 'over';
+  const best = Math.min(...S.players.map(p => p.total));
+  const winners = S.players.filter(p => p.total === best);
+  $('#reTitle').textContent = winners.some(p => p.human) ? (winners.length > 1 ? 'You tied for the win!' : 'You win!') : `${winners.map(p => p.name).join(' & ')} win${winners.length > 1 ? '' : 's'}`;
+  $('#reSub').textContent = `Final scores after ${S.rounds.length} rounds. Lowest total wins.`;
+  $('#reTable').innerHTML = scoreTable(true);
+  const nb = $('#nextBtn');
+  nb.textContent = 'Play again';
+  nb.onclick = () => { modal('roundEnd', false); showSetup(); };
+  modal('roundEnd', true);
+  syncHUD();
+}
+
+function seg(id, key, values, parse = v => v) {
+  const box = $('#' + id);
+  if (values) box.innerHTML = values.map(v => `<button data-v="${v}">${v}</button>`).join('');
+  const btns = [...box.querySelectorAll('button')];
+  const paint = () => btns.forEach(b => b.setAttribute('aria-pressed', String(parse(b.dataset.v) === settings[key])));
+  btns.forEach(b => { b.onclick = () => { settings[key] = parse(b.dataset.v); saveSettings(); paint(); }; });
+  paint();
+}
+seg('optNpcs', 'npcs', [1, 2, 3, 4, 5, 6, 7], Number);
+seg('optSet', 'set', null, Number);
+seg('optLen', 'len');
+seg('optSpeed', 'speed');
+seg('optLevel', 'level');
+function showSetup() {
+  $('#backBtn').hidden = !(S && S.phase === 'play');
+  modal('setup', true);
+  if (!reduceMotion) controls.autoRotate = true;
+}
+
+// ---------- camera ----------
+function fitDistance(pol, target) {
+  // smallest distance at which the whole table rim stays inside the view
+  const pts = [];
+  for (let i = 0; i < 48; i++) { const a = i / 48 * TAU; pts.push(new THREE.Vector3(Math.sin(a) * (TABLE_R - 1), 1.5, Math.cos(a) * (TABLE_R - 1))); }
+  const cam = camera.clone(), dir = new THREE.Vector3(0, Math.cos(pol), Math.sin(pol));
+  const fits = d => {
+    cam.position.copy(dir).multiplyScalar(d).add(target); cam.lookAt(target); cam.updateMatrixWorld(); cam.updateProjectionMatrix();
+    return pts.every(p => { const v = p.clone().project(cam); return Math.abs(v.x) < 0.98 && v.y < 0.97 && v.y > -1.04; });
+  };
+  let lo = 8, hi = 200;
+  for (let i = 0; i < 30; i++) { const m = (lo + hi) / 2; if (fits(m)) hi = m; else lo = m; }
+  return hi;
+}
+let userMoved = false, lastView = 'seat';
+controls.addEventListener('start', () => { userMoved = true; });
+function setView(kind, animate = false) {
+  userMoved = false; lastView = kind;
+  const pol = kind === 'top' ? 0.02 : 0.98;
+  const target = new THREE.Vector3(0, 0, kind === 'top' ? 0 : 3);
+  const to = new THREE.Vector3(0, Math.cos(pol), Math.sin(pol)).multiplyScalar(fitDistance(pol, target)).add(target);
+  if (!animate) { camera.position.copy(to); controls.target.copy(target); controls.update(); return; }
+  const p0 = camera.position.clone(), t0 = controls.target.clone();
+  tween(700, k => { camera.position.lerpVectors(p0, to, k); controls.target.lerpVectors(t0, target, k); });
+}
+
+// ---------- input ----------
+function pointerTracker(el, onClick, onMove) {
+  let down = null;
+  el.addEventListener('pointerdown', e => { down = { x: e.clientX, y: e.clientY }; });
+  el.addEventListener('pointerup', e => { if (down && Math.hypot(e.clientX - down.x, e.clientY - down.y) < 8) onClick(e); down = null; });
+  el.addEventListener('pointermove', e => onMove && onMove(e));
+}
+const ray = new THREE.Raycaster();
+function ndc(e, el) { const r = el.getBoundingClientRect(); return new THREE.Vector2((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1); }
+function handHit(e) {
+  ray.setFromCamera(ndc(e, handCanvas), hCam);
+  const hit = ray.intersectObjects(handGroup.children, false)[0];
+  return hit ? S.players[0].hand.findIndex(t => keyOf(t) === hit.object.userData.key) : -1;
+}
+pointerTracker(handCanvas, e => {
+  if (!S || S.phase !== 'play') return;
+  const i = handHit(e);
+  if (i < 0) { if (selected >= 0) select(-1); return; }
+  if (!humanTurn() || busy) { banner(`Wait for your turn — ${S.players[S.turn].name} is playing.`); return; }
+  const moves = MT.legalMoves(S, 0).filter(m => m.tile === i);
+  if (!moves.length) { banner(S.pending ? `That tile can't cover the double.` : `${tName(S.players[0].hand[i])} doesn't fit any train you can use.`); return; }
+  if (selected === i && moves.length === 1) return humanPlay(i, moves[0].train);
+  select(selected === i ? -1 : i);
+}, e => {
+  if (!S || S.phase !== 'play') return;
+  const i = handHit(e);
+  handCanvas.style.cursor = i >= 0 && humanTurn() ? 'pointer' : 'default';
+  if (i !== hover) { hover = i; syncHand(); }
+});
+handCanvas.addEventListener('pointerleave', () => { if (hover !== -1) { hover = -1; if (S) syncHand(); } });
+
+function ghostHit(e) {
+  if (!ghosts.length) return null;
+  ray.setFromCamera(ndc(e, boardCanvas), camera);
+  const hit = ray.intersectObjects(ghosts, true)[0];
+  if (!hit) return null;
+  let o = hit.object; while (o && o.userData.train === undefined) o = o.parent;
+  return o;
+}
+pointerTracker(boardCanvas, e => {
+  const g = ghostHit(e);
+  if (g) humanPlay(selected, g.userData.train);
+  else if (selected >= 0) select(-1);
+}, e => { boardCanvas.style.cursor = ghostHit(e) ? 'pointer' : 'grab'; });
+
+$('#drawBtn').onclick = humanDraw;
+$('#passBtn').onclick = humanPass;
+$('#sortBtn').onclick = () => { if (!S || busy || S.phase !== 'play') return; MT.sortHand(S.players[0].hand); select(-1); };
+$('#seatView').onclick = () => setView('seat', true);
+$('#topView').onclick = () => setView('top', true);
+$('#rulesBtn').onclick = $('#setupRules').onclick = () => modal('rules', true);
+$('#rulesClose').onclick = () => modal('rules', false);
+$('#logBtn').onclick = () => $('#log').classList.toggle('show');
+$('#newBtn').onclick = showSetup;
+$('#startBtn').onclick = newGame;
+$('#backBtn').onclick = () => { modal('setup', false); controls.autoRotate = false; };
+addEventListener('keydown', e => {
+  if (e.key === 'Escape') { if ($('#rules').classList.contains('show')) modal('rules', false); else if (selected >= 0) select(-1); return; }
+  if (document.querySelector('.modal.show') || !humanTurn() || busy) return;
+  // arrows pick among your playable tiles, Enter plays when there is one place for it, D draws, P passes
+  const playable = [...new Set(MT.legalMoves(S, 0).map(m => m.tile))].sort((a, b) => a - b);
+  if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && playable.length) {
+    const at = playable.indexOf(selected), step = e.key === 'ArrowRight' ? 1 : -1;
+    select(playable[at < 0 ? (step > 0 ? 0 : playable.length - 1) : (at + step + playable.length) % playable.length]);
+    e.preventDefault();
+  } else if (e.key === 'Enter' && selected >= 0 && document.activeElement === document.body) {
+    const mv = MT.legalMoves(S, 0).filter(m => m.tile === selected);
+    if (mv.length === 1) humanPlay(selected, mv[0].train);
+  } else if (e.key === 'd' || e.key === 'D') humanDraw();
+  else if (e.key === 'p' || e.key === 'P') humanPass();
+});
+// let the setup dialog close back to a game in progress
+$('#setup').addEventListener('click', e => { if (e.target.id === 'setup' && S && S.phase !== 'ready') { modal('setup', false); controls.autoRotate = false; } });
+$('#rules').addEventListener('click', e => { if (e.target.id === 'rules') modal('rules', false); });
+
+// ---------- resize + loop ----------
+function resize() {
+  const s = $('#stage'), w = s.clientWidth, h = s.clientHeight;
+  if (w && h) { R1.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); if (!userMoved) setView(lastView); }
+  const hw = handCanvas.parentElement.clientWidth, hh = handCanvas.parentElement.clientHeight;
+  if (hw && hh) { R2.setSize(hw, hh, false); if (S && S.phase !== 'ready') syncHand(); else layoutHand(); }
+}
+const ro = new ResizeObserver(resize);
+ro.observe($('#stage'));
+ro.observe($('#handWrap'));
+resize();
+
+function frame(now) {
+  requestAnimationFrame(frame);
+  runTweens(now);
+  controls.update();
+  const pulse = reduceMotion ? 0.5 : 0.5 + 0.5 * Math.sin(now / 260);
+  ghosts.forEach(g => { g.userData.halo.material.opacity = 0.45 + 0.5 * pulse; g.position.y = g.userData.y + 0.25 * pulse; g.userData.halo.position.y = -g.position.y + 0.03; });
+  if (pendingGlow && pendingGlow.userData.on) pendingGlow.material.opacity = 0.35 + 0.5 * pulse;
+  racks.forEach(g => { if (g) g.userData.glow.material.opacity = g.userData.active ? 0.3 + 0.4 * pulse : 0; });
+  R1.render(scene, camera);
+  R2.render(hScene, hCam);
+}
+
+// ---------- boot (restores a game in progress when the page is hot-reloaded) ----------
+function boot(data) {
+  $('#loading').remove();
+  setView('seat');
+  requestAnimationFrame(frame);
+  try {
+    if (data && data.S && data.S.phase && data.S.phase !== 'ready') {
+      S = data.S;
+      gameId++;
+      if (S.phase === 'over') { startRoundScene(false); showFinal(); return; }
+      startRoundScene(false);
+      if (S.phase === 'roundEnd') showRoundEnd(); else advance();
+      return;
+    }
+  } catch (e) { console.error(e); }
+  S = null;
+  showSetup();
+}
+window.claude?.hot?.snapshot?.(() => ({ S }));
+window.__mt = { camera, controls, get S() { return S; }, get busy() { return busy; }, humanPlay, humanDraw, humanPass, select, setView };
+document.fonts && document.fonts.ready.then(() => { if (S && S.phase !== 'ready') { buildDecor(); syncBoard(); } });
+window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
+}
+
+</script>
+</body>
+</html>

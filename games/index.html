@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Studio 7 Arcade | Games</title>
-<meta name="description" content="Play Neon Rally in the Studio 7 Arcade: a neon 3D paddle duel against the computer or a friend.">
+<meta name="description" content="Play games in the Studio 7 Arcade: challenge a friend in Neon Rally or take on computer opponents in Mexican Train dominoes.">
 <style>
 :root{color-scheme:dark;--bg:#04070d;--surface:#0a1422;--ink:#e8f6ff;--muted:#a6b9cd;--cyan:#2ef2ff;--pink:#ff3d7f;--line:#29415b}
 *{box-sizing:border-box}
@@ -26,6 +26,7 @@ h1 span{color:var(--cyan)}
 .section-title h2{margin:0;font-size:14px;letter-spacing:.14em;text-transform:uppercase}
 .section-title::after{content:"";flex:1;height:1px;background:var(--line)}
 .game{display:grid;grid-template-columns:1.1fr 1fr;border:1px solid var(--line);border-radius:24px;overflow:hidden;background:var(--surface)}
+.game + .game{margin-top:24px}
 .preview{display:grid;place-items:center;min-height:320px;padding:32px;background:radial-gradient(ellipse at center,rgba(46,242,255,.1),transparent 65%),#060d17;border-right:1px solid var(--line)}
 .preview svg{display:block;width:100%;height:auto;max-width:470px}
 .details{padding:40px;align-self:center}
@@ -96,6 +97,58 @@ footer p{margin:0}
         <p class="description">A glowing paddle-and-ball duel. Take on the computer at three difficulty levels, or challenge a friend on one keyboard. First to seven points wins.</p>
         <a class="play" href="pong.html">Play Neon Rally <span aria-hidden="true">&rarr;</span></a>
         <p class="controls">Desktop recommended. Use W / S or your mouse; player two uses the arrow keys.</p>
+      </div>
+    </article>
+    <article class="game" aria-labelledby="mexican-train-title">
+      <div class="preview" aria-hidden="true">
+        <svg viewBox="0 0 480 300" xmlns="http://www.w3.org/2000/svg">
+          <rect x="24" y="38" width="432" height="224" rx="32" fill="#1d4e93" stroke="#29415b" stroke-width="8"/>
+          <path d="M 75 150 H 405" stroke="#a6b9cd" stroke-width="2" stroke-dasharray="6 8" opacity=".4"/>
+          <g transform="translate(85 115) rotate(-12 35 35)">
+            <rect width="70" height="140" y="-35" rx="10" fill="#fbf3e6"/>
+            <path d="M 8 35 H 62" stroke="#d6c3b0" stroke-width="2"/>
+            <g fill="#ff3d7f">
+              <circle cx="20" cy="-15" r="5"/><circle cx="50" cy="-15" r="5"/>
+              <circle cx="35" cy="0" r="5"/>
+              <circle cx="20" cy="15" r="5"/><circle cx="50" cy="15" r="5"/>
+            </g>
+            <g fill="#1d4e93">
+              <circle cx="20" cy="55" r="5"/><circle cx="50" cy="55" r="5"/>
+              <circle cx="20" cy="85" r="5"/><circle cx="50" cy="85" r="5"/>
+            </g>
+          </g>
+          <g transform="translate(205 80)">
+            <rect width="70" height="140" rx="10" fill="#fbf3e6"/>
+            <path d="M 8 70 H 62" stroke="#d6c3b0" stroke-width="2"/>
+            <g fill="#2b1a1f">
+              <circle cx="20" cy="20" r="5"/><circle cx="50" cy="20" r="5"/>
+              <circle cx="20" cy="35" r="5"/><circle cx="50" cy="35" r="5"/>
+              <circle cx="20" cy="50" r="5"/><circle cx="50" cy="50" r="5"/>
+              <circle cx="20" cy="90" r="5"/><circle cx="50" cy="90" r="5"/>
+              <circle cx="20" cy="105" r="5"/><circle cx="50" cy="105" r="5"/>
+              <circle cx="20" cy="120" r="5"/><circle cx="50" cy="120" r="5"/>
+            </g>
+          </g>
+          <g transform="translate(325 80) rotate(12 35 70)">
+            <rect width="70" height="140" rx="10" fill="#fbf3e6"/>
+            <path d="M 8 70 H 62" stroke="#d6c3b0" stroke-width="2"/>
+            <g fill="#087e75">
+              <circle cx="20" cy="20" r="5"/><circle cx="35" cy="35" r="5"/><circle cx="50" cy="50" r="5"/>
+              <circle cx="20" cy="90" r="5"/><circle cx="50" cy="120" r="5"/>
+            </g>
+          </g>
+        </svg>
+      </div>
+      <div class="details">
+        <ul class="tags" aria-label="Game features">
+          <li>Dominoes</li>
+          <li>1 player vs computer</li>
+          <li>3D</li>
+        </ul>
+        <h3 id="mexican-train-title">Mexican <span>Train</span></h3>
+        <p class="description">Build your train and empty your hand against one to seven computer opponents. Choose double-9 or double-12 dominoes, a full game or three quick rounds, and Normal or Hard difficulty. Lowest total score wins.</p>
+        <a class="play" href="mexican-train.html">Play Mexican Train <span aria-hidden="true">&rarr;</span></a>
+        <p class="controls">Tap or click a tile, then choose a train. Arrow keys select a tile; Enter plays, D draws, and P passes.</p>
       </div>
     </article>
   </section>
