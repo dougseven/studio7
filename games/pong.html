@@ -2,20 +2,20 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Neon Rally</title>
-<meta name="claude:search" content="Neon Rally is a 3D paddle-and-ball arcade game built with Three.js. Two glowing paddles volley a ball across a floating neon table, and the first to seven points wins. Play against a computer opponent on three difficulty levels or against a friend on one keyboard. A retro table-tennis style arcade duel with lighting, particles and synthesized sound.">
+<meta name="claude:search" content="Neon Rally is a 3D paddle-and-ball arcade game built with Three.js. Two glowing paddles volley a ball across a floating neon table, and the first to seven points wins. Play against a computer opponent on three difficulty levels or against a friend on one keyboard or a split touch screen; on phones and tablets your paddle follows your finger. Matches against the computer earn a score, and the best ten are kept on a high-score leaderboard on each device. A retro table-tennis style arcade duel with lighting, particles and synthesized sound.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--c1:#2ef2ff;--c2:#ff3d7f;--ink:#e8f6ff;--dim:rgba(232,246,255,.62);--bg:#04070d}
 *{box-sizing:border-box;min-width:0}
-html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.5 "Chakra Petch",system-ui,sans-serif;overflow:hidden}
-#gl{display:block;position:fixed;inset:0;width:100%;height:100%}
-.ov{position:fixed;inset:0;display:grid;place-items:center;padding:16px;background:rgba(4,7,13,.5)}
-.ov[hidden],[hidden]{display:none}
-.card{text-align:center;max-width:540px;padding:28px 24px;border-radius:20px;background:rgba(4,9,18,.72);border:1px solid rgba(95,184,255,.22);backdrop-filter:blur(6px)}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.5 "Chakra Petch",system-ui,sans-serif;overflow:hidden;overscroll-behavior:none;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+#gl{display:block;position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+.ov{position:fixed;inset:0;display:grid;overflow:auto;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));background:rgba(4,7,13,.5)}
+[hidden]{display:none!important}
+.card{margin:auto;text-align:center;max-width:540px;padding:28px 24px;border-radius:20px;background:rgba(4,9,18,.72);border:1px solid rgba(95,184,255,.22);backdrop-filter:blur(6px)}
 h1,h2{line-height:1.05;margin:0 0 8px;font-weight:700;color:#fff}
 h1{font-size:clamp(40px,9vw,60px);text-shadow:0 0 22px rgba(46,242,255,.8)}
 h1 b{color:var(--c2);text-shadow:0 0 22px rgba(255,61,127,.8)}
@@ -27,18 +27,47 @@ p{margin:0 0 14px;color:var(--dim)}
 .go{display:block;margin:18px auto 6px;padding:12px 44px;min-height:50px;font:700 20px/1 "Chakra Petch",system-ui,sans-serif;color:#03151b;background:var(--c1);border:0;border-radius:999px;box-shadow:0 0 26px rgba(46,242,255,.5);cursor:pointer}
 .go.alt{background:none;color:var(--ink);box-shadow:none;border:1px solid rgba(232,246,255,.3);font-size:17px;padding:10px 32px}
 button:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:18px 0 6px}
+.row .go{margin:0}
+.sm{font-size:14px}
+.bd{display:grid;grid-template-columns:1fr auto;gap:2px 18px;max-width:300px;margin:4px auto 12px;text-align:left;font-size:15px;color:var(--dim)}
+.bd b{font-weight:500;color:var(--ink);text-align:right;font-variant-numeric:tabular-nums}
+.bd .tot{font-size:22px;font-weight:700;color:#fff3c4;border-top:1px solid rgba(232,246,255,.2);padding-top:4px;margin-top:4px}
+.new{color:var(--c1);font-weight:700;margin:0 0 6px}
+.save{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;margin:0 0 6px}
+.save label{width:100%;font-size:14px;color:var(--dim)}
+input{font:inherit;font-size:16px;width:12em;max-width:100%;min-height:44px;padding:8px 14px;border-radius:12px;border:1px solid rgba(232,246,255,.3);background:rgba(255,255,255,.06);color:#fff;-webkit-user-select:text;user-select:text}
+input:focus-visible{outline:2px solid var(--c1);outline-offset:2px}
+.save button,.mini{min-height:44px;padding:0 18px;font:700 15px "Chakra Petch",system-ui,sans-serif;border-radius:999px;cursor:pointer}
+.save button{border:0;background:var(--c1);color:#03151b}
+.mini{background:none;border:1px solid rgba(232,246,255,.3);color:var(--ink);font-weight:500}
+.mini.warn{border-color:var(--c2);color:var(--c2)}
+.wide{max-width:600px;width:100%}
+.tbl{width:100%;border-collapse:collapse;font-size:14px;margin:6px 0 12px;text-align:left}
+.tbl th{font-weight:500;font-size:13px;color:var(--dim);padding:4px 6px;border-bottom:1px solid rgba(232,246,255,.18)}
+.tbl td{padding:7px 6px;border-bottom:1px solid rgba(232,246,255,.07);vertical-align:top}
+.tbl .n{text-align:right;font-variant-numeric:tabular-nums}
+.tbl .nm{max-width:8.5em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#fff}
+.tbl small{display:block;font-size:13px;color:var(--dim)}
+.tbl tr.me td{background:rgba(46,242,255,.13)}
+.tbl tr:first-child td.n:first-child{color:#fff3c4;font-weight:700}
+.empty{padding:18px 0;color:var(--dim)}
+#resetBox{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;font-size:14px;color:var(--dim)}
+@media (max-width:480px){.card{padding:20px 14px}.tbl{font-size:13px}.tbl td,.tbl th{padding:6px 4px}}
 .keys{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:4px;font-size:14px;color:var(--dim)}
 kbd{font:inherit;font-weight:700;color:var(--ink);border:1px solid rgba(232,246,255,.3);border-radius:6px;padding:0 6px}
 .k1{color:var(--c1)}.k2{color:var(--c2)}
-#hud{position:fixed;left:0;right:0;bottom:10px;display:flex;justify-content:center;gap:20px;font-size:14px;color:var(--dim);pointer-events:none}
+#hud{position:fixed;left:0;right:0;bottom:max(10px,env(safe-area-inset-bottom));display:flex;justify-content:center;gap:20px;font-size:14px;color:var(--dim);pointer-events:none}
 #rally{color:#fff3c4;font-weight:700}
-#mute{position:fixed;top:12px;right:12px;min-height:44px;padding:0 16px;font:500 14px "Chakra Petch",system-ui,sans-serif;color:var(--ink);background:rgba(4,9,18,.6);border:1px solid rgba(232,246,255,.22);border-radius:999px;cursor:pointer}
+.top{position:fixed;top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));display:flex;gap:8px}
+.top button{min-height:44px;padding:0 16px;font:500 14px "Chakra Petch",system-ui,sans-serif;color:var(--ink);background:rgba(4,9,18,.6);border:1px solid rgba(232,246,255,.22);border-radius:999px;cursor:pointer}
+@media (max-height:520px){.card{padding:14px 20px;max-width:780px}h1{font-size:34px}h2{font-size:30px}p{margin-bottom:6px}.seg{margin:3px}.go{margin:10px auto 4px;min-height:44px;padding:8px 36px;font-size:18px}.keys{margin-top:8px;font-size:13px}}
 </style>
 </head>
 <body>
 <canvas id="gl" aria-label="Game table"></canvas>
 <div id="hud"><span id="rally"></span><span id="hint" hidden><kbd>P</kbd> pause · <kbd>M</kbd> sound</span></div>
-<button id="mute" type="button">Sound on</button>
+<div class="top"><button id="pauseBtn" type="button" hidden>Pause</button><button id="mute" type="button">Sound on</button></div>
 
 <section id="menu" class="ov"><div class="card">
   <h1>Neon <b>Rally</b></h1>
@@ -52,8 +81,13 @@ kbd{font:inherit;font-weight:700;color:var(--ink);border:1px solid rgba(232,246,
     <button type="button" data-diff="1" aria-pressed="true">Normal</button>
     <button type="button" data-diff="2" aria-pressed="false">Hard</button>
   </div>
-  <button type="button" id="start" class="go">Start</button>
-  <ul class="keys">
+  <div class="row"><button type="button" id="start" class="go">Start</button><button type="button" id="hs1" class="go alt">High scores</button></div>
+  <ul class="keys" id="tkeys" hidden>
+    <li><span class="k1">Cyan</span>: drag on your side of the table and your paddle follows your finger</li>
+    <li><span class="k2">Pink</span>: in two-player mode, drag on the other side of the net</li>
+    <li>Tap <b>Pause</b> at the top to stop</li>
+  </ul>
+  <ul class="keys" id="kkeys">
     <li><span class="k1">Cyan (left)</span>: <kbd>W</kbd> <kbd>S</kbd> or the mouse</li>
     <li><span class="k2">Pink (right)</span>: <kbd>↑</kbd> <kbd>↓</kbd> in two-player mode</li>
     <li><kbd>P</kbd> or <kbd>Esc</kbd> pause · <kbd>M</kbd> sound · <kbd>Enter</kbd> start</li>
@@ -69,8 +103,30 @@ kbd{font:inherit;font-weight:700;color:var(--ink);border:1px solid rgba(232,246,
 <section id="over" class="ov" hidden><div class="card">
   <h2 id="winner">You win</h2>
   <p id="final"></p>
-  <button type="button" id="again" class="go">Play again</button>
-  <button type="button" id="quit2" class="go alt">Menu</button>
+  <div id="bd" class="bd" hidden></div>
+  <form id="saveForm" class="save" hidden>
+    <p class="new" id="newRank">New high score</p>
+    <label for="nameIn">Your name for the leaderboard</label>
+    <input id="nameIn" maxlength="12" autocomplete="nickname" enterkeyhint="done" spellcheck="false" placeholder="Player">
+    <button type="submit">Save</button>
+  </form>
+  <p id="rankNote" class="sm" hidden></p>
+  <div class="row">
+    <button type="button" id="again" class="go">Play again</button>
+    <button type="button" id="hs2" class="go alt">High scores</button>
+    <button type="button" id="quit2" class="go alt">Menu</button>
+  </div>
+</div></section>
+
+<section id="scores" class="ov" hidden><div class="card wide">
+  <h2>High scores</h2>
+  <p class="sm">Top 10 matches against the computer, saved on this device. Points won earn 100 each, returns 10 each and a win 500, all multiplied by difficulty (Easy 1, Normal 2, Hard 3).</p>
+  <div id="board"></div>
+  <div id="resetBox">
+    <button type="button" id="reset" class="mini">Reset scores</button>
+    <span id="confirmReset" hidden>Clear every score on this device? <button type="button" id="yesReset" class="mini warn">Clear</button> <button type="button" id="noReset" class="mini">Keep</button></span>
+  </div>
+  <div class="row"><button type="button" id="back" class="go">Back</button></div>
 </div></section>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -85,7 +141,7 @@ if (!window.THREE) {
 /* ---------- constants ---------- */
 const TW = 32, TD = 20, R = .45, PW = .8, PH = 1.1, PL = 4.2, PHALF = PL / 2;
 const PX = TW / 2 - 1.6, L = TD / 2 - R, PZMAX = TD / 2 - PHALF;
-const BASE = 15, MAXS = 38, ACC = 1.055, PSPEED = 24, WIN = 7;
+const BASE = 15, MAXS = 38, ACC = 1.055, PSPEED = 24, WIN = 7, PORT_LOOK = 0;
 const C1 = 0x2ef2ff, C2 = 0xff3d7f, CB = 0xfff3c4, WALL = 0x5fb8ff;
 const AI = [
   { spd: 12, react: .3, err: 2.2, predict: false },
@@ -93,11 +149,12 @@ const AI = [
   { spd: 23, react: .07, err: .45, predict: true }
 ];
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const touchUI = matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0;
 
 /* ---------- prefs ---------- */
-const S = { mode: 1, diff: 1, score: [0, 0], serveDir: 1 };
-try { const p = JSON.parse(localStorage.getItem('neonRally') || '{}'); if (p.mode) S.mode = p.mode; if (p.diff != null) S.diff = p.diff; } catch (e) {}
-const savePrefs = () => { try { localStorage.setItem('neonRally', JSON.stringify({ mode: S.mode, diff: S.diff })); } catch (e) {} };
+const S = { mode: 1, diff: 1, score: [0, 0], serveDir: 1, name: '' };
+try { const p = JSON.parse(localStorage.getItem('neonRally') || '{}'); if (p.mode) S.mode = p.mode; if (p.diff != null) S.diff = p.diff; if (typeof p.name === 'string') S.name = p.name.slice(0, 12); } catch (e) {}
+const savePrefs = () => { try { localStorage.setItem('neonRally', JSON.stringify({ mode: S.mode, diff: S.diff, name: S.name || '' })); } catch (e) {} };
 
 /* ---------- renderer / scene ---------- */
 const canvas = $('#gl');
@@ -109,7 +166,8 @@ const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x04070d);
 scene.fog = new THREE.Fog(0x04070d, 45, 110);
 const camera = new THREE.PerspectiveCamera(45, 1, .1, 300);
-const camBase = new THREE.Vector3(), camLook = new THREE.Vector3(0, 0, -.5);
+const camBase = new THREE.Vector3(), camLook = new THREE.Vector3(0, 0, -.5), camDir = new THREE.Vector3();
+let portrait = false;
 
 function glowTexture() {
   const c = document.createElement('canvas'); c.width = c.height = 128;
@@ -213,8 +271,21 @@ const boards = [0, 1].map(i => {
   const tex = new THREE.CanvasTexture(c);
   const m = new THREE.Mesh(new THREE.PlaneGeometry(4.3, 5.04), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false }));
   m.position.set(i ? 6.5 : -6.5, 2.7, -TD / 2 - 2.6); scene.add(m);
-  return { c, tex, m, flash: 0 };
+  return { c, tex, m, flash: 0, base: 1 };
 });
+/* landscape: boards stand behind the far wall facing the camera.
+   portrait: they lie flat on each player's half, readable from the bottom. */
+function layoutBoards() {
+  boards.forEach((b, i) => {
+    if (portrait) {
+      b.m.rotation.order = 'YXZ'; b.m.rotation.set(-Math.PI / 2, -Math.PI / 2, 0);
+      b.m.position.set(i ? 8 : -8, .05, 0); b.base = 1.5; b.m.material.opacity = .45;
+    } else {
+      b.m.rotation.order = 'XYZ'; b.m.rotation.set(0, 0, 0);
+      b.m.position.set(i ? 6.5 : -6.5, 2.7, -TD / 2 - 2.6); b.base = 1; b.m.material.opacity = 1;
+    }
+  });
+}
 function drawBoard(i) {
   const b = boards[i], g = b.c.getContext('2d'), col = i ? '#ff3d7f' : '#2ef2ff';
   const label = S.mode === 1 ? (i ? 'CPU' : 'You') : (i ? 'Pink' : 'Cyan');
@@ -291,6 +362,8 @@ const ball = { x: 0, y: R, z: 0, vx: 0, vz: 0, speed: 0 };
 let phase = 'serve', demo = true, paused = false, serveT = 1, pointT = 0, rally = 0, shake = 0, nextDir = 1, t = 0;
 const keys = {};
 let mouseActive = false, mouseZ = 0;
+const touches = new Map(), touchZ = [0, 0];  // pointerId -> paddle index
+const touchOn = i => { for (const v of touches.values()) if (v === i) return true; return false; };
 
 function serve(dir) {
   Object.assign(ball, { x: 0, y: R, z: 0, vx: 0, vz: 0, speed: 0 });
@@ -332,6 +405,7 @@ function movePaddles(dt) {
       const dn = i === 0 ? keys.KeyS || (S.mode === 1 && keys.ArrowDown) : keys.ArrowDown;
       const dir = (dn ? 1 : 0) - (up ? 1 : 0);
       if (dir) { p.z += dir * PSPEED * dt; if (i === 0) mouseActive = false; }
+      else if (touchOn(i)) p.z += (touchZ[i] - p.z) * Math.min(1, dt * 20);
       else if (i === 0 && mouseActive) p.z += (mouseZ - p.z) * Math.min(1, dt * 16);
     }
     p.z = clamp(p.z, -PZMAX, PZMAX);
@@ -346,6 +420,7 @@ function hitPaddle(p) {
   ball.speed = Math.min(MAXS, ball.speed * ACC);
   ball.vx = Math.cos(a) * ball.speed * p.side; ball.vz = Math.sin(a) * ball.speed;
   p.squash = 1; rally++;
+  if (!demo && p === pad[0]) match.hits++;
   pad.forEach(q => { if (q !== p) { q.err = Math.random() * 2 - 1; q.think = 0; } });
   burst(p.face, .6, ball.z, p.color, 22, 7);
   shake = Math.max(shake, .12);
@@ -427,16 +502,16 @@ function render(dt) {
     w.m.material.color.copy(wallCol).lerp(white, w.flash);
     w.pool.material.opacity = .22 + w.flash * .5;
   });
-  boards.forEach(b => { b.flash *= Math.exp(-dt * 4); b.m.scale.setScalar(1 + b.flash * .18); });
+  boards.forEach(b => { b.flash *= Math.exp(-dt * 4); b.m.scale.setScalar(b.base * (1 + b.flash * .18)); });
   updateParts(dt);
 
   shake *= Math.exp(-dt * 6);
   const cam = camera.position.copy(camBase);
   if (demo && !reduce) cam.applyAxisAngle(new THREE.Vector3(0, 1, 0), Math.sin(t * .12) * .38);
-  else if (!reduce) cam.x += ball.x * .05;
+  else if (!reduce) { if (portrait) cam.z += ball.z * .04; else cam.x += ball.x * .05; }
   if (!reduce && shake > .002) cam.add(new THREE.Vector3((Math.random() - .5) * shake, (Math.random() - .5) * shake, (Math.random() - .5) * shake));
   camera.lookAt(camLook);
-  boards.forEach(b => b.m.quaternion.copy(camera.quaternion));
+  if (!portrait) boards.forEach(b => b.m.quaternion.copy(camera.quaternion));
 
   $('#rally').textContent = !demo && phase === 'play' && rally >= 3 ? 'Rally ' + rally : '';
   renderer.render(scene, camera);
@@ -446,25 +521,115 @@ function fit() {
   const w = innerWidth, h = innerHeight, a = w / h;
   renderer.setSize(w, h, false);
   camera.aspect = a; camera.updateProjectionMatrix();
-  const dir = new THREE.Vector3(0, 26, 21).normalize();
-  const hf = Math.atan(Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * a);
-  const d = Math.max(33.4, 20.5 / Math.tan(hf));
-  camBase.copy(dir).multiplyScalar(d);
+  portrait = a < .95;
+  /* portrait: camera sits behind the cyan end, so the table runs top to bottom */
+  if (portrait) { camDir.set(-16, 30, 0).normalize(); camLook.set(PORT_LOOK, 0, 0); }
+  else { camDir.set(0, 26, 21).normalize(); camLook.set(0, 0, -.5); }
+  /* back the camera off until the whole table (and, in landscape, the score boards) is on screen */
+  const pts = [];
+  for (const x of [-TW / 2 - .5, TW / 2 + .5]) for (const z of [-TD / 2 - .7, TD / 2 + .7]) for (const y of [.6, -1.4]) pts.push(new THREE.Vector3(x, y, z));
+  if (!portrait) for (const x of [-8.7, 8.7]) pts.push(new THREE.Vector3(x, 5.3, -TD / 2 - 2.6));
+  const v = new THREE.Vector3(), ym = portrait ? .84 : .9;
+  let d = 20;
+  for (; d < 200; d += .5) {
+    camera.position.copy(camDir).multiplyScalar(d).add(camLook); camera.lookAt(camLook); camera.updateMatrixWorld();
+    if (pts.every(p => { v.copy(p).project(camera); return Math.abs(v.x) <= .96 && Math.abs(v.y) <= ym; })) break;
+  }
+  if (!portrait) d = Math.max(33.4, d);
+  camBase.copy(camDir).multiplyScalar(d).add(camLook);
+  layoutBoards();
   scene.fog.near = d + 12; scene.fog.far = d + 80;
 }
 addEventListener('resize', fit); fit();
 
 /* ---------- flow ---------- */
-const menu = $('#menu'), pauseOv = $('#pause'), overOv = $('#over');
+const menu = $('#menu'), pauseOv = $('#pause'), overOv = $('#over'), scoresOv = $('#scores');
 function syncMenu() {
   document.querySelectorAll('[data-mode]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.mode === S.mode)));
   document.querySelectorAll('[data-diff]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.diff === S.diff)));
   $('#diffs').hidden = S.mode !== 1;
+  $('#tkeys').hidden = !touchUI; $('#kkeys').hidden = touchUI;
 }
+const pauseBtn = $('#pauseBtn');
+
+/* ---------- leaderboard (kept in this browser; falls back to memory if storage is blocked) ---------- */
+const HS_KEY = 'neonRallyScores', HS_MAX = 10, LEVELS = ['Easy', 'Normal', 'Hard'];
+const match = { hits: 0, total: 0, saved: false };
+let memScores = [], lastId = null, scoresFrom = 'menu';
+const fmt = n => n.toLocaleString();
+const esc = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+function loadScores() {
+  try {
+    const a = JSON.parse(localStorage.getItem(HS_KEY) || '[]');
+    if (Array.isArray(a)) return a.filter(e => e && Number.isFinite(e.s)).slice(0, HS_MAX);
+  } catch (e) {}
+  return memScores.slice();
+}
+function storeScores(a) { memScores = a.slice(); try { localStorage.setItem(HS_KEY, JSON.stringify(a)); } catch (e) {} }
+/* place a new score would take (ties go below existing entries), or 0 if it misses the top 10 */
+function rankFor(total) {
+  if (total <= 0) return 0;
+  const a = loadScores(), i = a.findIndex(e => total > e.s), r = (i < 0 ? a.length : i) + 1;
+  return r <= HS_MAX ? r : 0;
+}
+function renderBoard() {
+  const a = loadScores();
+  $('#reset').hidden = !a.length; $('#confirmReset').hidden = true;
+  $('#board').innerHTML = a.length ? `<table class="tbl"><thead><tr><th class="n">#</th><th>Name</th><th class="n">Score</th><th>Match</th><th>Date</th></tr></thead><tbody>${
+    a.map((e, i) => `<tr class="${e.id === lastId ? 'me' : ''}"><td class="n">${i + 1}</td><td class="nm">${esc(e.n)}</td><td class="n">${esc(fmt(e.s))}</td><td>${e.a > e.b ? 'Won' : 'Lost'} ${esc(e.a)}–${esc(e.b)}<small>${esc(LEVELS[e.d] || '')}</small></td><td>${esc(new Date(e.t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }))}</td></tr>`).join('')
+  }</tbody></table>` : '<p class="empty">No scores yet. Beat the computer to get on the board.</p>';
+}
+function showScores(from) {
+  scoresFrom = from; renderBoard();
+  menu.hidden = overOv.hidden = true; scoresOv.hidden = false; scoresOv.scrollTop = 0; $('#back').focus({ preventScroll: true });
+}
+function hideScores() { scoresOv.hidden = true; (scoresFrom === 'over' ? overOv : menu).hidden = false; }
+function saveScore(e) {
+  e.preventDefault();
+  if (match.saved || !match.total) return;
+  const name = $('#nameIn').value.trim().slice(0, 12) || 'Player';
+  S.name = name; savePrefs();
+  const entry = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), n: name, s: match.total, a: S.score[0], b: S.score[1], d: S.diff, t: Date.now() };
+  const a = loadScores(), i = a.findIndex(x => entry.s > x.s);
+  a.splice(i < 0 ? a.length : i, 0, entry);
+  storeScores(a.slice(0, HS_MAX));
+  match.saved = true; lastId = entry.id;
+  $('#saveForm').hidden = true;
+  const note = $('#rankNote'); note.hidden = false;
+  note.textContent = `Saved as ${name}, #${(i < 0 ? a.length - 1 : i) + 1} on this device.`;
+  $('#nameIn').blur();
+  showScores('over');
+}
+function scoreMatch() {
+  const bd = $('#bd'), form = $('#saveForm'), note = $('#rankNote');
+  bd.hidden = form.hidden = note.hidden = true; match.saved = false; match.total = 0;
+  if (S.mode !== 1) return;
+  const m = S.diff + 1, won = S.score[0] > S.score[1];
+  const pts = S.score[0] * 100 * m, ret = match.hits * 10, bonus = won ? 500 * m : 0;
+  match.total = pts + ret + bonus;
+  const rows = [
+    [`Points won ${S.score[0]} × ${100 * m}`, pts],
+    [`Returns ${match.hits} × 10`, ret],
+    [`Win bonus (${LEVELS[S.diff]})`, bonus]
+  ];
+  bd.innerHTML = rows.map(r => `<span>${esc(r[0])}</span><b>${esc(fmt(r[1]))}</b>`).join('') + `<span class="tot">Score</span><b class="tot">${esc(fmt(match.total))}</b>`;
+  bd.hidden = false;
+  const r = rankFor(match.total);
+  if (r) {
+    $('#newRank').textContent = r === 1 ? 'New best score on this device' : `New high score: #${r}`;
+    $('#nameIn').value = S.name || '';
+    form.hidden = false;
+  } else {
+    const a = loadScores();
+    note.textContent = match.total > 0 && a.length >= HS_MAX ? `Not in the top 10 this time. 10th place is ${fmt(a[HS_MAX - 1].s)}.` : 'Win a point or hit a return to get on the board.';
+    note.hidden = false;
+  }
+}
+function showGameUI(on) { pauseBtn.hidden = !on; $('#hint').hidden = !on || touchUI; touches.clear(); }
 function start() {
   audio(); demo = false; paused = false;
-  S.score = [0, 0]; drawBoards();
-  menu.hidden = pauseOv.hidden = overOv.hidden = true; $('#hint').hidden = false;
+  S.score = [0, 0]; drawBoards(); match.hits = 0; lastId = null;
+  menu.hidden = pauseOv.hidden = overOv.hidden = scoresOv.hidden = true; showGameUI(true);
   pad.forEach(p => { p.z = 0; p.target = 0; });
   serve(Math.random() < .5 ? 1 : -1);
   canvas.focus && canvas.blur();
@@ -472,13 +637,14 @@ function start() {
 function toMenu() {
   demo = true; paused = false; mouseActive = false;
   S.score = [0, 0]; drawBoards();
-  pauseOv.hidden = overOv.hidden = true; menu.hidden = false; $('#hint').hidden = true;
+  pauseOv.hidden = overOv.hidden = scoresOv.hidden = true; menu.hidden = false; showGameUI(false);
   serve(1); $('#start').focus();
 }
 function togglePause(force) {
   if (demo || phase === 'over') return;
   paused = force != null ? force : !paused;
   pauseOv.hidden = !paused;
+  touches.clear();
   if (paused) $('#resume').focus();
 }
 function gameOver() {
@@ -487,7 +653,9 @@ function gameOver() {
   $('#winner').textContent = S.mode === 1 ? (w === 0 ? 'You win' : 'Computer wins') : (w === 0 ? 'Cyan wins' : 'Pink wins');
   $('#winner').style.color = w === 0 ? 'var(--c1)' : 'var(--c2)';
   $('#final').textContent = `Final score ${S.score[0]} – ${S.score[1]}`;
-  overOv.hidden = false; $('#hint').hidden = true; $('#again').focus();
+  scoreMatch();
+  overOv.hidden = false; showGameUI(false);
+  if (!$('#saveForm').hidden && !touchUI) $('#nameIn').focus(); else $('#again').focus();
   (S.mode === 1 && w === 1 ? sfx.lose : sfx.win)();
   burst(0, 1, 0, pad[w].color, 200, 16);
 }
@@ -499,16 +667,26 @@ $('#again').addEventListener('click', start);
 $('#resume').addEventListener('click', () => togglePause(false));
 $('#quit1').addEventListener('click', toMenu);
 $('#quit2').addEventListener('click', toMenu);
+$('#hs1').addEventListener('click', () => { audio(); showScores('menu'); });
+$('#hs2').addEventListener('click', () => showScores('over'));
+$('#back').addEventListener('click', hideScores);
+$('#saveForm').addEventListener('submit', saveScore);
+$('#reset').addEventListener('click', () => { $('#reset').hidden = true; $('#confirmReset').hidden = false; $('#noReset').focus(); });
+$('#noReset').addEventListener('click', () => { $('#confirmReset').hidden = true; $('#reset').hidden = false; $('#reset').focus(); });
+$('#yesReset').addEventListener('click', () => { storeScores([]); lastId = null; renderBoard(); $('#back').focus(); });
 const muteBtn = $('#mute');
 function toggleMute() { muted = !muted; muteBtn.textContent = muted ? 'Sound off' : 'Sound on'; }
 muteBtn.addEventListener('click', () => { audio(); toggleMute(); muteBtn.blur(); });
+pauseBtn.addEventListener('click', () => { togglePause(true); });
 
 addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT') return;
   if (['ArrowUp', 'ArrowDown', 'Space'].includes(e.code)) e.preventDefault();
   audio();
   keys[e.code] = true;
   if (e.repeat) return;
-  if (e.code === 'KeyP' || e.code === 'Escape') togglePause();
+  if (e.code === 'Escape' && !scoresOv.hidden) hideScores();
+  else if (e.code === 'KeyP' || e.code === 'Escape') togglePause();
   else if (e.code === 'KeyM') toggleMute();
   else if (e.code === 'Enter' && document.activeElement?.tagName !== 'BUTTON' && (!menu.hidden || !overOv.hidden)) start();
 });
@@ -516,13 +694,45 @@ addEventListener('keyup', e => { keys[e.code] = false; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; togglePause(true); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) togglePause(true); });
 
-const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hitPt = new THREE.Vector3();
-addEventListener('mousemove', e => {
-  if (demo || paused) return;
-  ndc.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+/* pointer input: mouse steers cyan; touches steer the paddle on the side of the net they start on */
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), hitPt = new THREE.Vector3();
+const floorPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+const padPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -PH / 2);
+const endPlanes = pad.map(p => new THREE.Plane(new THREE.Vector3(1, 0, 0), -p.x));
+function castFrom(cx, cy) {
+  ndc.set(cx / innerWidth * 2 - 1, -(cy / innerHeight) * 2 + 1);
   ray.setFromCamera(ndc, camera);
-  if (ray.ray.intersectPlane(plane, hitPt)) { mouseZ = hitPt.z; mouseActive = true; }
+  return ray.ray;
+}
+/* landscape: finger height on screen sets the paddle; portrait: finger's left-right position does */
+function pointerZ(i, cx, cy) {
+  const hit = castFrom(cx, cy).intersectPlane(portrait ? endPlanes[i] : padPlane, hitPt);
+  return hit ? clamp(hitPt.z, -PZMAX - 1, PZMAX + 1) : null;
+}
+function sideOf(cx, cy) {
+  if (castFrom(cx, cy).intersectPlane(floorPlane, hitPt)) return hitPt.x < 0 ? 0 : 1;
+  return portrait ? (cy > innerHeight / 2 ? 0 : 1) : (cx < innerWidth / 2 ? 0 : 1);
+}
+function trackTouch(e) {
+  const i = touches.get(e.pointerId), z = pointerZ(i, e.clientX, e.clientY);
+  if (z != null) touchZ[i] = z;
+}
+addEventListener('pointermove', e => {
+  if (e.pointerType !== 'mouse' || demo || paused) return;
+  const z = pointerZ(0, e.clientX, e.clientY);
+  if (z != null) { mouseZ = z; mouseActive = true; }
 });
+canvas.addEventListener('pointerdown', e => {
+  if (e.pointerType === 'mouse') return;
+  e.preventDefault(); audio();
+  if (demo || paused || phase === 'over') return;
+  touches.set(e.pointerId, S.mode === 1 ? 0 : sideOf(e.clientX, e.clientY));
+  try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+  trackTouch(e);
+});
+canvas.addEventListener('pointermove', e => { if (touches.has(e.pointerId)) trackTouch(e); });
+['pointerup', 'pointercancel', 'lostpointercapture'].forEach(n => canvas.addEventListener(n, e => touches.delete(e.pointerId)));
+document.addEventListener('gesturestart', e => e.preventDefault());
 
 /* ---------- loop ---------- */
 syncMenu(); drawBoards(); serve(1);
