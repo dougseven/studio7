@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#04070d">
 <title>Stormydoku</title>
-<meta name="description" content="Stormydoku is a cozy logic puzzle starring Stormy, a brindle French Bulldog. Place one Frenchie in every row, column and colored patch so that no two Frenchies touch, even at the corners. Fresh puzzles every game on four sizes, with hints, undo and best times. Plays with a mouse, keyboard or touch on phones and tablets.">
+<meta name="description" content="Stormydoku is a cozy 3D logic puzzle built with Three.js, starring Stormy, a brindle French Bulldog. Place one Frenchie in every row, column and colored patch so that no two Frenchies touch, even at the corners. Fresh puzzles every game on four sizes, with hints, undo and best times. Plays with a mouse, keyboard or touch on phones and tablets.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -38,6 +38,11 @@ h1 span{color:var(--warm)}
 #status.good{color:#a8f0c6}
 /* board */
 .board-wrap{display:flex;justify-content:center}
+.stage{position:relative}
+#gl{position:absolute;left:-4%;top:-4%;width:108%;height:108%;touch-action:none;cursor:pointer;-webkit-user-select:none;user-select:none}
+.is3d #board{opacity:0;pointer-events:none}
+body{overflow-x:hidden}
+#status,.actions,.opt,#confirm{position:relative;z-index:1}
 #board{--n:8;display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));grid-template-rows:repeat(var(--n),minmax(0,1fr));width:min(94vw,560px,calc(100svh - 300px));min-width:min(94vw,300px);aspect-ratio:1;border:3px solid #0b1220;border-radius:14px;overflow:hidden;background:#0b1220;box-shadow:0 0 0 1px rgba(255,207,158,.18),0 18px 50px rgba(0,0,0,.45),0 0 60px rgba(255,207,158,.08);touch-action:none;user-select:none;-webkit-user-select:none}
 .cell{position:relative;display:grid;place-items:center;min-height:0;overflow:hidden;border:0;padding:0;margin:0;background:var(--c);cursor:pointer;border-color:#0b1220;border-style:solid;border-width:var(--bt,1px) var(--br,1px) var(--bb,1px) var(--bl,1px);transition:filter .12s}
 .cell::before{content:"";position:absolute;inset:0;background:linear-gradient(160deg,rgba(255,255,255,.22),transparent 55%);pointer-events:none}
@@ -153,7 +158,7 @@ footer{padding:14px 0 max(18px,env(safe-area-inset-bottom));text-align:center;co
     <span>Best <b id="best">–</b></span>
   </div>
 
-  <div class="board-wrap"><div id="board" role="grid" aria-label="Stormydoku board"></div></div>
+  <div class="board-wrap"><div class="stage" id="stage"><div id="board" role="grid" aria-label="Stormydoku board"></div></div></div>
   <p id="status" aria-live="polite"></p>
 
   <div id="confirm" hidden><span id="confirmMsg"></span><button type="button" class="yes" id="confirmYes">Yes</button><button type="button" id="confirmNo">Keep playing</button></div>
@@ -195,9 +200,11 @@ footer{padding:14px 0 max(18px,env(safe-area-inset-bottom));text-align:center;co
   </div>
 </div>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 {
 const $ = s => document.querySelector(s);
+let V3 = null;
 const boardEl = $('#board');
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const LEVEL = { 6: 'Easy', 7: 'Medium', 8: 'Hard', 9: 'Expert' };
@@ -357,6 +364,7 @@ function buildBoard() {
     boardEl.appendChild(row);
   }
   if (focusIdx >= n * n) focusIdx = 0;
+  if (V3) V3.build();
 }
 /* squares that can't hold a Frenchie because of the ones already placed */
 function blockedSet() {
@@ -405,6 +413,7 @@ function render() {
     b.setAttribute('aria-label', `Row ${r}, column ${c}, ${COLOR_NAMES[P.pal[P.reg[i]]]}, ${v === DOG ? 'Frenchie' : v === MARK ? 'marked empty' : 'empty'}`);
   }
   lastPlaced = -1;
+  if (V3) V3.sync(cells, blk, bad);
   $('#count').textContent = `${count} / ${n}`;
   $('#undo').disabled = !undoStack.length || solved;
   $('#hint').disabled = $('#clear').disabled = solved;
@@ -436,7 +445,7 @@ function hint() {
   if (solved) return;
   const n = P.n, solCell = new Set(P.sol.map((c, r) => r * n + c));
   clearHint();
-  const show = (i, msg) => { const b = cellEls[i]; void b.offsetWidth; b.classList.add('hint'); focusCell(i); setStatus(msg); hints++; saveGame(); sfx.hint(); };
+  const show = (i, msg) => { const b = cellEls[i]; void b.offsetWidth; b.classList.add('hint'); if (V3) V3.hint(i); focusCell(i); setStatus(msg); hints++; saveGame(); sfx.hint(); };
   const wrongDog = cells.findIndex((v, i) => v === DOG && !solCell.has(i));
   if (wrongDog >= 0) return show(wrongDog, 'Stormy says this Frenchie is in the wrong spot.');
   const wrongX = cells.findIndex((v, i) => v === MARK && solCell.has(i));
@@ -458,16 +467,20 @@ function hint() {
 
 /* ---------- pointer: tap cycles a square, drag marks ✕ across squares ---------- */
 let press = null;
-const cellAt = (x, y) => { const el = document.elementFromPoint(x, y); const c = el && el.closest && el.closest('.cell'); return c && boardEl.contains(c) ? +c.dataset.i : -1; };
-boardEl.addEventListener('pointerdown', e => {
-  const c = e.target.closest('.cell'); if (!c || solved || (e.pointerType === 'mouse' && e.button !== 0)) return;
+const padEl = () => V3 ? V3.canvas : boardEl;
+const cellAt = (x, y) => {
+  if (V3) return V3.pick(x, y);
+  const el = document.elementFromPoint(x, y); const c = el && el.closest && el.closest('.cell'); return c && boardEl.contains(c) ? +c.dataset.i : -1;
+};
+function onDown(e) {
+  if (solved || (e.pointerType === 'mouse' && e.button !== 0)) return;
+  const i = cellAt(e.clientX, e.clientY); if (i < 0) return;
   e.preventDefault(); audio();
-  const i = +c.dataset.i;
   press = { id: e.pointerId, start: i, last: i, drag: false, erase: cells[i] === MARK };
   focusCell(i, false);
-  try { boardEl.setPointerCapture(e.pointerId); } catch (err) {}
-});
-boardEl.addEventListener('pointermove', e => {
+  try { e.currentTarget.setPointerCapture(e.pointerId); } catch (err) {}
+}
+function onMove(e) {
   if (!press || e.pointerId !== press.id) return;
   const i = cellAt(e.clientX, e.clientY);
   if (i < 0 || i === press.last) return;
@@ -476,7 +489,7 @@ boardEl.addEventListener('pointermove', e => {
     dragApply(press.start);
   }
   press.last = i; dragApply(i);
-});
+}
 function dragApply(i) {
   if (cells[i] === DOG) return;
   const v = press.erase ? EMPTY : MARK;
@@ -489,9 +502,13 @@ function endPress(e) {
   if (e.type === 'pointerup' && !p.drag) cycle(p.start);
   else if (p.drag) { sfx.mark(); if (!statusEl.classList.contains('warn')) setStatus(`${conflicts().count} of ${P.n} Frenchies placed.`); }
 }
-boardEl.addEventListener('pointerup', endPress);
-boardEl.addEventListener('pointercancel', endPress);
-boardEl.addEventListener('contextmenu', e => e.preventDefault());
+function wirePointer(el) {
+  el.addEventListener('pointerdown', onDown);
+  el.addEventListener('pointermove', onMove);
+  el.addEventListener('pointerup', endPress);
+  el.addEventListener('pointercancel', endPress);
+  el.addEventListener('contextmenu', e => e.preventDefault());
+}
 /* buttons fire click for keyboard activation too; the board handles keys itself */
 boardEl.addEventListener('click', e => e.preventDefault());
 
@@ -500,7 +517,10 @@ function focusCell(i, move = true) {
   if (cellEls[focusIdx]) cellEls[focusIdx].tabIndex = -1;
   focusIdx = i; cellEls[i].tabIndex = 0;
   if (move) cellEls[i].focus({ preventScroll: false });
+  if (V3 && boardEl.contains(document.activeElement)) V3.focus(i);
 }
+boardEl.addEventListener('focusin', e => { const c = e.target.closest('.cell'); if (V3 && c) V3.focus(+c.dataset.i); });
+boardEl.addEventListener('focusout', () => { if (V3) V3.focus(-1); });
 boardEl.addEventListener('keydown', e => {
   const c = e.target.closest('.cell'); if (!c) return;
   const n = P.n, i = +c.dataset.i, r = i / n | 0, col = i % n;
@@ -547,11 +567,12 @@ function win() {
   /* each Frenchie wiggles in turn */
   cellEls.forEach((b, i) => { if (cells[i] === DOG) { b.style.setProperty('--d', ((i / n | 0) * .08) + 's'); b.classList.add('wiggle'); } });
   sfx.win();
+  if (V3) V3.win();
   $('#winStats').innerHTML = `<span>Puzzle</span><b>${LEVEL[n]} ${n}×${n}</b><span>Time</span><b>${fmtTime(t)}</b><span>Hints</span><b>${hints}</b><span>Best (no hints)</span><b>${prefs.best[n] ? fmtTime(prefs.best[n]) : '–'}</b>`;
   $('#winBest').hidden = !best;
   $('#winMsg').textContent = hints ? 'Every Frenchie found a nap spot. Solve one without hints to set a best time.' : 'Every Frenchie found a nap spot.';
   updateBest();
-  setTimeout(() => { $('#win').hidden = false; $('#winNew').focus(); confetti(); }, reduce ? 200 : 900);
+  setTimeout(() => { $('#win').hidden = false; $('#winNew').focus(); confetti(); }, reduce ? 200 : V3 ? 1700 : 900);
 }
 function closeWin() { $('#win').hidden = true; $('#newBtn').focus(); }
 function confetti() {
@@ -621,8 +642,304 @@ document.addEventListener('visibilitychange', () => {
 addEventListener('pagehide', () => { if (P) saveGame(); });
 setInterval(() => { if (P) $('#time').textContent = fmtTime(currentTime()); }, 250);
 
+/* ---------- 3D board (Three.js); the DOM grid above stays as the accessible layer and the fallback ---------- */
+function make3D() {
+  if (!window.THREE) return null;
+  const T = THREE;
+  let renderer;
+  try { renderer = new T.WebGLRenderer({ antialias: true, alpha: true }); } catch (e) { return null; }
+  if (!renderer.getContext()) return null;
+  const stage = $('#stage'), canvas = renderer.domElement;
+  canvas.id = 'gl'; canvas.setAttribute('aria-hidden', 'true');
+  stage.appendChild(canvas);
+  document.body.classList.add('is3d');
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap;
+
+  const scene = new T.Scene(), camera = new T.PerspectiveCamera(32, 1, .1, 100);
+  const TILT = 25 * Math.PI / 180, ELEV = Math.PI / 2 - TILT;
+  scene.add(new T.HemisphereLight(0xffffff, 0x2a3555, .5));
+  const sun = new T.DirectionalLight(0xfff1e0, .58);
+  sun.position.set(-4, 11, 6); sun.castShadow = true;
+  Object.assign(sun.shadow.camera, { left: -7, right: 7, top: 7, bottom: -7, near: 1, far: 30 });
+  sun.shadow.mapSize.set(1024, 1024); sun.shadow.bias = -.0006; sun.shadow.radius = 3;
+  scene.add(sun);
+
+  const world = new T.Group(); scene.add(world);
+  /* soft peach glow and a contact shadow under the board */
+  function radialTex(inner, outer) {
+    const c = document.createElement('canvas'); c.width = c.height = 128;
+    const g = c.getContext('2d'), r = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+    r.addColorStop(0, inner); r.addColorStop(1, outer); g.fillStyle = r; g.fillRect(0, 0, 128, 128);
+    return new T.CanvasTexture(c);
+  }
+  const glowPlane = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ map: radialTex('rgba(255,207,158,.22)', 'rgba(255,207,158,0)'), transparent: true, depthWrite: false }));
+  glowPlane.rotation.x = -Math.PI / 2; glowPlane.position.y = -.42; world.add(glowPlane);
+  const ground = new T.Mesh(new T.PlaneGeometry(30, 30), new T.ShadowMaterial({ opacity: .45 }));
+  ground.rotation.x = -Math.PI / 2; ground.position.y = -.4; ground.receiveShadow = true; world.add(ground);
+
+  /* rounded tile geometry; each side is inset more where it borders a different patch, so patches read as one shape */
+  const TOP = .22, geoCache = new Map();
+  function roundedShape(x0, y0, x1, y1, rad) {
+    const s = new T.Shape(), r = Math.min(rad, (x1 - x0) / 2, (y1 - y0) / 2);
+    s.moveTo(x0 + r, y0); s.lineTo(x1 - r, y0); s.quadraticCurveTo(x1, y0, x1, y0 + r);
+    s.lineTo(x1, y1 - r); s.quadraticCurveTo(x1, y1, x1 - r, y1); s.lineTo(x0 + r, y1);
+    s.quadraticCurveTo(x0, y1, x0, y1 - r); s.lineTo(x0, y0 + r); s.quadraticCurveTo(x0, y0, x0 + r, y0);
+    return s;
+  }
+  function tileGeo(t, r, b, l) {
+    const key = [t, r, b, l].join();
+    if (geoCache.has(key)) return geoCache.get(key);
+    const g = new T.ExtrudeGeometry(roundedShape(-.5 + l, -.5 + b, .5 - r, .5 - t, .12), { depth: .14, bevelEnabled: true, bevelThickness: .04, bevelSize: .03, bevelSegments: 2, curveSegments: 4 });
+    g.rotateX(-Math.PI / 2); g.translate(0, TOP - .18, 0);
+    geoCache.set(key, g); return g;
+  }
+  const SAME = .034, DIFF = .088;
+
+  /* brindle coat texture */
+  function brindleTex() {
+    const c = document.createElement('canvas'); c.width = c.height = 256;
+    const g = c.getContext('2d');
+    g.fillStyle = '#7d583a'; g.fillRect(0, 0, 256, 256);
+    for (let k = 0; k < 46; k++) {
+      const x = Math.random() * 256, w = 2 + Math.random() * 5;
+      g.strokeStyle = Math.random() < .7 ? 'rgba(38,23,14,.85)' : 'rgba(160,118,78,.6)'; g.lineWidth = w;
+      g.beginPath(); g.moveTo(x, -10);
+      for (let y = 0; y <= 266; y += 16) g.lineTo(x + Math.sin(y * .05 + k) * 7 + y * .12, y);
+      g.stroke();
+    }
+    const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; return t;
+  }
+  const M = {
+    coat: new T.MeshStandardMaterial({ map: brindleTex(), roughness: .85 }),
+    mask: new T.MeshStandardMaterial({ color: 0x2b1d16, roughness: .75 }),
+    black: new T.MeshStandardMaterial({ color: 0x0b0706, roughness: .18, metalness: .1 }),
+    pink: new T.MeshStandardMaterial({ color: 0xf4a9b0, roughness: .7 }),
+    tongue: new T.MeshStandardMaterial({ color: 0xff7a93, roughness: .5 }),
+    white: new T.MeshStandardMaterial({ color: 0xf6eee4, roughness: .6 }),
+    shine: new T.MeshBasicMaterial({ color: 0xffffff }),
+    ink: new T.MeshStandardMaterial({ color: 0x1a1220, roughness: .6, transparent: true, opacity: .55 }),
+    dot: new T.MeshBasicMaterial({ color: 0x1a1220, transparent: true, opacity: .25 }),
+    ring: new T.MeshBasicMaterial({ color: 0xffffff }),
+    base: new T.MeshStandardMaterial({ color: 0x0e1828, roughness: .6, metalness: .2 })
+  };
+  const sph = new T.SphereGeometry(1, 24, 16);
+  function part(mat, s, p, rot) {
+    const m = new T.Mesh(sph, mat); m.scale.set(s[0], s[1], s[2]); m.position.set(p[0], p[1], p[2]);
+    if (rot) m.rotation.set(rot[0], rot[1], rot[2]);
+    m.castShadow = true; return m;
+  }
+  /* Stormy: a round brindle head with bat ears, dark mask, white blaze, shiny eyes and a little tongue */
+  function makeHead() {
+    const head = new T.Group();
+    head.add(part(M.coat, [.34, .29, .3], [0, 0, 0]));
+    for (const s of [-1, 1]) {
+      head.add(part(M.coat, [.12, .19, .055], [s * .22, .27, -.04], [0, 0, -s * .38]));
+      head.add(part(M.pink, [.085, .145, .03], [s * .215, .26, .005], [0, 0, -s * .38]));
+      head.add(part(M.mask, [.1, .085, .1], [s * .075, -.13, .21]));
+      head.add(part(M.black, [.06, .06, .05], [s * .125, .055, .245]));
+      head.add(part(M.shine, [.019, .019, .015], [s * .125 + .022, .078, .287]));
+    }
+    head.add(part(M.mask, [.17, .12, .13], [0, -.08, .19]));
+    head.add(part(M.white, [.035, .11, .03], [0, .16, .245], [-.5, 0, 0]));
+    head.add(part(M.black, [.075, .045, .045], [0, -.02, .315]));
+    head.add(part(M.shine, [.025, .01, .01], [-.02, -.002, .355]));
+    head.add(part(M.tongue, [.038, .045, .025], [0, -.2, .27]));
+    head.rotation.x = -.85;           /* face looks up toward the camera */
+    head.scale.setScalar(1.15);
+    const g = new T.Group(); g.add(head);
+    g.userData.head = head;
+    return g;
+  }
+  function makeX() {
+    const g = new T.Group(), bar = new T.BoxGeometry(.46, .05, .075);
+    for (const a of [Math.PI / 4, -Math.PI / 4]) { const m = new T.Mesh(bar, M.ink); m.rotation.y = a; g.add(m); }
+    g.position.y = TOP + .035; return g;
+  }
+  const dotGeo = new T.CylinderGeometry(.075, .075, .012, 20);
+  const ringGeo = new T.RingGeometry(.6, .68, 4, 1, Math.PI / 4); ringGeo.rotateX(-Math.PI / 2);
+
+  let tiles = [], items = [], base = null, ring = null, n = 0, boardSize = 1;
+  const prev = [], prevBad = new Set();
+  const anim = new Map(); /* i -> {press, drop, shake, hint, hop} start times */
+  let animEnd = 0, raf = 0;
+  const tileColor = [];
+
+  function build() {
+    n = P.n;
+    for (const t of tiles) world.remove(t);
+    for (const it of items) { if (it.x) world.remove(it.x); if (it.dot) world.remove(it.dot); if (it.dog) world.remove(it.dog); }
+    if (base) world.remove(base);
+    tiles = []; items = []; anim.clear(); prev.length = 0; prevBad.clear();
+    boardSize = n + .5;
+    base = new T.Mesh(new T.ExtrudeGeometry(roundedShape(-boardSize / 2, -boardSize / 2, boardSize / 2, boardSize / 2, .35), { depth: .26, bevelEnabled: true, bevelThickness: .06, bevelSize: .06, bevelSegments: 3, curveSegments: 6 }), M.base);
+    base.geometry.rotateX(-Math.PI / 2); base.position.y = -.33; base.castShadow = true; base.receiveShadow = true;
+    world.add(base);
+    glowPlane.scale.set(boardSize * 1.3, boardSize * 1.3, 1);
+    for (let i = 0; i < n * n; i++) {
+      const r = i / n | 0, c = i % n, g = P.reg[i];
+      const side = (j, edge) => edge ? .06 : P.reg[j] === g ? SAME : DIFF;
+      const geo = tileGeo(side(i - n, r === 0), side(i + 1, c === n - 1), side(i + n, r === n - 1), side(i - 1, c === 0));
+      const mat = new T.MeshStandardMaterial({ color: COLORS[P.pal[g]], roughness: .6, metalness: 0, emissive: 0x000000 });
+      const m = new T.Mesh(geo, mat);
+      m.position.set(c - (n - 1) / 2, 0, r - (n - 1) / 2);
+      m.receiveShadow = true; m.userData.i = i;
+      world.add(m); tiles.push(m); items.push({});
+      tileColor[i] = mat.color.clone();
+    }
+    if (!ring) { ring = new T.Mesh(ringGeo, M.ring); ring.visible = false; world.add(ring); }
+    fit(); kick(50);
+  }
+  function itemFor(i, kind) {
+    const it = items[i], t = tiles[i];
+    if (!it[kind]) {
+      const o = kind === 'dog' ? makeHead() : kind === 'x' ? makeX() : new T.Mesh(dotGeo, M.dot);
+      if (kind === 'dot') o.position.y = TOP + .01;
+      o.position.x = t.position.x; o.position.z = t.position.z;
+      if (kind === 'dog') o.position.y = TOP + .3;
+      o.visible = false; world.add(o); it[kind] = o;
+    }
+    return it[kind];
+  }
+  /* bring the 3D board in line with the current game state */
+  function sync(state, blk, bad) {
+    const now = performance.now();
+    for (let i = 0; i < n * n; i++) {
+      const v = state[i], kind = v === DOG ? 'dog' : v === MARK ? 'x' : blk && blk[i] ? 'dot' : '';
+      const it = items[i];
+      for (const k of ['dog', 'x', 'dot']) if (it[k]) it[k].visible = false;
+      if (kind) itemFor(i, kind).visible = true;
+      if (prev[i] !== undefined && prev[i] !== v) {
+        const a = anim.get(i) || {}; a.press = now;
+        if (v === DOG && !reduce) a.drop = now;
+        anim.set(i, a); kick(700);
+      }
+      prev[i] = v;
+      const isBad = bad.has(i);
+      tiles[i].material.emissive.setHex(isBad ? 0xd0103c : 0x000000);
+      if (isBad && !prevBad.has(i) && !reduce) { const a = anim.get(i) || {}; a.shake = now; anim.set(i, a); kick(500); }
+    }
+    prevBad.clear(); bad.forEach(i => prevBad.add(i));
+    kick(30);
+  }
+  function hint(i) { const a = anim.get(i) || {}; a.hint = performance.now(); anim.set(i, a); kick(2300); }
+  function win() {
+    if (reduce) return;
+    const now = performance.now();
+    for (let i = 0; i < n * n; i++) if (prev[i] === DOG) { const a = anim.get(i) || {}; a.hop = now + (i / n | 0) * 90; anim.set(i, a); }
+    kick(2600);
+  }
+  let focusI = -1;
+  function focus(i) { focusI = i; kick(30); }
+
+  /* camera: fit the tilted board inside the canvas */
+  const corners = [];
+  function fit() {
+    const w = canvas.clientWidth || 300, h = canvas.clientHeight || 300;
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h; camera.updateProjectionMatrix();
+    const half = boardSize / 2 + .1;
+    corners.length = 0;
+    for (const x of [-half, half]) for (const z of [-half, half]) for (const y of [-.4, TOP + .6]) corners.push(new T.Vector3(x, y, z));
+    const bounds = () => { let lo = 1, hi = -1, wx = 0; for (const p of corners) { const q = p.clone().project(camera); lo = Math.min(lo, q.y); hi = Math.max(hi, q.y); wx = Math.max(wx, Math.abs(q.x)); } return { lo, hi, wx }; };
+    const search = () => {
+      let lo = 2, hi = 80;
+      for (let k = 0; k < 28; k++) { const d = (lo + hi) / 2; place(d); const q = bounds(); if (q.wx < .96 && q.hi < .96 && q.lo > -.96) hi = d; else lo = d; }
+      place(hi);
+    };
+    lookZ = 0;
+    for (let pass = 0; pass < 4; pass++) { search(); const q = bounds(); lookZ -= (q.hi + q.lo) / 2 * boardSize * .5; }
+    search();
+    kick(30);
+  }
+  let camDist = 20, lookY = 0, lookZ = 0;
+  function place(d) {
+    camDist = d;
+    camera.position.set(0, Math.sin(ELEV) * d, Math.cos(ELEV) * d + lookZ);
+    camera.lookAt(0, lookY, lookZ);
+    camera.updateMatrixWorld();
+  }
+
+  /* gentle sway toward the pointer */
+  let swayX = 0, swayY = 0, swayTX = 0, swayTY = 0;
+  stage.addEventListener('pointermove', e => {
+    if (reduce || e.pointerType !== 'mouse') return;
+    const r = stage.getBoundingClientRect();
+    swayTX = ((e.clientX - r.left) / r.width - .5) * 2; swayTY = ((e.clientY - r.top) / r.height - .5) * 2; kick(30);
+  });
+  stage.addEventListener('pointerleave', () => { swayTX = swayTY = 0; kick(30); });
+
+  /* picking */
+  const ray = new T.Raycaster(), ndc = new T.Vector2();
+  function pick(x, y) {
+    const r = canvas.getBoundingClientRect();
+    ndc.set((x - r.left) / r.width * 2 - 1, -((y - r.top) / r.height) * 2 + 1);
+    ray.setFromCamera(ndc, camera);
+    const hit = ray.intersectObjects(tiles, false)[0];
+    if (hit) return hit.object.userData.i;
+    /* also accept points in the narrow gaps between tiles */
+    const p = new T.Vector3();
+    if (!ray.ray.intersectPlane(new T.Plane(new T.Vector3(0, 1, 0), -TOP), p)) return -1;
+    world.worldToLocal(p);
+    const c = Math.round(p.x + (n - 1) / 2), rr = Math.round(p.z + (n - 1) / 2);
+    return c >= 0 && c < n && rr >= 0 && rr < n ? rr * n + c : -1;
+  }
+
+  /* render on demand so the page doesn't keep a phone busy while you think */
+  function kick(ms) { animEnd = Math.max(animEnd, performance.now() + ms); if (!raf) raf = requestAnimationFrame(loop); }
+  const easeOutBack = t => { const c = 1.9; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); };
+  function loop(now) {
+    raf = 0;
+    swayX += (swayTX - swayX) * .12; swayY += (swayTY - swayY) * .12;
+    world.rotation.z = -swayX * .035; world.rotation.x = swayY * .03;
+    const swaying = Math.abs(swayTX - swayX) + Math.abs(swayTY - swayY) > .002;
+    for (const [i, a] of anim) {
+      const t = tiles[i], it = items[i];
+      let y = 0, live = false;
+      if (a.press != null) { const k = (now - a.press) / 180; if (k < 1) { y -= Math.sin(k * Math.PI) * .06; live = true; } else a.press = null; }
+      if (a.hint != null) {
+        const k = (now - a.hint) / 2200;
+        if (k < 1) { const p = Math.max(0, Math.sin(k * Math.PI * 4)); t.material.emissive.setRGB(p * .45, p * .45, p * .45); live = true; }
+        else { a.hint = null; t.material.emissive.setHex(prevBad.has(i) ? 0xd0103c : 0); }
+      }
+      t.position.y = y;
+      for (const k of ['x', 'dot']) if (it[k]) it[k].position.y = (k === 'x' ? TOP + .035 : TOP + .01) + y;
+      const dog = it.dog;
+      if (dog) {
+        let dy = 0, sy = 1, sx = 1, ox = 0;
+        if (a.drop != null) {
+          const k = (now - a.drop) / 420;
+          if (k < 1) { live = true; if (k < .55) dy = (1 - k / .55) ** 2 * 1.6; else { const q = (k - .55) / .45; sy = 1 - Math.sin(q * Math.PI) * .22; sx = 1 + Math.sin(q * Math.PI) * .12; } }
+          else a.drop = null;
+        }
+        if (a.shake != null) { const k = (now - a.shake) / 450; if (k < 1) { ox = Math.sin(k * Math.PI * 8) * .07 * (1 - k); live = true; } else a.shake = null; }
+        if (a.hop != null) {
+          const k = (now - a.hop) / 650;
+          if (k < 0) live = true;
+          else if (k < 2) { const q = k % 1; dy = Math.sin(q * Math.PI) * .45; dog.rotation.y = Math.sin(k * Math.PI * 2) * .35; live = true; }
+          else { a.hop = null; dog.rotation.y = 0; }
+        }
+        dog.position.set(t.position.x + ox, TOP + .3 + y + dy, t.position.z);
+        dog.scale.set(sx, sy, sx);
+      }
+      if (!live && a.press == null && a.drop == null && a.shake == null && a.hint == null && a.hop == null) anim.delete(i);
+    }
+    const focused = focusI >= 0 && tiles[focusI];
+    ring.visible = !!focused;
+    if (focused) { ring.position.set(tiles[focusI].position.x, TOP + .05 + tiles[focusI].position.y, tiles[focusI].position.z); }
+    renderer.render(scene, camera);
+    if (now < animEnd || anim.size || swaying) raf = requestAnimationFrame(loop);
+  }
+  if (window.ResizeObserver) new ResizeObserver(() => fit()).observe(stage);
+  addEventListener('resize', fit);
+  return { canvas, build, sync, hint, win, focus, pick, fit };
+}
+
+V3 = make3D();
+wirePointer(padEl());
+
 /* testing hook */
-window.__stormy = { get P() { return P; }, get cells() { return cells; }, get solved() { return solved; } };
+window.__stormy = { get is3d() { return !!V3; }, pick: (x, y) => cellAt(x, y), get P() { return P; }, get cells() { return cells; }, get solved() { return solved; } };
 
 const saved = loadGame();
 if (saved) begin(saved, saved.cells, saved.hints || 0, saved.elapsed || 0);
