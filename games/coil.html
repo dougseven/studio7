@@ -1,0 +1,1044 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#04070d">
+<title>Neon Coil</title>
+<meta name="description" content="Neon Coil is a 3D snake arena game built with Three.js. Steer a glowing snake around a neon arena, eat orbs to grow longer, boost to cut off computer-controlled snakes, and avoid crashing into another snake's body. Plays with a mouse or keyboard on a computer and with a touch joystick on phones and tablets, with a high-score leaderboard saved on each device.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--c1:#2ef2ff;--c2:#ff3d7f;--ink:#e8f6ff;--dim:rgba(232,246,255,.62);--bg:#04070d}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.5 "Chakra Petch",system-ui,sans-serif;overflow:hidden;overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+#gl{display:block;position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+.ov{position:fixed;inset:0;display:grid;overflow:auto;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));background:rgba(4,7,13,.45);touch-action:pan-y;z-index:5}
+[hidden]{display:none!important}
+.card{margin:auto;text-align:center;max-width:540px;padding:28px 24px;border-radius:20px;background:rgba(4,9,18,.74);border:1px solid rgba(95,184,255,.22);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+h1,h2{line-height:1.05;margin:0 0 8px;font-weight:700;color:#fff}
+h1{font-size:clamp(40px,9vw,60px);text-shadow:0 0 22px rgba(46,242,255,.8)}
+h1 b{color:var(--c2);text-shadow:0 0 22px rgba(255,61,127,.8)}
+h2{font-size:clamp(30px,7vw,44px)}
+p{margin:0 0 14px;color:var(--dim)}
+.seg{display:inline-flex;flex-wrap:wrap;justify-content:center;border:1px solid rgba(232,246,255,.22);border-radius:999px;padding:4px;margin:6px 4px}
+.seg button{background:none;border:0;color:var(--ink);font:inherit;font-size:15px;padding:8px 18px;min-height:44px;border-radius:999px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--c1);color:#03151b;font-weight:700}
+.go{display:block;margin:18px auto 6px;padding:12px 44px;min-height:50px;font:700 20px/1 "Chakra Petch",system-ui,sans-serif;color:#03151b;background:var(--c1);border:0;border-radius:999px;box-shadow:0 0 26px rgba(46,242,255,.5);cursor:pointer}
+.go.alt{background:none;color:var(--ink);box-shadow:none;border:1px solid rgba(232,246,255,.3);font-size:17px;padding:10px 32px}
+button:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:18px 0 6px}
+.row .go{margin:0}
+.sm{font-size:14px}
+.bd{display:grid;grid-template-columns:1fr auto;gap:2px 18px;max-width:300px;margin:4px auto 12px;text-align:left;font-size:15px;color:var(--dim)}
+.bd b{font-weight:500;color:var(--ink);text-align:right;font-variant-numeric:tabular-nums}
+.bd .tot{font-size:22px;font-weight:700;color:#fff3c4;border-top:1px solid rgba(232,246,255,.2);padding-top:4px;margin-top:4px}
+.new{color:var(--c1);font-weight:700;margin:0 0 6px}
+.save{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;margin:0 0 6px}
+.save label{width:100%;font-size:14px;color:var(--dim)}
+input{font:inherit;font-size:16px;width:12em;max-width:100%;min-height:44px;padding:8px 14px;border-radius:12px;border:1px solid rgba(232,246,255,.3);background:rgba(255,255,255,.06);color:#fff;-webkit-user-select:text;user-select:text}
+input:focus-visible{outline:2px solid var(--c1);outline-offset:2px}
+.save button,.mini{min-height:44px;padding:0 18px;font:700 15px "Chakra Petch",system-ui,sans-serif;border-radius:999px;cursor:pointer}
+.save button{border:0;background:var(--c1);color:#03151b}
+.mini{background:none;border:1px solid rgba(232,246,255,.3);color:var(--ink);font-weight:500}
+.mini.warn{border-color:var(--c2);color:var(--c2)}
+.wide{max-width:620px;width:100%}
+.tbl{width:100%;border-collapse:collapse;font-size:14px;margin:6px 0 12px;text-align:left}
+.tbl th{font-weight:500;font-size:13px;color:var(--dim);padding:4px 6px;border-bottom:1px solid rgba(232,246,255,.18)}
+.tbl td{padding:7px 6px;border-bottom:1px solid rgba(232,246,255,.07);vertical-align:top}
+.tbl .n{text-align:right;font-variant-numeric:tabular-nums}
+.tbl .nm{max-width:8.5em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#fff}
+.tbl small{display:block;font-size:13px;color:var(--dim)}
+.tbl tr.me td{background:rgba(46,242,255,.13)}
+.tbl tr:first-child td.n:first-child{color:#fff3c4;font-weight:700}
+.empty{padding:18px 0;color:var(--dim)}
+#resetBox{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;font-size:14px;color:var(--dim)}
+.keys{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:4px;font-size:14px;color:var(--dim)}
+kbd{font:inherit;font-weight:700;color:var(--ink);border:1px solid rgba(232,246,255,.3);border-radius:6px;padding:0 6px}
+.k1{color:var(--c1)}.k2{color:var(--c2)}
+
+/* in-game HUD */
+.hud{position:fixed;pointer-events:none;z-index:2}
+#stats{top:max(12px,env(safe-area-inset-top));left:max(14px,env(safe-area-inset-left))}
+#len{font-size:34px;font-weight:700;line-height:1;color:#fff;text-shadow:0 0 16px rgba(46,242,255,.75);font-variant-numeric:tabular-nums}
+#len small{display:block;margin-bottom:2px;font-size:11px;font-weight:500;letter-spacing:.16em;text-transform:uppercase;color:var(--dim);text-shadow:none}
+#sub{margin-top:4px;font-size:13px;color:var(--dim)}
+#mini{display:block;width:108px;height:108px;margin-top:10px}
+#lb{top:calc(max(12px,env(safe-area-inset-top)) + 56px);right:max(12px,env(safe-area-inset-right));width:168px;padding:8px 12px 9px;border-radius:12px;background:rgba(4,9,18,.5);border:1px solid rgba(95,184,255,.18);font-size:13px}
+#lb h3{margin:0 0 3px;font-size:11px;font-weight:500;letter-spacing:.16em;text-transform:uppercase;color:var(--dim)}
+#lb ol{list-style:none;margin:0;padding:0}
+#lb li{display:flex;gap:6px;color:rgba(232,246,255,.82)}
+#lb li span:nth-child(2){flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#lb li span:last-child{font-variant-numeric:tabular-nums}
+#lb li.me{color:var(--c1);font-weight:700}
+#lb li.gap{border-top:1px solid rgba(232,246,255,.14);margin-top:3px;padding-top:3px}
+#hint{left:0;right:0;bottom:max(10px,env(safe-area-inset-bottom));text-align:center;font-size:14px;color:var(--dim)}
+#toast{left:0;right:0;top:28%;text-align:center;font-size:clamp(22px,5vw,34px);font-weight:700;color:#fff3c4;text-shadow:0 0 20px rgba(255,243,196,.7);opacity:0;transition:opacity .25s}
+#toast.on{opacity:1}
+.top{position:fixed;top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));display:flex;gap:8px;z-index:3}
+.top button{min-height:44px;padding:0 16px;font:500 14px "Chakra Petch",system-ui,sans-serif;color:var(--ink);background:rgba(4,9,18,.6);border:1px solid rgba(232,246,255,.22);border-radius:999px;cursor:pointer}
+#boost{position:fixed;z-index:3;right:calc(max(16px,env(safe-area-inset-right)) + 6px);bottom:calc(max(16px,env(safe-area-inset-bottom)) + 6px);width:96px;height:96px;border-radius:50%;border:2px solid var(--c2);background:rgba(255,61,127,.14);color:#fff;font:700 16px "Chakra Petch",system-ui,sans-serif;letter-spacing:.06em;touch-action:none;box-shadow:0 0 18px rgba(255,61,127,.25)}
+#boost.on{background:rgba(255,61,127,.5);box-shadow:0 0 34px rgba(255,61,127,.75)}
+#boost.low{opacity:.4}
+#stick{position:fixed;z-index:2;width:124px;height:124px;margin:-62px 0 0 -62px;border-radius:50%;border:2px solid rgba(46,242,255,.45);background:rgba(46,242,255,.06);pointer-events:none}
+#knob{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;background:rgba(46,242,255,.45);box-shadow:0 0 22px rgba(46,242,255,.65)}
+@media (max-width:600px){#len{font-size:28px}#mini{width:84px;height:84px}#lb{width:140px;font-size:12px;padding:6px 10px 7px}}
+@media (max-height:520px){.card{padding:14px 20px;max-width:780px}h1{font-size:34px}h2{font-size:28px}p{margin-bottom:6px}.seg{margin:3px}.go{margin:10px auto 4px;min-height:44px;padding:8px 36px;font-size:18px}.keys{margin-top:8px;font-size:13px}#mini{width:76px;height:76px;margin-top:6px}#len{font-size:26px}#lb{top:calc(max(10px,env(safe-area-inset-top)) + 52px)}#boost{width:84px;height:84px}}
+@media (max-width:480px){.card{padding:20px 14px}.tbl{font-size:13px}.tbl td,.tbl th{padding:6px 4px}}
+</style>
+</head>
+<body>
+<canvas id="gl" aria-label="Neon Coil arena"></canvas>
+
+<div id="stats" class="hud" hidden>
+  <div id="len"><small>Length</small><span id="lenN">10</span></div>
+  <div id="sub"></div>
+  <canvas id="mini" aria-hidden="true"></canvas>
+</div>
+<div id="lb" class="hud" hidden><h3>Longest now</h3><ol id="lbList"></ol></div>
+<div id="hint" class="hud" hidden>Mouse to steer · hold click or <kbd>Space</kbd> to boost · <kbd>P</kbd> pause · <kbd>M</kbd> sound</div>
+<div id="toast" class="hud" aria-live="polite"></div>
+<div id="stick" hidden><div id="knob"></div></div>
+<button id="boost" type="button" hidden>BOOST</button>
+<div class="top"><button id="pauseBtn" type="button" hidden>Pause</button><button id="mute" type="button">Sound on</button></div>
+
+<section id="menu" class="ov"><div class="card">
+  <h1>Neon <b>Coil</b></h1>
+  <p>Eat glowing orbs to grow. Cut other snakes off so they crash into you. Hit a body or the edge and you're out.</p>
+  <div class="seg" id="diffs" role="group" aria-label="Difficulty">
+    <button type="button" data-diff="0" aria-pressed="false">Easy</button>
+    <button type="button" data-diff="1" aria-pressed="true">Normal</button>
+    <button type="button" data-diff="2" aria-pressed="false">Hard</button>
+  </div>
+  <div class="row"><button type="button" id="start" class="go">Start</button><button type="button" id="hs1" class="go alt">High scores</button></div>
+  <ul class="keys" id="tkeys" hidden>
+    <li><span class="k1">Steer</span>: drag anywhere and steer with the joystick under your thumb</li>
+    <li><span class="k2">Boost</span>: hold the Boost button, or touch with a second finger. Boosting costs length.</li>
+    <li>Tap <b>Pause</b> at the top to stop</li>
+  </ul>
+  <ul class="keys" id="kkeys">
+    <li><span class="k1">Steer</span>: point with the mouse, or use <kbd>←</kbd> <kbd>→</kbd> / <kbd>A</kbd> <kbd>D</kbd></li>
+    <li><span class="k2">Boost</span>: hold the mouse button, <kbd>Space</kbd> or <kbd>↑</kbd>. Boosting costs length.</li>
+    <li><kbd>P</kbd> or <kbd>Esc</kbd> pause · <kbd>M</kbd> sound · <kbd>Enter</kbd> start</li>
+  </ul>
+</div></section>
+
+<section id="pause" class="ov" hidden><div class="card">
+  <h2>Paused</h2>
+  <button type="button" id="resume" class="go">Resume</button>
+  <button type="button" id="quit1" class="go alt">Quit to menu</button>
+</div></section>
+
+<section id="over" class="ov" hidden><div class="card">
+  <h2 id="winner">Game over</h2>
+  <p id="final"></p>
+  <div id="bd" class="bd"></div>
+  <form id="saveForm" class="save" hidden>
+    <p class="new" id="newRank">New high score</p>
+    <label for="nameIn">Your name for the leaderboard</label>
+    <input id="nameIn" maxlength="12" autocomplete="nickname" enterkeyhint="done" spellcheck="false" placeholder="Player">
+    <button type="submit">Save</button>
+  </form>
+  <p id="rankNote" class="sm" hidden></p>
+  <div class="row">
+    <button type="button" id="again" class="go">Play again</button>
+    <button type="button" id="hs2" class="go alt">High scores</button>
+    <button type="button" id="quit2" class="go alt">Menu</button>
+  </div>
+</div></section>
+
+<section id="scores" class="ov" hidden><div class="card wide">
+  <h2>High scores</h2>
+  <p class="sm">Top 10 runs, saved on this device. Your score is your longest length plus 100 for each snake you took out, multiplied by difficulty (Easy 1, Normal 2, Hard 3).</p>
+  <div id="board"></div>
+  <div id="resetBox">
+    <button type="button" id="reset" class="mini">Reset scores</button>
+    <span id="confirmReset" hidden>Clear every score on this device? <button type="button" id="yesReset" class="mini warn">Clear</button> <button type="button" id="noReset" class="mini">Keep</button></span>
+  </div>
+  <div class="row"><button type="button" id="back" class="go">Back</button></div>
+</div></section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const $ = s => document.querySelector(s);
+if (!window.THREE) {
+  $('#menu p').textContent = 'The 3D engine could not load. Check your connection and reload.';
+  $('#start').hidden = true;
+} else {
+
+/* ---------- constants ---------- */
+const ARENA = 66, CELL = 3, GOFF = ARENA + 8, GN = Math.ceil(GOFF * 2 / CELL);
+const SEG_CAP = 260, POOL = 20, MAX_SEG = POOL * SEG_CAP, MAX_ORB = 2600, ORB_TARGET = 650;
+const SPEED = 8, BOOST_SPEED = 16, BOOST_COST = 7, MIN_BOOST = 14, START_LEN = 10;
+const C1 = 0x2ef2ff, C2 = 0xff3d7f, CB = 0xfff3c4;
+const LEVELS = ['Easy', 'Normal', 'Hard'];
+const DIFF = [
+  { bots: 11, skill: [.15, .45], aggro: .03, big: .1 },
+  { bots: 14, skill: [.35, .8], aggro: .09, big: .3 },
+  { bots: 17, skill: [.6, 1], aggro: .18, big: .5 }
+];
+const PLAYER_PAL = [0x2ef2ff, 0x1d6bff];
+const BOT_PAL = [
+  [0xff3d7f, 0x8a1b52], [0x7dff6a, 0x1f8a4a], [0xb06bff, 0x4b2a9a], [0xff9a3d, 0xa3341c],
+  [0xffe14d, 0xb07a10], [0xff4d4d, 0x6a0f2a], [0xff9de2, 0x3a2a8a], [0xff5cf0, 0x6b1a8a],
+  [0xff7a59, 0x4a1a5a], [0xffd166, 0xff3d7f], [0xe8f6ff, 0x5a6b8a], [0xc6ff3d, 0x5a2a9a]
+];
+const ORB_COLS = [0x2ef2ff, 0xff3d7f, 0xfff3c4, 0x7dff6a, 0xb06bff, 0xff9a3d, 0xffe14d, 0x3dffc8];
+const NAMES = ['Volt', 'Nova', 'Glimmer', 'Pixel', 'Flux', 'Comet', 'Quasar', 'Ember', 'Prism', 'Halo', 'Static', 'Orbit', 'Zigzag', 'Laser', 'Echo', 'Ripple', 'Spark', 'Blitz', 'Vapor', 'Neutron', 'Mango', 'Disco', 'Tango', 'Wisp', 'Sprocket', 'Jinx', 'Nimbus', 'Fizz'];
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const touchUI = matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0;
+const TAU = Math.PI * 2;
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const rand = (a, b) => a + Math.random() * (b - a);
+const wrap = a => { a = (a + Math.PI) % TAU; if (a < 0) a += TAU; return a - Math.PI; };
+const radiusFor = s => .5 + Math.min(1.25, Math.sqrt(s) * .03);
+const segsFor = s => Math.min(SEG_CAP, Math.floor(6 + 4.2 * Math.sqrt(s)));
+const turnFor = r => 3.7 / (.55 + r * .5);
+const GRACE = 2.5; /* seconds a new player snake can pass through others */
+const shielded = s => s.player && clock - s.born < GRACE;
+
+/* ---------- prefs ---------- */
+const S = { diff: 1, name: '' };
+try { const p = JSON.parse(localStorage.getItem('neonCoil') || '{}'); if (p.diff != null) S.diff = clamp(p.diff | 0, 0, 2); if (typeof p.name === 'string') S.name = p.name.slice(0, 12); } catch (e) {}
+const savePrefs = () => { try { localStorage.setItem('neonCoil', JSON.stringify({ diff: S.diff, name: S.name || '' })); } catch (e) {} };
+
+/* ---------- renderer / scene ---------- */
+const canvas = $('#gl');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, touchUI ? 1.75 : 2));
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x04070d);
+scene.fog = new THREE.Fog(0x04070d, 40, 110);
+const camera = new THREE.PerspectiveCamera(50, 1, .5, 400);
+
+function glowTexture() {
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  const g = c.getContext('2d'), r = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(.22, 'rgba(255,255,255,.5)'); r.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = r; g.fillRect(0, 0, 128, 128);
+  return new THREE.CanvasTexture(c);
+}
+const glow = glowTexture();
+
+/* lights */
+scene.add(new THREE.HemisphereLight(0xa8dcff, 0x0a1020, .85));
+const sun = new THREE.DirectionalLight(0xffffff, .55); sun.position.set(-20, 40, 30); scene.add(sun);
+
+/* arena floor */
+function floorTexture() {
+  const c = document.createElement('canvas'); c.width = c.height = 256;
+  const g = c.getContext('2d');
+  g.fillStyle = '#081424'; g.fillRect(0, 0, 256, 256);
+  g.strokeStyle = 'rgba(95,184,255,.09)'; g.lineWidth = 2;
+  for (let i = 64; i < 256; i += 64) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, 256); g.moveTo(0, i); g.lineTo(256, i); g.stroke(); }
+  g.strokeStyle = 'rgba(95,184,255,.24)'; g.lineWidth = 3; g.strokeRect(0, 0, 256, 256);
+  g.fillStyle = 'rgba(46,242,255,.35)'; g.fillRect(0, 0, 5, 5);
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(ARENA * 2 / 8, ARENA * 2 / 8);
+  t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  return t;
+}
+const floor = new THREE.Mesh(new THREE.CircleGeometry(ARENA, 128), new THREE.MeshBasicMaterial({ map: floorTexture() }));
+floor.rotation.x = -Math.PI / 2; scene.add(floor);
+{ /* soft light pool in the middle of the arena */
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(ARENA * 1.9, ARENA * 1.9), new THREE.MeshBasicMaterial({ map: glow, color: 0x0d3550, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+  m.rotation.x = -Math.PI / 2; m.position.y = .01; scene.add(m);
+}
+/* gradient helper: vertex colors fade from `col` at one edge to black at the other (additive, so black is invisible) */
+function fadeColors(geo, test, col) {
+  const p = geo.attributes.position, c = new Float32Array(p.count * 3), k = new THREE.Color(col);
+  for (let i = 0; i < p.count; i++) if (test(p, i)) { c[i * 3] = k.r; c[i * 3 + 1] = k.g; c[i * 3 + 2] = k.b; }
+  geo.setAttribute('color', new THREE.BufferAttribute(c, 3));
+  return geo;
+}
+const fadeMat = () => new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+const rimLine = new THREE.Mesh(new THREE.TorusGeometry(ARENA, .32, 8, 200), new THREE.MeshBasicMaterial({ color: C1 }));
+rimLine.rotation.x = Math.PI / 2; rimLine.position.y = .2; scene.add(rimLine);
+const rimWallGeo = fadeColors(new THREE.CylinderGeometry(ARENA + .2, ARENA + .2, 3.2, 200, 1, true), (p, i) => p.getY(i) < 0, 0x1f9fb0);
+const rimWall = new THREE.Mesh(rimWallGeo, fadeMat()); rimWall.position.y = 1.6; scene.add(rimWall);
+const rimPoolGeo = fadeColors(new THREE.RingGeometry(ARENA - 4, ARENA, 200, 1), (p, i) => Math.hypot(p.getX(i), p.getY(i)) > ARENA - .5, 0x0f6a80);
+const rimPool = new THREE.Mesh(rimPoolGeo, fadeMat()); rimPool.rotation.x = -Math.PI / 2; rimPool.position.y = .02; scene.add(rimPool);
+const rimCol = new THREE.Color(C1), rimWarn = new THREE.Color(C2), rimTmp = new THREE.Color();
+
+/* the void outside: low grid and stars */
+const grid = new THREE.GridHelper(500, 125, 0x1d4a78, 0x0f2540); grid.position.y = -10; scene.add(grid);
+{
+  const n = 900, pos = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * TAU, r = 120 + Math.random() * 120;
+    pos.set([Math.cos(a) * r, -8 + Math.random() * 90, Math.sin(a) * r], i * 3);
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  scene.add(new THREE.Points(g, new THREE.PointsMaterial({ color: 0x7fb2dd, size: .9, fog: false })));
+}
+
+/* ---------- instanced meshes ---------- */
+function instanced(geo, mat, max) {
+  const m = new THREE.InstancedMesh(geo, mat, max);
+  m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(max * 3), 3);
+  m.instanceColor.setUsage(THREE.DynamicDrawUsage);
+  const a = m.instanceMatrix.array; for (let i = 0; i < max; i++) a[i * 16 + 15] = 1;
+  m.frustumCulled = false; m.count = 0; scene.add(m);
+  return m;
+}
+function put(m, i, x, y, z, s, col, k) {
+  const a = m.instanceMatrix.array, o = i * 16;
+  a[o] = a[o + 5] = a[o + 10] = s; a[o + 12] = x; a[o + 13] = y; a[o + 14] = z;
+  const c = m.instanceColor.array, j = i * 3;
+  c[j] = col.r * k; c[j + 1] = col.g * k; c[j + 2] = col.b * k;
+}
+const snakeMat = new THREE.MeshStandardMaterial({ roughness: .32, metalness: .25 });
+/* make each bead glow in its own colour */
+snakeMat.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * .5;'); };
+const beads = instanced(new THREE.SphereGeometry(1, 14, 10), snakeMat, MAX_SEG);
+const eyes = instanced(new THREE.SphereGeometry(1, 12, 8), new THREE.MeshBasicMaterial(), POOL * 2);
+const pupils = instanced(new THREE.SphereGeometry(1, 10, 6), new THREE.MeshBasicMaterial(), POOL * 2);
+const orbMesh = instanced(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshBasicMaterial(), MAX_ORB);
+const glowGeo = new THREE.PlaneGeometry(1, 1); glowGeo.rotateX(-Math.PI / 2);
+const glows = instanced(glowGeo, new THREE.MeshBasicMaterial({ map: glow, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }), MAX_ORB + MAX_SEG / 3 + 100);
+glows.renderOrder = 1;
+const WHITE = new THREE.Color(0xffffff), INK = new THREE.Color(0x05080f);
+
+/* particles */
+const MAX_P = 1400, pPos = new Float32Array(MAX_P * 3), pCol = new Float32Array(MAX_P * 3), pVel = new Float32Array(MAX_P * 3), pLife = new Float32Array(MAX_P), pBase = new Float32Array(MAX_P * 3);
+let pNext = 0;
+const pGeo = new THREE.BufferGeometry();
+pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3).setUsage(THREE.DynamicDrawUsage));
+pGeo.setAttribute('color', new THREE.BufferAttribute(pCol, 3).setUsage(THREE.DynamicDrawUsage));
+const parts = new THREE.Points(pGeo, new THREE.PointsMaterial({ size: 1.1, map: glow, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+parts.frustumCulled = false; scene.add(parts);
+function burst(x, y, z, col, n, spd) {
+  if (reduce) n = Math.ceil(n / 3);
+  for (let k = 0; k < n; k++) {
+    const i = pNext; pNext = (pNext + 1) % MAX_P;
+    const a = Math.random() * TAU, e = Math.random() * 1.2, v = spd * (.3 + Math.random() * .7);
+    pPos[i * 3] = x; pPos[i * 3 + 1] = y; pPos[i * 3 + 2] = z;
+    pVel[i * 3] = Math.cos(a) * Math.cos(e) * v; pVel[i * 3 + 1] = Math.sin(e) * v; pVel[i * 3 + 2] = Math.sin(a) * Math.cos(e) * v;
+    pLife[i] = .6 + Math.random() * .6;
+    pBase[i * 3] = col.r; pBase[i * 3 + 1] = col.g; pBase[i * 3 + 2] = col.b;
+  }
+}
+function stepParticles(dt) {
+  for (let i = 0; i < MAX_P; i++) {
+    if (pLife[i] <= 0) { if (pCol[i * 3] || pCol[i * 3 + 1] || pCol[i * 3 + 2]) pCol[i * 3] = pCol[i * 3 + 1] = pCol[i * 3 + 2] = 0; continue; }
+    pLife[i] -= dt;
+    const f = Math.max(0, pLife[i]) / 1.2, d = Math.exp(-dt * 2.5);
+    pVel[i * 3] *= d; pVel[i * 3 + 2] *= d; pVel[i * 3 + 1] = pVel[i * 3 + 1] * d - 9 * dt;
+    pPos[i * 3] += pVel[i * 3] * dt; pPos[i * 3 + 1] = Math.max(.1, pPos[i * 3 + 1] + pVel[i * 3 + 1] * dt); pPos[i * 3 + 2] += pVel[i * 3 + 2] * dt;
+    pCol[i * 3] = pBase[i * 3] * f; pCol[i * 3 + 1] = pBase[i * 3 + 1] * f; pCol[i * 3 + 2] = pBase[i * 3 + 2] * f;
+  }
+  pGeo.attributes.position.needsUpdate = pGeo.attributes.color.needsUpdate = true;
+}
+
+/* name tags over computer snakes */
+function makeLabel() {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 64;
+  const tex = new THREE.CanvasTexture(c);
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, opacity: .85 }));
+  sp.visible = false; sp.renderOrder = 2; scene.add(sp);
+  return { c, tex, sp };
+}
+function drawLabel(s) {
+  const g = s.label.c.getContext('2d');
+  g.clearRect(0, 0, 256, 64);
+  g.font = '700 34px "Chakra Petch", system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.shadowColor = '#' + s.c1.getHexString(); g.shadowBlur = 12; g.fillStyle = '#ffffff';
+  g.fillText(s.name, 128, 34);
+  s.label.tex.needsUpdate = true;
+}
+
+/* ---------- spatial grids (rebuilt every frame) ---------- */
+const segHead = new Int32Array(GN * GN), segNext = new Int32Array(MAX_SEG), segX = new Float32Array(MAX_SEG), segZ = new Float32Array(MAX_SEG), segR = new Float32Array(MAX_SEG), segOwn = new Int16Array(MAX_SEG);
+const orbHead = new Int32Array(GN * GN), orbNext = new Int32Array(MAX_ORB);
+const cellIx = v => clamp(((v + GOFF) / CELL) | 0, 0, GN - 1);
+
+/* ---------- orbs (struct of arrays) ---------- */
+const ox = new Float32Array(MAX_ORB), oz = new Float32Array(MAX_ORB), ov = new Float32Array(MAX_ORB), ovx = new Float32Array(MAX_ORB), ovz = new Float32Array(MAX_ORB);
+const oage = new Float32Array(MAX_ORB), oph = new Float32Array(MAX_ORB), ocol = new Float32Array(MAX_ORB * 3), oamb = new Uint8Array(MAX_ORB);
+let orbN = 0, ambientN = 0;
+const tmpCol = new THREE.Color();
+function addOrb(x, z, v, col, amb, vx = 0, vz = 0) {
+  if (orbN >= MAX_ORB) return;
+  const d = Math.hypot(x, z), lim = ARENA - 1;
+  if (d > lim) { x *= lim / d; z *= lim / d; }
+  const i = orbN++;
+  ox[i] = x; oz[i] = z; ov[i] = v; ovx[i] = vx; ovz[i] = vz; oage[i] = 0; oph[i] = Math.random() * TAU; oamb[i] = amb ? 1 : 0;
+  ocol[i * 3] = col.r; ocol[i * 3 + 1] = col.g; ocol[i * 3 + 2] = col.b;
+  if (amb) ambientN++;
+}
+function ambientOrb() {
+  const a = Math.random() * TAU, r = Math.sqrt(Math.random()) * (ARENA - 2);
+  tmpCol.setHex(ORB_COLS[(Math.random() * ORB_COLS.length) | 0]);
+  addOrb(Math.cos(a) * r, Math.sin(a) * r, 1 + Math.random() * 1.6, tmpCol, true);
+}
+function removeOrb(i) {
+  if (oamb[i]) ambientN--;
+  const l = --orbN;
+  if (i !== l) {
+    ox[i] = ox[l]; oz[i] = oz[l]; ov[i] = ov[l]; ovx[i] = ovx[l]; ovz[i] = ovz[l]; oage[i] = oage[l]; oph[i] = oph[l]; oamb[i] = oamb[l];
+    ocol[i * 3] = ocol[l * 3]; ocol[i * 3 + 1] = ocol[l * 3 + 1]; ocol[i * 3 + 2] = ocol[l * 3 + 2];
+  }
+}
+
+/* ---------- snakes ---------- */
+function newSnake(id) {
+  return {
+    id, player: id === 0, name: '', c1: new THREE.Color(), c2: new THREE.Color(),
+    px: new Float32Array(SEG_CAP), pz: new Float32Array(SEG_CAP), n: 0,
+    score: 0, r: .6, ang: 0, want: 0, look: 0, boost: false, wantBoost: false, alive: false,
+    kills: 0, peak: 0, thinkT: 0, skill: .5, hunt: null, huntT: 0, dropT: 0, respawn: 0, stripe: 0, born: 0,
+    label: id ? makeLabel() : null
+  };
+}
+const pool = Array.from({ length: POOL }, (_, i) => newSnake(i));
+let snakes = [], cfg = DIFF[1];
+const player = pool[0];
+
+function nearestSnakeDist(x, z) {
+  let best = Infinity;
+  for (const s of snakes) if (s.alive) for (let i = 0; i < s.n; i += 3) best = Math.min(best, Math.hypot(s.px[i] - x, s.pz[i] - z));
+  return best;
+}
+function safeSpot(maxR) {
+  let best = null, bestD = -1;
+  for (let t = 0; t < 40; t++) {
+    const a = Math.random() * TAU, r = Math.sqrt(Math.random()) * maxR, x = Math.cos(a) * r, z = Math.sin(a) * r;
+    const d = nearestSnakeDist(x, z);
+    if (d > 14) return { x, z };
+    if (d > bestD) { bestD = d; best = { x, z }; }
+  }
+  return best;
+}
+function usedNames() { return new Set(snakes.filter(s => s.alive || s.respawn > 0).map(s => s.name)); }
+function spawn(s, score) {
+  const p = safeSpot(s.player ? ARENA * .45 : ARENA * .82);
+  s.score = score; s.peak = score; s.r = radiusFor(score); s.n = segsFor(score);
+  s.ang = Math.atan2(-p.z, -p.x) + rand(-1.1, 1.1); s.want = s.ang; s.look = s.ang;
+  for (let i = 0; i < s.n; i++) { s.px[i] = p.x - Math.cos(s.ang) * i * .02; s.pz[i] = p.z - Math.sin(s.ang) * i * .02; }
+  s.alive = true; s.kills = 0; s.hunt = null; s.huntT = 0; s.boost = s.wantBoost = false; s.dropT = 0; s.respawn = 0; s.thinkT = 0;
+  s.stripe = (Math.random() * 8) | 0; s.born = clock;
+  if (s.player) { s.name = 'You'; s.c1.setHex(PLAYER_PAL[0]); s.c2.setHex(PLAYER_PAL[1]); }
+  else {
+    const used = usedNames(), free = NAMES.filter(n => !used.has(n));
+    s.name = free[(Math.random() * free.length) | 0] || 'Bot';
+    const pal = BOT_PAL[(Math.random() * BOT_PAL.length) | 0];
+    s.c1.setHex(pal[0]); s.c2.setHex(pal[1]);
+    s.skill = rand(cfg.skill[0], cfg.skill[1]);
+    drawLabel(s);
+  }
+}
+function botScore() { return START_LEN + Math.pow(Math.random(), 2.2) * (120 + 380 * cfg.big); }
+
+/* ---------- audio ---------- */
+let ac = null, muted = false;
+function audio() {
+  if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; } }
+  if (ac.state === 'suspended') ac.resume().catch(() => {});
+}
+function tone(f, dur, type = 'square', vol = .1, slide = 0, delay = 0) {
+  if (!ac || muted || mode !== 'play' && mode !== 'dying') return;
+  const t = ac.currentTime + delay, o = ac.createOscillator(), g = ac.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, t);
+  if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(40, f * slide), t + dur);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+  o.connect(g).connect(ac.destination); o.start(t); o.stop(t + dur + .02);
+}
+let eatCombo = 0, eatT = 0, lastEatSnd = 0;
+const sfx = {
+  eat: () => { const now = performance.now(); if (now - lastEatSnd < 45) return; lastEatSnd = now; tone(520 + Math.min(eatCombo, 30) * 22, .06, 'sine', .06); },
+  boost: () => tone(180, .22, 'sawtooth', .035, 2.2),
+  kill: () => [660, 880, 1320].forEach((f, i) => tone(f, .14, 'square', .06, 0, i * .08)),
+  death: () => { tone(520, .7, 'sawtooth', .07, .12); tone(90, .5, 'triangle', .18, .5); }
+};
+
+/* ---------- game state ---------- */
+let mode = 'menu', paused = false, clock = 0, runStart = 0, dyingT = 0, killedBy = null;
+const run = { peak: 0, kills: 0, time: 0, total: 0, saved: false };
+
+function resetWorld(diff, withPlayer) {
+  cfg = DIFF[diff];
+  orbN = 0; ambientN = 0;
+  for (let i = 0; i < ORB_TARGET; i++) ambientOrb();
+  pool.forEach(s => { s.alive = false; s.respawn = 0; s.name = ''; if (s.label) s.label.sp.visible = false; });
+  snakes = pool.slice(0, cfg.bots + 1);
+  if (withPlayer) spawn(player, START_LEN);
+  for (let i = 1; i < snakes.length; i++) spawn(snakes[i], botScore());
+  pLife.fill(0);
+  camFocus.set(0, 0, 0); camInit = true;
+}
+
+/* ---------- simulation ---------- */
+function moveSnake(s, dt) {
+  const tr = turnFor(s.r) * dt, da = wrap(s.want - s.ang);
+  s.ang = wrap(s.ang + clamp(da, -tr, tr));
+  s.look += wrap(s.want - s.look) * Math.min(1, dt * 10);
+  const canBoost = s.score > MIN_BOOST;
+  const boosting = s.wantBoost && canBoost;
+  if (boosting && !s.boost && s.player) sfx.boost();
+  s.boost = boosting;
+  const sp = boosting ? BOOST_SPEED : SPEED;
+  s.px[0] += Math.cos(s.ang) * sp * dt; s.pz[0] += Math.sin(s.ang) * sp * dt;
+  if (boosting) {
+    s.score -= BOOST_COST * dt;
+    s.dropT -= dt;
+    if (s.dropT <= 0) {
+      s.dropT = .12;
+      const t = s.n - 1;
+      addOrb(s.px[t] + rand(-.3, .3), s.pz[t] + rand(-.3, .3), BOOST_COST * .12 * .7, s.c1, false);
+    }
+  }
+  /* body follows like a rope */
+  const space = s.r * .5, px = s.px, pz = s.pz;
+  for (let i = 1; i < s.n; i++) {
+    const dx = px[i - 1] - px[i], dz = pz[i - 1] - pz[i], d2 = dx * dx + dz * dz;
+    if (d2 > space * space) { const d = Math.sqrt(d2), k = (d - space) / d; px[i] += dx * k; pz[i] += dz * k; }
+  }
+  s.r += (radiusFor(s.score) - s.r) * Math.min(1, dt * 2);
+  const want = segsFor(s.score);
+  while (s.n < want) { px[s.n] = px[s.n - 1]; pz[s.n] = pz[s.n - 1]; s.n++; }
+  if (s.n > want) s.n = want;
+  if (s.score > s.peak) s.peak = s.score;
+}
+
+function buildSegGrid() {
+  segHead.fill(-1);
+  let n = 0;
+  for (const s of snakes) {
+    if (!s.alive || shielded(s)) continue;
+    for (let i = 0; i < s.n && n < MAX_SEG; i++, n++) {
+      segX[n] = s.px[i]; segZ[n] = s.pz[i]; segR[n] = s.r * (i ? taper(i, s.n) : 1.12); segOwn[n] = s.id;
+      const c = cellIx(s.pz[i]) * GN + cellIx(s.px[i]);
+      segNext[n] = segHead[c]; segHead[c] = n;
+    }
+  }
+}
+/* first body piece (not owned by `skip`) within `rad` of x,z; -1 if none */
+function segHit(x, z, rad, skip) {
+  const reach = rad + 2.2, x0 = cellIx(x - reach), x1 = cellIx(x + reach), z0 = cellIx(z - reach), z1 = cellIx(z + reach);
+  for (let cz = z0; cz <= z1; cz++) for (let cx = x0; cx <= x1; cx++) {
+    for (let j = segHead[cz * GN + cx]; j >= 0; j = segNext[j]) {
+      if (segOwn[j] === skip) continue;
+      const dx = segX[j] - x, dz = segZ[j] - z, rr = rad + segR[j] * .8;
+      if (dx * dx + dz * dz < rr * rr) return j;
+    }
+  }
+  return -1;
+}
+function buildOrbGrid() {
+  orbHead.fill(-1);
+  for (let i = 0; i < orbN; i++) { const c = cellIx(oz[i]) * GN + cellIx(ox[i]); orbNext[i] = orbHead[c]; orbHead[c] = i; }
+}
+const taper = (i, n) => { const t = i / n; return t > .72 ? 1 - (t - .72) / .28 * .5 : 1; };
+
+function eat(s, dt) {
+  const hx = s.px[0], hz = s.pz[0], mag = s.r + (s.player ? 2.8 : 2.3), eatR = s.r + .45;
+  const x0 = cellIx(hx - mag), x1 = cellIx(hx + mag), z0 = cellIx(hz - mag), z1 = cellIx(hz + mag);
+  for (let cz = z0; cz <= z1; cz++) for (let cx = x0; cx <= x1; cx++) {
+    for (let j = orbHead[cz * GN + cx]; j >= 0; j = orbNext[j]) {
+      if (ov[j] <= 0 || oage[j] < .25) continue;
+      const dx = hx - ox[j], dz = hz - oz[j], d2 = dx * dx + dz * dz;
+      if (d2 > mag * mag) continue;
+      if (d2 < eatR * eatR) {
+        s.score += ov[j]; ov[j] = -1;
+        if (s.player) { eatCombo++; eatT = .45; sfx.eat(); }
+      } else { const k = Math.min(1, dt * 9); ox[j] += dx * k; oz[j] += dz * k; }
+    }
+  }
+}
+
+function kill(s, by) {
+  s.alive = false; s.boost = false;
+  if (s.label) s.label.sp.visible = false;
+  const step = 2, cnt = Math.ceil(s.n / step), val = Math.max(1, s.score * .8 / cnt);
+  for (let i = 0; i < s.n; i += step) {
+    const c = ((i + s.stripe) >> 2) & 1 ? s.c2 : s.c1;
+    addOrb(s.px[i] + rand(-.6, .6) * s.r, s.pz[i] + rand(-.6, .6) * s.r, val, c, false, rand(-3, 3), rand(-3, 3));
+    if (i % 6 === 0) burst(s.px[i], s.r, s.pz[i], c, 3, 9);
+  }
+  burst(s.px[0], s.r, s.pz[0], WHITE, 18, 14);
+  if (by && by.player && by.alive) { by.kills++; sfx.kill(); toast(`You took out ${s.name}`); }
+  if (s.player) {
+    sfx.death();
+    killedBy = by; mode = 'dying'; dyingT = 1.7;
+    run.peak = Math.floor(s.peak); run.kills = s.kills; run.time = clock - runStart;
+    showGameUI(false);
+  } else s.respawn = rand(1.5, 4);
+}
+
+/* ---------- computer snakes ---------- */
+function rayClear(b, a, look) {
+  const step = Math.max(.9, b.r * 1.3), c = Math.cos(a), sn = Math.sin(a), lim = ARENA - b.r * 1.6;
+  for (let d = step; d <= look; d += step) {
+    const x = b.px[0] + c * d, z = b.pz[0] + sn * d;
+    if (x * x + z * z > lim * lim) return d;
+    if (segHit(x, z, b.r * 1.1, b.id) >= 0) return d;
+  }
+  return Infinity;
+}
+function think(b) {
+  const hx = b.px[0], hz = b.pz[0], look = (5 + b.r * 3.5) * (.7 + b.skill * .7);
+  let want = b.ang + rand(-.3, .3), boost = false;
+  /* maybe start hunting a nearby snake */
+  if (!b.hunt && b.score > 25 && Math.random() < cfg.aggro * (.5 + b.skill)) {
+    let best = null, bd = 18;
+    for (const t of snakes) {
+      if (t === b || !t.alive || t.r > b.r * 1.5) continue;
+      const d = Math.hypot(t.px[0] - hx, t.pz[0] - hz) * (t.player ? .75 : 1);
+      if (d < bd) { bd = d; best = t; }
+    }
+    if (best) { b.hunt = best; b.huntT = rand(2, 5); }
+  }
+  if (b.hunt && (!b.hunt.alive || b.huntT <= 0)) b.hunt = null;
+  if (b.hunt) {
+    const t = b.hunt, d = Math.hypot(t.px[0] - hx, t.pz[0] - hz);
+    if (d > 26) b.hunt = null;
+    else {
+      const lead = 3 + t.r * 3 + d * .3, tx = t.px[0] + Math.cos(t.ang) * lead, tz = t.pz[0] + Math.sin(t.ang) * lead;
+      want = Math.atan2(tz - hz, tx - hx);
+      boost = d < 14 && b.score > 30 && Math.random() < b.skill;
+    }
+  }
+  if (!b.hunt) {
+    /* food: best value-for-distance orb ahead of us */
+    const R = 9 + b.skill * 6, x0 = cellIx(hx - R), x1 = cellIx(hx + R), z0 = cellIx(hz - R), z1 = cellIx(hz + R);
+    let best = -1, bs = 0;
+    for (let cz = z0; cz <= z1; cz++) for (let cx = x0; cx <= x1; cx++) {
+      for (let j = orbHead[cz * GN + cx]; j >= 0; j = orbNext[j]) {
+        if (ov[j] <= 0) continue;
+        const dx = ox[j] - hx, dz = oz[j] - hz, d = Math.hypot(dx, dz);
+        if (d > R) continue;
+        const behind = Math.abs(wrap(Math.atan2(dz, dx) - b.ang));
+        const sc = ov[j] / (d + 2) / (1 + behind * .8);
+        if (sc > bs) { bs = sc; best = j; }
+      }
+    }
+    if (best >= 0) {
+      want = Math.atan2(oz[best] - hz, ox[best] - hx);
+      if (ov[best] > 4 && b.score > 40 && Math.random() < b.skill * .5) boost = true;
+    } else if (Math.hypot(hx, hz) > ARENA * .6) want = Math.atan2(-hz, -hx) + rand(-.6, .6);
+  }
+  /* avoid crashing: feel ahead along a fan of directions */
+  const N = 11, ahead = rayClear(b, b.ang, look);
+  let bestA = want, bestS = -Infinity;
+  for (let k = 0; k < N; k++) {
+    const a = b.ang + (k - (N - 1) / 2) * .3;
+    const clear = k === (N - 1) / 2 ? ahead : rayClear(b, a, look);
+    const sc = -Math.abs(wrap(a - want)) - (clear === Infinity ? 0 : (look - clear) / look * 5 + 1);
+    if (sc > bestS) { bestS = sc; bestA = a; }
+  }
+  if (ahead < look * .6 && Math.random() < b.skill * .4 && b.score > 30) boost = true; /* burst past a gap */
+  b.want = bestA; b.wantBoost = boost;
+}
+
+/* ---------- input ---------- */
+const keys = {};
+let inputMode = touchUI ? 'touch' : 'mouse', mouseX = innerWidth / 2, mouseY = innerHeight / 2, mouseDown = false;
+let steerId = null, stickX = 0, stickY = 0, stickCX = 0, stickCY = 0, boostBtn = false;
+const extraTouches = new Set();
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), hitA = new THREE.Vector3(), hitB = new THREE.Vector3();
+const floorPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+function floorAt(cx, cy, out) {
+  ndc.set(cx / innerWidth * 2 - 1, -(cy / innerHeight) * 2 + 1);
+  ray.setFromCamera(ndc, camera);
+  return ray.ray.intersectPlane(floorPlane, out);
+}
+function playerInput() {
+  const s = player;
+  if (inputMode === 'keys') {
+    const turn = (keys.ArrowRight || keys.KeyD ? 1 : 0) - (keys.ArrowLeft || keys.KeyA ? 1 : 0);
+    s.want = s.ang + turn * 1.2;
+  } else if (inputMode === 'mouse') {
+    if (floorAt(mouseX, mouseY, hitA)) {
+      const dx = hitA.x - s.px[0], dz = hitA.z - s.pz[0];
+      if (dx * dx + dz * dz > s.r * s.r * 2) s.want = Math.atan2(dz, dx);
+    }
+  } else if (steerId !== null) {
+    const dx = stickX - stickCX, dy = stickY - stickCY;
+    if (dx * dx + dy * dy > 64 && floorAt(stickCX, stickCY, hitA) && floorAt(stickCX + dx, stickCY + dy, hitB)) s.want = Math.atan2(hitB.z - hitA.z, hitB.x - hitA.x);
+  }
+  s.wantBoost = !!(keys.Space || keys.ShiftLeft || keys.ShiftRight || keys.ArrowUp || keys.KeyW || mouseDown || boostBtn || extraTouches.size);
+}
+
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+canvas.addEventListener('pointerdown', e => {
+  audio();
+  if (mode !== 'play' || paused) return;
+  if (e.pointerType === 'mouse') { inputMode = 'mouse'; mouseX = e.clientX; mouseY = e.clientY; if (e.button === 0) mouseDown = true; return; }
+  e.preventDefault();
+  inputMode = 'touch';
+  if (steerId === null) {
+    steerId = e.pointerId; stickCX = stickX = e.clientX; stickCY = stickY = e.clientY;
+    const st = $('#stick'); st.style.left = stickCX + 'px'; st.style.top = stickCY + 'px'; st.hidden = false; moveKnob();
+  } else extraTouches.add(e.pointerId);
+  try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+});
+function moveKnob() {
+  let dx = stickX - stickCX, dy = stickY - stickCY; const d = Math.hypot(dx, dy), m = 46;
+  if (d > m) { dx *= m / d; dy *= m / d; }
+  $('#knob').style.transform = `translate(${dx}px,${dy}px)`;
+}
+addEventListener('pointermove', e => {
+  if (e.pointerType === 'mouse') {
+    if (Math.abs(e.clientX - mouseX) + Math.abs(e.clientY - mouseY) > 2 && inputMode === 'keys') inputMode = 'mouse';
+    mouseX = e.clientX; mouseY = e.clientY; return;
+  }
+  if (e.pointerId === steerId) {
+    stickX = e.clientX; stickY = e.clientY;
+    /* let the joystick base trail the finger so it never runs out of reach */
+    const dx = stickX - stickCX, dy = stickY - stickCY, d = Math.hypot(dx, dy), m = 70;
+    if (d > m) { stickCX += dx * (1 - m / d); stickCY += dy * (1 - m / d); const st = $('#stick'); st.style.left = stickCX + 'px'; st.style.top = stickCY + 'px'; }
+    moveKnob();
+  }
+}, { passive: true });
+function endPointer(e) {
+  if (e.pointerType === 'mouse') { if (e.button === 0 || e.type !== 'pointerup') mouseDown = false; return; }
+  if (e.pointerId === steerId) { steerId = null; $('#stick').hidden = true; }
+  extraTouches.delete(e.pointerId);
+}
+addEventListener('pointerup', endPointer);
+addEventListener('pointercancel', endPointer);
+function clearInput() {
+  for (const k in keys) keys[k] = false;
+  mouseDown = boostBtn = false; steerId = null; extraTouches.clear();
+  $('#stick').hidden = true; $('#boost').classList.remove('on');
+}
+const boostEl = $('#boost');
+boostEl.addEventListener('pointerdown', e => { e.preventDefault(); audio(); boostBtn = true; boostEl.classList.add('on'); try { boostEl.setPointerCapture(e.pointerId); } catch (err) {} });
+const boostUp = () => { boostBtn = false; boostEl.classList.remove('on'); };
+boostEl.addEventListener('pointerup', boostUp);
+boostEl.addEventListener('pointercancel', boostUp);
+boostEl.addEventListener('lostpointercapture', boostUp);
+boostEl.addEventListener('contextmenu', e => e.preventDefault());
+
+/* ---------- camera ---------- */
+const camFocus = new THREE.Vector3();
+let camH = 30, camInit = true, demoTarget = null, demoSwitch = 0;
+function updateCamera(dt) {
+  let fx = 0, fz = 0, h = 46, follow = null;
+  if (mode === 'play' || mode === 'dying') follow = player;
+  else {
+    demoSwitch -= dt;
+    if (!demoTarget || !demoTarget.alive || demoSwitch <= 0) {
+      demoTarget = snakes.filter(s => s.alive).sort((a, b) => b.score - a.score)[(Math.random() * 3) | 0] || null;
+      demoSwitch = 14;
+    }
+    follow = demoTarget;
+  }
+  if (follow) {
+    fx = follow.px[0]; fz = follow.pz[0];
+    h = mode === 'menu' || mode === 'over' ? 34 + follow.r * 8 : 21 + follow.r * 11 + (mode === 'dying' ? 6 : 0);
+  }
+  const aspect = innerWidth / innerHeight;
+  h *= aspect < 1 ? Math.min(2.1, .6 + .5 / aspect) : 1;
+  const k = camInit ? 1 : 1 - Math.exp(-dt * (mode === 'dying' ? 2 : 7));
+  camFocus.x += (fx - camFocus.x) * k; camFocus.z += (fz - camFocus.z) * k;
+  camH += (h - camH) * (camInit ? 1 : 1 - Math.exp(-dt * 1.5));
+  camInit = false;
+  if (mode === 'menu' || mode === 'over') {
+    const a = clock * .05;
+    camera.position.set(camFocus.x + Math.sin(a) * camH * .5, camH, camFocus.z + Math.cos(a) * camH * .5);
+  } else camera.position.set(camFocus.x, camH, camFocus.z + camH * .62);
+  camera.lookAt(camFocus.x, 0, camFocus.z - camH * .04);
+  scene.fog.near = camH * 1.3; scene.fog.far = camH * 3.4;
+}
+
+/* ---------- drawing ---------- */
+function draw() {
+  let bi = 0, gi = 0, ei = 0;
+  const t = clock;
+  for (const s of snakes) {
+    if (!s.alive) continue;
+    const n = s.n, r = s.r, glowK = s.boost ? .5 : .28, blink = shielded(s) ? .55 + .45 * Math.sin(t * 16) : 1;
+    for (let i = n - 1; i >= 0; i--) {
+      const rr = i ? r * taper(i, n) : r * 1.12;
+      const col = i === 0 ? s.c1 : (((i + s.stripe) >> 2) & 1 ? s.c2 : s.c1);
+      const k = (s.boost ? 1.05 + .6 * Math.max(0, Math.sin(t * 16 - i * .45)) : 1) * blink;
+      put(beads, bi++, s.px[i], rr, s.pz[i], rr, col, k);
+      if (i % 3 === 0) put(glows, gi++, s.px[i], .03, s.pz[i], rr * 5.5, s.c1, glowK);
+    }
+    /* eyes on top-front of the head, pupils looking where the snake wants to go */
+    const hr = r * 1.12, c = Math.cos(s.ang), sn = Math.sin(s.ang), lc = Math.cos(s.look), ls = Math.sin(s.look), er = hr * .36;
+    for (const side of [-1, 1]) {
+      const exx = s.px[0] + c * hr * .45 - sn * side * hr * .48, ezz = s.pz[0] + sn * hr * .45 + c * side * hr * .48, eyy = hr * 1.62;
+      put(eyes, ei, exx, eyy, ezz, er, WHITE, 1);
+      put(pupils, ei, exx + lc * er * .5, eyy + er * .45, ezz + ls * er * .5, er * .58, INK, 1);
+      ei++;
+    }
+    if (s.label) {
+      const sp = s.label.sp, sc = camH / 30;
+      sp.visible = true; sp.position.set(s.px[0], hr * 2.4 + 1.6 * sc, s.pz[0]); sp.scale.set(5 * sc, 1.25 * sc, 1);
+    }
+  }
+  beads.count = bi; eyes.count = pupils.count = ei;
+  /* orbs bob and pulse */
+  for (let i = 0; i < orbN; i++) {
+    const grow = Math.min(1, oage[i] * 3), size = (.2 + Math.sqrt(ov[i]) * .13) * grow * (1 + .12 * Math.sin(t * 4 + oph[i]));
+    tmpCol.setRGB(ocol[i * 3], ocol[i * 3 + 1], ocol[i * 3 + 2]);
+    put(orbMesh, i, ox[i], .35 + size + .15 * Math.sin(t * 2.4 + oph[i]), oz[i], size, tmpCol, 1);
+    put(glows, gi++, ox[i], .02, oz[i], size * 7, tmpCol, .55);
+  }
+  orbMesh.count = orbN; glows.count = gi;
+  for (const m of [beads, eyes, pupils, orbMesh, glows]) { m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; }
+  /* rim turns pink when you get close to it */
+  let warn = 0;
+  if (mode === 'play' && player.alive) warn = clamp((Math.hypot(player.px[0], player.pz[0]) - (ARENA - 14)) / 12, 0, 1);
+  rimTmp.copy(rimCol).lerp(rimWarn, warn);
+  rimLine.material.color.copy(rimTmp);
+}
+
+/* ---------- HUD ---------- */
+const mini = $('#mini'), mg = mini.getContext('2d');
+let hudT = 0;
+function sizeMini() { const d = Math.min(devicePixelRatio || 1, 2), w = mini.clientWidth || 108; mini.width = mini.height = Math.round(w * d); }
+function drawMini() {
+  const W = mini.width, c = W / 2, R = W / 2 - 2, k = R / ARENA;
+  mg.clearRect(0, 0, W, W);
+  mg.fillStyle = 'rgba(8,20,36,.7)'; mg.strokeStyle = 'rgba(46,242,255,.55)'; mg.lineWidth = Math.max(1, W / 90);
+  mg.beginPath(); mg.arc(c, c, R, 0, TAU); mg.fill(); mg.stroke();
+  for (const s of snakes) {
+    if (!s.alive || s.player) continue;
+    mg.fillStyle = '#' + s.c1.getHexString(); mg.globalAlpha = .7;
+    mg.beginPath(); mg.arc(c + s.px[0] * k, c + s.pz[0] * k, W / 70 + s.r * W / 90, 0, TAU); mg.fill();
+  }
+  mg.globalAlpha = 1;
+  if (player.alive) {
+    mg.strokeStyle = '#2ef2ff'; mg.lineWidth = W / 50; mg.lineCap = 'round'; mg.beginPath();
+    for (let i = 0; i < player.n; i += 4) { const x = c + player.px[i] * k, y = c + player.pz[i] * k; i ? mg.lineTo(x, y) : mg.moveTo(x, y); }
+    mg.stroke();
+    mg.fillStyle = '#fff'; mg.beginPath(); mg.arc(c + player.px[0] * k, c + player.pz[0] * k, W / 30, 0, TAU); mg.fill();
+  }
+}
+const esc = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const fmt = n => n.toLocaleString();
+function updateHUD(dt) {
+  hudT -= dt;
+  if (hudT > 0) return;
+  hudT = .2;
+  const live = snakes.filter(s => s.alive).sort((a, b) => b.score - a.score);
+  const rank = live.indexOf(player) + 1;
+  $('#lenN').textContent = fmt(Math.floor(player.score));
+  $('#sub').textContent = `Rank ${rank} of ${live.length} · ${player.kills} taken out`;
+  const top = live.slice(0, innerHeight < 520 ? 3 : 5);
+  let html = top.map((s, i) => `<li class="${s.player ? 'me' : ''}"><span>${i + 1}</span><span>${esc(s.name)}</span><span>${fmt(Math.floor(s.score))}</span></li>`).join('');
+  if (rank > top.length) html += `<li class="me gap"><span>${rank}</span><span>You</span><span>${fmt(Math.floor(player.score))}</span></li>`;
+  $('#lbList').innerHTML = html;
+  boostEl.classList.toggle('low', player.score <= MIN_BOOST);
+  drawMini();
+}
+let toastTimer = 0;
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('on'), 1400); }
+
+/* ---------- main loop ---------- */
+let last = performance.now();
+function frame(now) {
+  requestAnimationFrame(frame);
+  const dt = Math.min(.05, (now - last) / 1000); last = now;
+  if (!paused) {
+    const steps = dt > .025 ? 2 : 1, h = dt / steps;
+    for (let k = 0; k < steps; k++) step(h);
+    stepParticles(dt);
+    if (mode === 'play') updateHUD(dt);
+  }
+  updateCamera(paused ? 0 : dt);
+  draw();
+  renderer.render(scene, camera);
+}
+function step(dt) {
+  clock += dt;
+  if (mode === 'play' && player.alive) playerInput();
+  if (eatT > 0 && (eatT -= dt) <= 0) eatCombo = 0;
+  buildSegGrid(); buildOrbGrid();
+  for (const s of snakes) {
+    if (s.alive) {
+      if (!s.player) {
+        s.thinkT -= dt; if (s.hunt) s.huntT -= dt;
+        if (s.thinkT <= 0) { think(s); s.thinkT = .1 + (1 - s.skill) * .22 + Math.random() * .05; }
+      }
+      moveSnake(s, dt);
+    } else if (!s.player && s.respawn > 0 && (s.respawn -= dt) <= 0) spawn(s, botScore());
+  }
+  /* collisions: heads against walls and other bodies */
+  buildSegGrid();
+  const dead = [];
+  for (const s of snakes) {
+    if (!s.alive) continue;
+    const hx = s.px[0], hz = s.pz[0];
+    if (hx * hx + hz * hz > (ARENA - s.r * .6) ** 2) { dead.push([s, null]); continue; }
+    if (shielded(s)) continue;
+    const j = segHit(hx, hz, s.r * .7, s.id);
+    if (j >= 0) dead.push([s, pool[segOwn[j]]]);
+  }
+  for (const [s, by] of dead) if (s.alive) kill(s, by);
+  /* eating */
+  for (const s of snakes) if (s.alive) eat(s, dt);
+  for (let i = orbN - 1; i >= 0; i--) {
+    if (ov[i] <= 0) { removeOrb(i); continue; }
+    oage[i] += dt;
+    if (ovx[i] || ovz[i]) { ox[i] += ovx[i] * dt; oz[i] += ovz[i] * dt; const d = Math.exp(-dt * 4); ovx[i] *= d; ovz[i] *= d; if (Math.abs(ovx[i]) + Math.abs(ovz[i]) < .05) ovx[i] = ovz[i] = 0; }
+  }
+  for (let k = 0; k < 6 && ambientN < ORB_TARGET; k++) ambientOrb();
+  if (mode === 'dying' && (dyingT -= dt) <= 0) gameOver();
+}
+
+/* ---------- screens ---------- */
+const menu = $('#menu'), pauseOv = $('#pause'), overOv = $('#over'), scoresOv = $('#scores'), pauseBtn = $('#pauseBtn');
+function syncMenu() {
+  document.querySelectorAll('[data-diff]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.diff === S.diff)));
+  $('#tkeys').hidden = !touchUI; $('#kkeys').hidden = touchUI;
+}
+function showGameUI(on) {
+  pauseBtn.hidden = !on; $('#stats').hidden = $('#lb').hidden = !on;
+  $('#hint').hidden = !on || touchUI; boostEl.hidden = !on || !touchUI;
+  clearInput();
+  if (on) { sizeMini(); hudT = 0; }
+}
+function start() {
+  audio(); paused = false;
+  resetWorld(S.diff, true);
+  mode = 'play'; runStart = clock; killedBy = null; lastId = null; eatCombo = 0;
+  inputMode = touchUI ? 'touch' : 'mouse';
+  menu.hidden = pauseOv.hidden = overOv.hidden = scoresOv.hidden = true;
+  showGameUI(true);
+  if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+}
+function toMenu() {
+  paused = false; mode = 'menu';
+  resetWorld(1, false);
+  pauseOv.hidden = overOv.hidden = scoresOv.hidden = true; menu.hidden = false; showGameUI(false);
+  $('#start').focus();
+}
+function togglePause(force) {
+  if (mode !== 'play') return;
+  paused = force != null ? force : !paused;
+  pauseOv.hidden = !paused;
+  clearInput();
+  if (paused) $('#resume').focus();
+}
+const mmss = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
+
+/* ---------- leaderboard (kept in this browser; falls back to memory if storage is blocked) ---------- */
+const HS_KEY = 'neonCoilScores', HS_MAX = 10;
+let memScores = [], lastId = null, scoresFrom = 'menu';
+function loadScores() {
+  try {
+    const a = JSON.parse(localStorage.getItem(HS_KEY) || '[]');
+    if (Array.isArray(a)) return a.filter(e => e && Number.isFinite(e.s)).slice(0, HS_MAX);
+  } catch (e) {}
+  return memScores.slice();
+}
+function storeScores(a) { memScores = a.slice(); try { localStorage.setItem(HS_KEY, JSON.stringify(a)); } catch (e) {} }
+function rankFor(total) {
+  if (total <= 0) return 0;
+  const a = loadScores(), i = a.findIndex(e => total > e.s), r = (i < 0 ? a.length : i) + 1;
+  return r <= HS_MAX ? r : 0;
+}
+function renderBoard() {
+  const a = loadScores();
+  $('#reset').hidden = !a.length; $('#confirmReset').hidden = true;
+  $('#board').innerHTML = a.length ? `<table class="tbl"><thead><tr><th class="n">#</th><th>Name</th><th class="n">Score</th><th>Run</th><th>Date</th></tr></thead><tbody>${
+    a.map((e, i) => `<tr class="${e.id === lastId ? 'me' : ''}"><td class="n">${i + 1}</td><td class="nm">${esc(e.n)}</td><td class="n">${esc(fmt(e.s))}</td><td>Length ${esc(fmt(e.l))} · ${esc(e.k)} out<small>${esc(LEVELS[e.d] || '')}</small></td><td>${esc(new Date(e.t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }))}</td></tr>`).join('')
+  }</tbody></table>` : '<p class="empty">No scores yet. Play a round to get on the board.</p>';
+}
+function showScores(from) {
+  scoresFrom = from; renderBoard();
+  menu.hidden = overOv.hidden = true; scoresOv.hidden = false; scoresOv.scrollTop = 0; $('#back').focus({ preventScroll: true });
+}
+function hideScores() { scoresOv.hidden = true; (scoresFrom === 'over' ? overOv : menu).hidden = false; }
+function saveScore(e) {
+  e.preventDefault();
+  if (run.saved || !run.total) return;
+  const name = $('#nameIn').value.trim().slice(0, 12) || 'Player';
+  S.name = name; savePrefs();
+  const entry = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), n: name, s: run.total, l: run.peak, k: run.kills, d: S.diff, t: Date.now() };
+  const a = loadScores(), i = a.findIndex(x => entry.s > x.s);
+  a.splice(i < 0 ? a.length : i, 0, entry);
+  storeScores(a.slice(0, HS_MAX));
+  run.saved = true; lastId = entry.id;
+  $('#saveForm').hidden = true;
+  const note = $('#rankNote'); note.hidden = false;
+  note.textContent = `Saved as ${name}, #${(i < 0 ? a.length - 1 : i) + 1} on this device.`;
+  $('#nameIn').blur();
+  showScores('over');
+}
+function gameOver() {
+  mode = 'over';
+  const m = S.diff + 1, killPts = run.kills * 100;
+  run.total = (run.peak + killPts) * m; run.saved = false;
+  $('#winner').textContent = killedBy ? `Taken out by ${killedBy.name}` : 'You hit the edge';
+  $('#winner').style.color = killedBy ? '#' + killedBy.c1.getHexString() : 'var(--c2)';
+  $('#final').textContent = `You grew to length ${fmt(run.peak)} and lasted ${mmss(run.time)}.`;
+  const rows = [['Longest length', run.peak], [`Snakes taken out ${run.kills} × 100`, killPts], [`Difficulty (${LEVELS[S.diff]})`, `× ${m}`]];
+  $('#bd').innerHTML = rows.map(r => `<span>${esc(r[0])}</span><b>${esc(typeof r[1] === 'number' ? fmt(r[1]) : r[1])}</b>`).join('') + `<span class="tot">Score</span><b class="tot">${esc(fmt(run.total))}</b>`;
+  const form = $('#saveForm'), note = $('#rankNote'), r = rankFor(run.total);
+  form.hidden = note.hidden = true;
+  if (r) {
+    $('#newRank').textContent = r === 1 ? 'New best score on this device' : `New high score: #${r}`;
+    $('#nameIn').value = S.name || '';
+    form.hidden = false;
+  } else {
+    const a = loadScores();
+    note.textContent = `Not in the top 10 this time. 10th place is ${fmt(a[HS_MAX - 1].s)}.`;
+    note.hidden = false;
+  }
+  overOv.hidden = false; overOv.scrollTop = 0;
+  if (!form.hidden && !touchUI) $('#nameIn').focus(); else $('#again').focus();
+}
+
+document.querySelectorAll('[data-diff]').forEach(b => b.addEventListener('click', () => { audio(); S.diff = +b.dataset.diff; syncMenu(); savePrefs(); }));
+$('#start').addEventListener('click', start);
+$('#again').addEventListener('click', start);
+$('#resume').addEventListener('click', () => togglePause(false));
+$('#quit1').addEventListener('click', toMenu);
+$('#quit2').addEventListener('click', toMenu);
+$('#hs1').addEventListener('click', () => { audio(); showScores('menu'); });
+$('#hs2').addEventListener('click', () => showScores('over'));
+$('#back').addEventListener('click', hideScores);
+$('#saveForm').addEventListener('submit', saveScore);
+$('#reset').addEventListener('click', () => { $('#reset').hidden = true; $('#confirmReset').hidden = false; $('#noReset').focus(); });
+$('#noReset').addEventListener('click', () => { $('#confirmReset').hidden = true; $('#reset').hidden = false; $('#reset').focus(); });
+$('#yesReset').addEventListener('click', () => { storeScores([]); lastId = null; renderBoard(); $('#back').focus(); });
+const muteBtn = $('#mute');
+function toggleMute() { muted = !muted; muteBtn.textContent = muted ? 'Sound off' : 'Sound on'; }
+muteBtn.addEventListener('click', () => { audio(); toggleMute(); muteBtn.blur(); });
+pauseBtn.addEventListener('click', () => { togglePause(true); });
+
+addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT') return;
+  if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code) && mode === 'play') e.preventDefault();
+  audio();
+  keys[e.code] = true;
+  if (['ArrowLeft', 'ArrowRight', 'KeyA', 'KeyD'].includes(e.code)) inputMode = 'keys';
+  if (e.repeat) return;
+  if (e.code === 'Escape' && !scoresOv.hidden) hideScores();
+  else if (e.code === 'KeyP' || e.code === 'Escape') togglePause();
+  else if (e.code === 'KeyM') toggleMute();
+  else if (e.code === 'Enter' && document.activeElement?.tagName !== 'BUTTON' && (!menu.hidden || !overOv.hidden)) start();
+});
+addEventListener('keyup', e => { keys[e.code] = false; });
+addEventListener('blur', () => { clearInput(); togglePause(true); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) togglePause(true); });
+
+function resize() {
+  renderer.setSize(innerWidth, innerHeight, false);
+  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+  if (!$('#stats').hidden) sizeMini();
+}
+addEventListener('resize', resize);
+addEventListener('orientationchange', () => setTimeout(resize, 200));
+
+/* debug/testing hook */
+window.__coil = { get mode() { return mode; }, player, get snakes() { return snakes; }, get orbs() { return orbN; } };
+
+syncMenu();
+resize();
+resetWorld(1, false);
+requestAnimationFrame(frame);
+$('#start').focus({ preventScroll: true });
+}
+}
+</script>
+</body>
+</html>
