@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Studio 7 Arcade | Games &amp; Countdown</title>
-<meta name="description" content="Play Neon Rally, the Neon Coil snake arena, the Rimfall tube shooter, the Stormydoku logic puzzle and Mexican Train dominoes, or celebrate midnight with a neon 3D New Year's Eve countdown clock and fireworks in the Studio 7 Arcade.">
+<meta name="description" content="Play Neon Rally, the Neon Coil snake arena, the Rimfall tube shooter, the Space Shooter rock blaster, the Stormydoku logic puzzle and Mexican Train dominoes, or celebrate midnight with a neon 3D New Year's Eve countdown clock and fireworks in the Studio 7 Arcade.">
 <style>
 :root{color-scheme:dark;--bg:#04070d;--surface:#0a1422;--ink:#e8f6ff;--muted:#a6b9cd;--cyan:#2ef2ff;--pink:#ff3d7f;--line:#29415b}
 *{box-sizing:border-box}
@@ -57,7 +57,7 @@ footer p{margin:0}
 <main class="wrap">
   <p class="eyebrow">Games &amp; celebrations</p>
   <h1>A little competition.<br>A lot of <span>neon.</span></h1>
-  <p class="intro">Chase the next point, grow the longest snake, hold the rim, help Stormy's pack nap, build your train, or count down to midnight. Pick a game or start the New Year's Eve celebration below.</p>
+  <p class="intro">Chase the next point, grow the longest snake, hold the rim, blast the rocks, help Stormy's pack nap, build your train, or count down to midnight. Pick a game or start the New Year's Eve celebration below.</p>
   <section aria-labelledby="games-heading">
     <div class="section-title"><h2 id="games-heading">Games &amp; experiences</h2></div>
     <article class="game" aria-labelledby="neon-rally-title">
@@ -193,6 +193,47 @@ footer p{margin:0}
         <p class="description">Slide around the rim of a neon well and shoot down the lanes at everything climbing toward you. Clear the well and dive into a deeper, faster one, across 16 well shapes. Save Overcharge for when it gets crowded.</p>
         <a class="play" href="rimfall.html">Play Rimfall <span aria-hidden="true">&rarr;</span></a>
         <p class="controls">Works on computers, phones and tablets. Move with A / D or the arrow keys, or aim with the mouse; Space fires and E sets off Overcharge. On touch screens, circle a finger around the screen like a dial.</p>
+      </div>
+    </article>
+    <article class="game" aria-labelledby="space-shooter-title">
+      <div class="preview" aria-hidden="true">
+        <svg viewBox="0 0 480 300" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <pattern id="grid4" width="24" height="24" patternUnits="userSpaceOnUse">
+              <path d="M 24 0 H 0 V 24" fill="none" stroke="#1d3d5c" stroke-width="1"/>
+            </pattern>
+            <filter id="glow4" x="-60%" y="-60%" width="220%" height="220%">
+              <feGaussianBlur stdDeviation="5"/>
+            </filter>
+          </defs>
+          <rect x="34" y="36" width="412" height="228" fill="#081322"/>
+          <rect x="34" y="36" width="412" height="228" fill="url(#grid4)"/>
+          <rect x="34" y="36" width="412" height="228" fill="none" stroke="#2ef2ff" stroke-width="6" opacity=".45" filter="url(#glow4)"/>
+          <rect x="34" y="36" width="412" height="228" fill="none" stroke="#2ef2ff" stroke-width="2.5"/>
+          <g filter="url(#glow4)" opacity=".55"><circle cx="132" cy="96" r="30" fill="#5fb8ff"/><circle cx="352" cy="198" r="22" fill="#5fb8ff"/></g>
+          <polygon points="159.3,94.6 151.4,113.8 136.9,125.5 120.0,125.2 104.9,110.4 106.1,90.2 113.6,65.8 133.7,67.9 161.1,73.5" fill="#5fb8ff" fill-opacity=".55" stroke="#cfe6ff" stroke-width="1.5" stroke-linejoin="round"/><path d="M 132.0 96.0 L 151.4 113.8 M 132.0 96.0 L 104.9 110.4 M 132.0 96.0 L 133.7 67.9" stroke="#cfe6ff" stroke-width="1" opacity=".55"/><polygon points="373.3,198.5 364.3,211.7 353.4,218.4 344.3,215.4 329.2,207.8 329.8,192.3 342.2,179.3 355.5,179.8 365.3,183.4" fill="#5fb8ff" fill-opacity=".55" stroke="#cfe6ff" stroke-width="1.5" stroke-linejoin="round"/><path d="M 352.0 198.0 L 364.3 211.7 M 352.0 198.0 L 329.2 207.8 M 352.0 198.0 L 355.5 179.8" stroke="#cfe6ff" stroke-width="1" opacity=".55"/><polygon points="383.5,92.7 381.5,100.6 372.4,104.6 361.4,104.2 357.0,97.9 355.2,86.5 364.4,80.5 373.7,80.7 381.4,81.9" fill="#5fb8ff" fill-opacity=".55" stroke="#cfe6ff" stroke-width="1.5" stroke-linejoin="round"/><path d="M 370.0 92.0 L 381.5 100.6 M 370.0 92.0 L 357.0 97.9 M 370.0 92.0 L 373.7 80.7" stroke="#cfe6ff" stroke-width="1" opacity=".55"/><polygon points="121.0,210.8 120.0,218.3 111.1,223.4 103.9,220.3 99.0,215.3 99.8,208.0 104.7,200.2 112.0,200.4 118.1,203.2" fill="#5fb8ff" fill-opacity=".55" stroke="#cfe6ff" stroke-width="1.5" stroke-linejoin="round"/><path d="M 110.0 212.0 L 120.0 218.3 M 110.0 212.0 L 99.0 215.3 M 110.0 212.0 L 112.0 200.4" stroke="#cfe6ff" stroke-width="1" opacity=".55"/>
+          <g filter="url(#glow4)"><circle cx="318" cy="250" r="9" fill="#ff3d7f"/><path d="M 410 138 L 432 150 L 410 162 Z" fill="#ff8a3d"/><circle cx="196" cy="236" r="8" fill="#ffe14a"/></g>
+          <path d="M 318 241 L 327 250 L 318 259 L 309 250 Z" fill="#ff3d7f"/>
+          <path d="M 410 138 L 432 150 L 410 162 Z" fill="#ff8a3d"/>
+          <path d="M 196 229 L 203 236 L 196 243 L 189 236 Z" fill="#ffe14a"/>
+          <g fill="#dffeff"><circle cx="300" cy="179" r="3.5"/><circle cx="318" cy="168" r="3.5"/><circle cx="336" cy="158" r="3.5"/></g>
+          <g transform="translate(262 202) rotate(60)">
+            <path d="M -4 16 L 0 40 L 4 16 Z" fill="#7ff6ff" opacity=".7" filter="url(#glow4)"/>
+            <circle r="18" fill="#2ef2ff" opacity=".45" filter="url(#glow4)"/>
+            <path d="M 0 -18 L 12 12 L 0 6 L -12 12 Z" fill="#2ef2ff" stroke="#dffeff" stroke-width="1.5" stroke-linejoin="round"/>
+          </g>
+        </svg>
+      </div>
+      <div class="details">
+        <ul class="tags" aria-label="Game features">
+          <li>Arcade</li>
+          <li>1 player</li>
+          <li>3D</li>
+        </ul>
+        <h3 id="space-shooter-title">Space <span>Shooter</span></h3>
+        <p class="description">Drift a neon ship around an arena that wraps at the edges and blast crystal rocks that break into smaller, faster pieces. Watch for homing Seekers and Gunships, grab spread shot, rapid fire and shields, and dash out of trouble.</p>
+        <a class="play" href="space-shooter.html">Play Space Shooter <span aria-hidden="true">&rarr;</span></a>
+        <p class="controls">Works on computers, phones and tablets. Turn with A / D or the arrow keys, thrust with W or up, fire with Space and dash with Shift, or aim with the mouse. On touch screens, use the left-thumb joystick and hold the right side to fire.</p>
       </div>
     </article>
     <article class="game" aria-labelledby="stormydoku-title">
