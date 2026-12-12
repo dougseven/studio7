@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Studio 7 Arcade | Games &amp; Countdown</title>
-<meta name="description" content="Play Neon Rally, the Neon Coil snake arena and Mexican Train dominoes, or celebrate midnight with a neon 3D New Year's Eve countdown clock and fireworks in the Studio 7 Arcade.">
+<meta name="description" content="Play Neon Rally, the Neon Coil snake arena, the Stormydoku logic puzzle and Mexican Train dominoes, or celebrate midnight with a neon 3D New Year's Eve countdown clock and fireworks in the Studio 7 Arcade.">
 <style>
 :root{color-scheme:dark;--bg:#04070d;--surface:#0a1422;--ink:#e8f6ff;--muted:#a6b9cd;--cyan:#2ef2ff;--pink:#ff3d7f;--line:#29415b}
 *{box-sizing:border-box}
@@ -57,7 +57,7 @@ footer p{margin:0}
 <main class="wrap">
   <p class="eyebrow">Games &amp; celebrations</p>
   <h1>A little competition.<br>A lot of <span>neon.</span></h1>
-  <p class="intro">Chase the next point, grow the longest snake, build your train, or count down to midnight. Pick a game or start the New Year's Eve celebration below.</p>
+  <p class="intro">Chase the next point, grow the longest snake, help Stormy's pack nap, build your train, or count down to midnight. Pick a game or start the New Year's Eve celebration below.</p>
   <section aria-labelledby="games-heading">
     <div class="section-title"><h2 id="games-heading">Games &amp; experiences</h2></div>
     <article class="game" aria-labelledby="neon-rally-title">
@@ -142,6 +142,51 @@ footer p{margin:0}
         <p class="description">Steer a glowing snake around a neon arena, eat orbs to grow, and boost to cut off up to 17 computer snakes. If your head hits another snake's body or the edge, you're out. Choose Easy, Normal or Hard.</p>
         <a class="play" href="coil.html">Play Neon Coil <span aria-hidden="true">&rarr;</span></a>
         <p class="controls">Works on computers, phones and tablets. Steer with the mouse or arrow keys and hold click or Space to boost; on touch screens, drag to steer and hold Boost.</p>
+      </div>
+    </article>
+    <article class="game" aria-labelledby="stormydoku-title">
+      <div class="preview" aria-hidden="true">
+        <svg viewBox="0 0 480 300" xmlns="http://www.w3.org/2000/svg">
+          <defs><pattern id="brindleCard" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(-24)">
+      <rect width="12" height="12" fill="#7a5638"/>
+      <path d="M0 2.5 Q3 .6 6 2.5 T12 2.5" stroke="#3b2618" stroke-width="2.4" fill="none"/>
+      <path d="M0 8.5 Q3 6.8 6 8.5 T12 8.5" stroke="#2a190f" stroke-width="1.8" fill="none"/>
+      <path d="M1 5.6 Q4 4.6 7 5.8" stroke="#9a7048" stroke-width=".9" fill="none" opacity=".7"/>
+    </pattern><radialGradient id="cheekCard" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ff8fa3" stop-opacity=".55"/><stop offset="1" stop-color="#ff8fa3" stop-opacity="0"/></radialGradient><symbol id="frenchieCard" viewBox="0 0 100 100">
+    <path d="M22 52 C11 42 5 22 10 10 C14 2 25 2 32 8 C41 16 45 28 46 39 Z" fill="url(#brindleCard)" stroke="#1b120d" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M78 52 C89 42 95 22 90 10 C86 2 75 2 68 8 C59 16 55 28 54 39 Z" fill="url(#brindleCard)" stroke="#1b120d" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M24 43 C16 34 12 21 15 13 C18 8 25 8 29 12 C35 18 38 27 39 35 Z" fill="#f4a9b0"/>
+    <path d="M76 43 C84 34 88 21 85 13 C82 8 75 8 71 12 C65 18 62 27 61 35 Z" fill="#f4a9b0"/>
+    <path d="M50 30 C74 30 91 42 91 62 C91 82 73 95 50 95 C27 95 9 82 9 62 C9 42 26 30 50 30 Z" fill="url(#brindleCard)" stroke="#1b120d" stroke-width="3"/>
+    <path d="M50 31 C46 41 45.5 52 47 60 L53 60 C54.5 52 54 41 50 31 Z" fill="#f6eee4"/>
+    <ellipse cx="22" cy="74" rx="8" ry="5" fill="url(#cheekCard)"/><ellipse cx="78" cy="74" rx="8" ry="5" fill="url(#cheekCard)"/>
+    <path d="M27 76 C27 63 38 60 50 60 C62 60 73 63 73 76 C73 86 64 92 50 92 C36 92 27 86 27 76 Z" fill="#2b1d16"/>
+    <path d="M35 66 Q50 58 65 66" stroke="#4a3528" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+    <path d="M40 69 Q50 63.5 60 69 Q59 76 50 77 Q41 76 40 69 Z" fill="#0b0706"/>
+    <ellipse cx="45.5" cy="68" rx="3.6" ry="1.5" fill="#fff" opacity=".5"/>
+    <path d="M50 77 V80.5 M39 80 Q44.5 86.5 50 81.5 Q55.5 86.5 61 80" stroke="#0b0706" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M46.5 83.5 Q50 91 53.5 83.5 Q50 85 46.5 83.5 Z" fill="#ff7a93"/>
+    <circle cx="32" cy="54" r="8" fill="#0b0706"/><circle cx="68" cy="54" r="8" fill="#0b0706"/>
+    <circle cx="34.8" cy="51.2" r="2.9" fill="#fff"/><circle cx="70.8" cy="51.2" r="2.9" fill="#fff"/>
+    <circle cx="30" cy="56.5" r="1.2" fill="#fff" opacity=".7"/><circle cx="66" cy="56.5" r="1.2" fill="#fff" opacity=".7"/>
+    <path d="M37 41 Q41.5 37.5 45 41 M55 41 Q58.5 37.5 63 41 M41 46 Q45 44 47 46 M53 46 Q55 44 59 46" stroke="#1b120d" stroke-width="1.8" fill="none" stroke-linecap="round" opacity=".5"/>
+  </symbol></defs>
+          <rect x="133" y="43" width="214" height="214" rx="12" fill="#0b1220" stroke="#ffcf9e" stroke-opacity=".35" stroke-width="2"/>
+          <rect x="139" y="49" width="32" height="32" rx="3" fill="#ff9fb2"/><rect x="173" y="49" width="32" height="32" rx="3" fill="#ff9fb2"/><rect x="207" y="49" width="32" height="32" rx="3" fill="#ffbe85"/><rect x="241" y="49" width="32" height="32" rx="3" fill="#ffbe85"/><rect x="275" y="49" width="32" height="32" rx="3" fill="#ffbe85"/><rect x="309" y="49" width="32" height="32" rx="3" fill="#ffe58a"/><rect x="139" y="83" width="32" height="32" rx="3" fill="#ff9fb2"/><rect x="173" y="83" width="32" height="32" rx="3" fill="#95e6c0"/><rect x="207" y="83" width="32" height="32" rx="3" fill="#95e6c0"/><rect x="241" y="83" width="32" height="32" rx="3" fill="#ffbe85"/><rect x="275" y="83" width="32" height="32" rx="3" fill="#ffe58a"/><rect x="309" y="83" width="32" height="32" rx="3" fill="#ffe58a"/><rect x="139" y="117" width="32" height="32" rx="3" fill="#ff9fb2"/><rect x="173" y="117" width="32" height="32" rx="3" fill="#95e6c0"/><rect x="207" y="117" width="32" height="32" rx="3" fill="#9cc4ff"/><rect x="241" y="117" width="32" height="32" rx="3" fill="#9cc4ff"/><rect x="275" y="117" width="32" height="32" rx="3" fill="#9cc4ff"/><rect x="309" y="117" width="32" height="32" rx="3" fill="#ffe58a"/><rect x="139" y="151" width="32" height="32" rx="3" fill="#c6aefc"/><rect x="173" y="151" width="32" height="32" rx="3" fill="#95e6c0"/><rect x="207" y="151" width="32" height="32" rx="3" fill="#95e6c0"/><rect x="241" y="151" width="32" height="32" rx="3" fill="#9cc4ff"/><rect x="275" y="151" width="32" height="32" rx="3" fill="#ffe58a"/><rect x="309" y="151" width="32" height="32" rx="3" fill="#ffe58a"/><rect x="139" y="185" width="32" height="32" rx="3" fill="#c6aefc"/><rect x="173" y="185" width="32" height="32" rx="3" fill="#c6aefc"/><rect x="207" y="185" width="32" height="32" rx="3" fill="#95e6c0"/><rect x="241" y="185" width="32" height="32" rx="3" fill="#9cc4ff"/><rect x="275" y="185" width="32" height="32" rx="3" fill="#9cc4ff"/><rect x="309" y="185" width="32" height="32" rx="3" fill="#ffe58a"/><rect x="139" y="219" width="32" height="32" rx="3" fill="#c6aefc"/><rect x="173" y="219" width="32" height="32" rx="3" fill="#c6aefc"/><rect x="207" y="219" width="32" height="32" rx="3" fill="#c6aefc"/><rect x="241" y="219" width="32" height="32" rx="3" fill="#c6aefc"/><rect x="275" y="219" width="32" height="32" rx="3" fill="#9cc4ff"/><rect x="309" y="219" width="32" height="32" rx="3" fill="#ffe58a"/>
+          <path d="M 150 60 l 10 10 M 160 60 l -10 10" stroke="#1a1220" stroke-width="2.6" stroke-linecap="round" opacity=".45"/><path d="M 184 128 l 10 10 M 194 128 l -10 10" stroke="#1a1220" stroke-width="2.6" stroke-linecap="round" opacity=".45"/><path d="M 150 230 l 10 10 M 160 230 l -10 10" stroke="#1a1220" stroke-width="2.6" stroke-linecap="round" opacity=".45"/><path d="M 320 196 l 10 10 M 330 196 l -10 10" stroke="#1a1220" stroke-width="2.6" stroke-linecap="round" opacity=".45"/>
+          <use href="#frenchieCard" x="175" y="51" width="28" height="28"/><use href="#frenchieCard" x="277" y="85" width="28" height="28"/><use href="#frenchieCard" x="209" y="153" width="28" height="28"/>
+        </svg>
+      </div>
+      <div class="details">
+        <ul class="tags" aria-label="Game features">
+          <li>Logic puzzle</li>
+          <li>1 player</li>
+          <li>New puzzle every game</li>
+        </ul>
+        <h3 id="stormydoku-title">Stormy<span>doku</span></h3>
+        <p class="description">Help Stormy the brindle Frenchie and the pack find their nap spots. Place one Frenchie in every row, column and colored patch, with no two touching. Four sizes from Easy 6×6 to Expert 9×9, with hints, undo and best times.</p>
+        <a class="play" href="stormydoku.html">Play Stormydoku <span aria-hidden="true">&rarr;</span></a>
+        <p class="controls">Works on computers, phones and tablets. Tap once for an ✕, twice for a Frenchie; drag to ✕ several squares.</p>
       </div>
     </article>
     <article class="game" aria-labelledby="mexican-train-title">
