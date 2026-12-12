@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Studio 7 Arcade | Games</title>
+<meta name="description" content="Play Neon Rally in the Studio 7 Arcade: a neon 3D paddle duel against the computer or a friend.">
+<style>
+:root{color-scheme:dark;--bg:#04070d;--surface:#0a1422;--ink:#e8f6ff;--muted:#a6b9cd;--cyan:#2ef2ff;--pink:#ff3d7f;--line:#29415b}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 15% 0,rgba(46,242,255,.09),transparent 50%),radial-gradient(ellipse at 100% 60%,rgba(255,61,127,.07),transparent 50%),var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;min-height:100vh}
+a{color:inherit}
+a:focus-visible{outline:3px solid var(--cyan);outline-offset:6px}
+.wrap{width:min(1100px,100% - 40px);margin-inline:auto}
+header{display:flex;align-items:center;justify-content:space-between;gap:20px;padding-block:24px;border-bottom:1px solid var(--line)}
+.brand{display:inline-flex;align-items:center;gap:12px;text-decoration:none;font-weight:800;letter-spacing:.04em}
+.mark{display:grid;place-items:center;width:40px;height:40px;border:1px solid var(--cyan);border-radius:10px;color:var(--cyan);font-size:24px;box-shadow:0 0 20px rgba(46,242,255,.12)}
+.back{display:inline-flex;align-items:center;min-height:44px;color:var(--muted);font-size:14px;text-decoration:none}
+.back:hover{color:var(--cyan)}
+main{padding-block:72px 80px}
+.eyebrow{margin:0 0 16px;color:var(--cyan);font:700 12px/1.5 ui-monospace,monospace;letter-spacing:.18em;text-transform:uppercase}
+h1{max-width:800px;margin:0;font-size:clamp(44px,8vw,84px);line-height:1.05;letter-spacing:-.055em}
+h1 span{color:var(--cyan)}
+.intro{max-width:560px;margin:24px 0 48px;color:var(--muted);font-size:18px}
+.section-title{display:flex;align-items:center;gap:20px;margin-bottom:20px}
+.section-title h2{margin:0;font-size:14px;letter-spacing:.14em;text-transform:uppercase}
+.section-title::after{content:"";flex:1;height:1px;background:var(--line)}
+.game{display:grid;grid-template-columns:1.1fr 1fr;border:1px solid var(--line);border-radius:24px;overflow:hidden;background:var(--surface)}
+.preview{display:grid;place-items:center;min-height:320px;padding:32px;background:radial-gradient(ellipse at center,rgba(46,242,255,.1),transparent 65%),#060d17;border-right:1px solid var(--line)}
+.preview svg{display:block;width:100%;height:auto;max-width:470px}
+.details{padding:40px;align-self:center}
+.tags{display:flex;flex-wrap:wrap;gap:8px;list-style:none;margin:0 0 20px;padding:0}
+.tags li{border:1px solid var(--line);border-radius:999px;padding:4px 12px;color:var(--muted);font-size:12px}
+.details h3{margin:0 0 16px;font-size:36px;line-height:1.1;letter-spacing:-.035em}
+.details h3 span{color:var(--pink)}
+.description{margin:0 0 24px;color:var(--muted)}
+.play{display:inline-flex;align-items:center;justify-content:center;gap:16px;min-height:48px;padding:12px 24px;border-radius:10px;background:var(--cyan);color:#03151b;text-decoration:none;font-weight:800;transition:background .15s,transform .15s}
+.play:hover{background:#93f9ff;transform:translateY(-2px)}
+.controls{margin:20px 0 0;color:var(--muted);font-size:13px}
+footer{padding-block:24px;border-top:1px solid var(--line);color:var(--muted);font-size:13px}
+footer p{margin:0}
+@media(max-width:700px){
+  main{padding-block:48px}
+  .game{grid-template-columns:1fr}
+  .preview{min-height:240px;padding:24px;border-right:0;border-bottom:1px solid var(--line)}
+  .details{padding:28px}
+}
+@media(prefers-reduced-motion:reduce){.play{transition:none}.play:hover{transform:none}}
+</style>
+</head>
+<body>
+<header class="wrap">
+  <a class="brand" href="./" aria-label="Studio 7 Arcade home"><span class="mark" aria-hidden="true">7</span> STUDIO 7 ARCADE</a>
+  <a class="back" href="../index.html">Back to Studio 7</a>
+</header>
+<main class="wrap">
+  <p class="eyebrow">Choose your game</p>
+  <h1>A little competition.<br>A lot of <span>neon.</span></h1>
+  <p class="intro">Take a break and chase the next point. Pick a game below and jump straight into the action.</p>
+  <section aria-labelledby="games-heading">
+    <div class="section-title"><h2 id="games-heading">The games</h2></div>
+    <article class="game" aria-labelledby="neon-rally-title">
+      <div class="preview" aria-hidden="true">
+        <svg viewBox="0 0 480 300" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse">
+              <path d="M 24 0 H 0 V 24" fill="none" stroke="#173047" stroke-width="1"/>
+            </pattern>
+            <filter id="glow" x="-100%" y="-100%" width="300%" height="300%">
+              <feGaussianBlur stdDeviation="5"/>
+            </filter>
+          </defs>
+          <rect x="24" y="38" width="432" height="224" rx="12" fill="#091625" stroke="#29415b" stroke-width="2"/>
+          <rect x="28" y="42" width="424" height="216" rx="8" fill="url(#grid)"/>
+          <path d="M 240 48 V 252" stroke="#a6b9cd" stroke-width="2" stroke-dasharray="8 10" opacity=".5"/>
+          <circle cx="240" cy="150" r="38" fill="none" stroke="#a6b9cd" opacity=".25"/>
+          <path d="M 38 40 H 442 M 38 260 H 442" stroke="#2ef2ff" stroke-width="3" opacity=".6"/>
+          <g filter="url(#glow)">
+            <rect x="58" y="104" width="10" height="66" rx="4" fill="#2ef2ff"/>
+            <rect x="412" y="152" width="10" height="66" rx="4" fill="#ff3d7f"/>
+            <circle cx="298" cy="134" r="8" fill="#fff3c4"/>
+          </g>
+          <rect x="58" y="104" width="10" height="66" rx="4" fill="#2ef2ff"/>
+          <rect x="412" y="152" width="10" height="66" rx="4" fill="#ff3d7f"/>
+          <path d="M 253 154 L 280 142" stroke="#fff3c4" stroke-width="4" stroke-linecap="round" opacity=".35"/>
+          <circle cx="298" cy="134" r="7" fill="#fff3c4"/>
+        </svg>
+      </div>
+      <div class="details">
+        <ul class="tags" aria-label="Game features">
+          <li>Arcade</li>
+          <li>1 or 2 players</li>
+          <li>3D</li>
+        </ul>
+        <h3 id="neon-rally-title">Neon <span>Rally</span></h3>
+        <p class="description">A glowing paddle-and-ball duel. Take on the computer at three difficulty levels, or challenge a friend on one keyboard. First to seven points wins.</p>
+        <a class="play" href="pong.html">Play Neon Rally <span aria-hidden="true">&rarr;</span></a>
+        <p class="controls">Desktop recommended. Use W / S or your mouse; player two uses the arrow keys.</p>
+      </div>
+    </article>
+  </section>
+</main>
+<footer class="wrap"><p>Studio 7 Arcade &mdash; made for a quick break.</p></footer>
+</body>
+</html>
