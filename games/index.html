@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Studio 7 Arcade | Games &amp; Countdown</title>
-<meta name="description" content="Play Neon Rally and Mexican Train dominoes, or celebrate midnight with a neon 3D New Year's Eve countdown clock and fireworks in the Studio 7 Arcade.">
+<meta name="description" content="Play Neon Rally, the Neon Coil snake arena and Mexican Train dominoes, or celebrate midnight with a neon 3D New Year's Eve countdown clock and fireworks in the Studio 7 Arcade.">
 <style>
 :root{color-scheme:dark;--bg:#04070d;--surface:#0a1422;--ink:#e8f6ff;--muted:#a6b9cd;--cyan:#2ef2ff;--pink:#ff3d7f;--line:#29415b}
 *{box-sizing:border-box}
@@ -57,7 +57,7 @@ footer p{margin:0}
 <main class="wrap">
   <p class="eyebrow">Games &amp; celebrations</p>
   <h1>A little competition.<br>A lot of <span>neon.</span></h1>
-  <p class="intro">Chase the next point, build your train, or count down to midnight. Pick a game or start the New Year's Eve celebration below.</p>
+  <p class="intro">Chase the next point, grow the longest snake, build your train, or count down to midnight. Pick a game or start the New Year's Eve celebration below.</p>
   <section aria-labelledby="games-heading">
     <div class="section-title"><h2 id="games-heading">Games &amp; experiences</h2></div>
     <article class="game" aria-labelledby="neon-rally-title">
@@ -97,6 +97,51 @@ footer p{margin:0}
         <p class="description">A glowing paddle-and-ball duel. Take on the computer at three difficulty levels, or challenge a friend on one keyboard. First to seven points wins.</p>
         <a class="play" href="pong.html">Play Neon Rally <span aria-hidden="true">&rarr;</span></a>
         <p class="controls">Desktop recommended. Use W / S or your mouse; player two uses the arrow keys.</p>
+      </div>
+    </article>
+    <article class="game" aria-labelledby="neon-coil-title">
+      <div class="preview" aria-hidden="true">
+        <svg viewBox="0 0 480 300" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <pattern id="grid2" width="24" height="24" patternUnits="userSpaceOnUse">
+              <path d="M 24 0 H 0 V 24" fill="none" stroke="#173047" stroke-width="1"/>
+            </pattern>
+            <filter id="glow2" x="-50%" y="-50%" width="200%" height="200%">
+              <feGaussianBlur stdDeviation="6"/>
+            </filter>
+            <clipPath id="arena"><circle cx="240" cy="150" r="128"/></clipPath>
+          </defs>
+          <circle cx="240" cy="150" r="128" fill="#091625"/>
+          <g clip-path="url(#arena)"><rect x="100" y="10" width="280" height="280" fill="url(#grid2)"/></g>
+          <circle cx="240" cy="150" r="128" fill="none" stroke="#2ef2ff" stroke-width="3" opacity=".7"/>
+          <g fill="#fff3c4"><circle cx="190" cy="92" r="4"/><circle cx="300" cy="210" r="4"/><circle cx="318" cy="110" r="4"/></g>
+          <circle cx="206" cy="214" r="4" fill="#7dff6a"/><circle cx="270" cy="70" r="4" fill="#b06bff"/><circle cx="160" cy="160" r="4" fill="#ff9a3d"/>
+          <g fill="none" stroke-linecap="round">
+            <path d="M 330 186 C 300 150 250 210 214 180 S 196 120 236 118" stroke="#ff3d7f" stroke-width="16" filter="url(#glow2)" opacity=".7"/>
+            <path d="M 330 186 C 300 150 250 210 214 180 S 196 120 236 118" stroke="#ff3d7f" stroke-width="14"/>
+            <path d="M 330 186 C 300 150 250 210 214 180 S 196 120 236 118" stroke="#8a1b52" stroke-width="14" stroke-dasharray="14 14"/>
+            <path d="M 150 118 C 176 100 196 70 236 82 S 290 96 296 126" stroke="#2ef2ff" stroke-width="13" filter="url(#glow2)" opacity=".8"/>
+            <path d="M 150 118 C 176 100 196 70 236 82 S 290 96 296 126" stroke="#2ef2ff" stroke-width="12"/>
+            <path d="M 150 118 C 176 100 196 70 236 82 S 290 96 296 126" stroke="#1d6bff" stroke-width="12" stroke-dasharray="12 12"/>
+          </g>
+          <circle cx="296" cy="128" r="9" fill="#2ef2ff"/>
+          <circle cx="292" cy="131" r="3.4" fill="#fff"/><circle cx="301" cy="131" r="3.4" fill="#fff"/>
+          <circle cx="292" cy="132" r="1.6" fill="#05080f"/><circle cx="301" cy="132" r="1.6" fill="#05080f"/>
+          <circle cx="236" cy="118" r="10" fill="#ff3d7f"/>
+          <circle cx="231" cy="115" r="3.6" fill="#fff"/><circle cx="240" cy="113" r="3.6" fill="#fff"/>
+          <circle cx="230" cy="115" r="1.7" fill="#05080f"/><circle cx="239" cy="113" r="1.7" fill="#05080f"/>
+        </svg>
+      </div>
+      <div class="details">
+        <ul class="tags" aria-label="Game features">
+          <li>Arcade</li>
+          <li>1 player vs computer</li>
+          <li>3D</li>
+        </ul>
+        <h3 id="neon-coil-title">Neon <span>Coil</span></h3>
+        <p class="description">Steer a glowing snake around a neon arena, eat orbs to grow, and boost to cut off up to 17 computer snakes. If your head hits another snake's body or the edge, you're out. Choose Easy, Normal or Hard.</p>
+        <a class="play" href="coil.html">Play Neon Coil <span aria-hidden="true">&rarr;</span></a>
+        <p class="controls">Works on computers, phones and tablets. Steer with the mouse or arrow keys and hold click or Space to boost; on touch screens, drag to steer and hold Boost.</p>
       </div>
     </article>
     <article class="game" aria-labelledby="mexican-train-title">
