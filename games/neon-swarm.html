@@ -1,0 +1,813 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#04070d">
+<title>Neon Swarm</title>
+<meta name="claude:search" content="Neon Swarm is a 3D formation shooter arcade game built with Three.js. A swarm of glowing alien ships flies in and settles into a swaying formation, then breaks off to dive at your ship in loops. Drones, Stingers, two-hit Wardens with escorts and Splitters join the swarm, hits mid-dive score double, every fourth wave is a no-fire flyby bonus round, and a clean wave earns a wingman that doubles your fire. It plays with keyboard, mouse or touch drag with auto-fire, with synthesized sound and a top 10 high-score list kept on each device.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--c1:#2ef2ff;--c2:#ff3d7f;--gold:#fff3c4;--ink:#e8f6ff;--dim:rgba(232,246,255,.62);--bg:#04070d}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.5 "Chakra Petch",system-ui,sans-serif;overflow:hidden;overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+#gl{display:block;position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
+.ov{position:fixed;inset:0;display:grid;overflow:auto;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));background:rgba(4,7,13,.45);touch-action:pan-y;z-index:5}
+[hidden]{display:none!important}
+.card{margin:auto;text-align:center;max-width:540px;padding:28px 24px;border-radius:20px;background:rgba(4,9,18,.74);border:1px solid rgba(95,184,255,.22);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+h1,h2{line-height:1.05;margin:0 0 8px;font-weight:700;color:#fff}
+h1{font-size:clamp(44px,10vw,64px);text-shadow:0 0 22px rgba(46,242,255,.8)}
+h1 b{color:var(--c2);text-shadow:0 0 22px rgba(255,61,127,.8)}
+h2{font-size:clamp(32px,7vw,46px)}
+p{margin:0 0 14px;color:var(--dim)}
+.go{display:block;margin:18px auto 6px;padding:12px 44px;min-height:50px;font:700 20px/1 "Chakra Petch",system-ui,sans-serif;color:#03151b;background:var(--c1);border:0;border-radius:999px;box-shadow:0 0 26px rgba(46,242,255,.5);cursor:pointer}
+.go.alt{background:none;color:var(--ink);box-shadow:none;border:1px solid rgba(232,246,255,.3);font-size:17px;padding:10px 32px}
+button:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:18px 0 6px}
+.row .go{margin:0}
+.sm{font-size:14px}
+.foes{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 14px;margin:4px 0 2px;font-size:14px;color:var(--dim)}
+.foes span::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;background:var(--k);box-shadow:0 0 8px var(--k)}
+.bd{display:grid;grid-template-columns:1fr auto;gap:2px 18px;max-width:300px;margin:4px auto 12px;text-align:left;font-size:15px;color:var(--dim)}
+.bd b{font-weight:500;color:var(--ink);text-align:right;font-variant-numeric:tabular-nums}
+.bd .tot{font-size:22px;font-weight:700;color:var(--gold);border-top:1px solid rgba(232,246,255,.2);padding-top:4px;margin-top:4px}
+.new{color:var(--c1);font-weight:700;margin:0 0 6px}
+.save{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;margin:0 0 6px}
+.save label{width:100%;font-size:14px;color:var(--dim)}
+input{font:inherit;font-size:16px;width:12em;max-width:100%;min-height:44px;padding:8px 14px;border-radius:12px;border:1px solid rgba(232,246,255,.3);background:rgba(255,255,255,.06);color:#fff;-webkit-user-select:text;user-select:text}
+input:focus-visible{outline:2px solid var(--c1);outline-offset:2px}
+.save button,.mini{min-height:44px;padding:0 18px;font:700 15px "Chakra Petch",system-ui,sans-serif;border-radius:999px;cursor:pointer}
+.save button{border:0;background:var(--c1);color:#03151b}
+.mini{background:none;border:1px solid rgba(232,246,255,.3);color:var(--ink);font-weight:500}
+.mini.warn{border-color:var(--c2);color:var(--c2)}
+.wide{max-width:600px;width:100%}
+.tbl{width:100%;border-collapse:collapse;font-size:14px;margin:6px 0 12px;text-align:left}
+.tbl th{font-weight:500;font-size:13px;color:var(--dim);padding:4px 6px;border-bottom:1px solid rgba(232,246,255,.18)}
+.tbl td{padding:7px 6px;border-bottom:1px solid rgba(232,246,255,.07);vertical-align:top}
+.tbl .n{text-align:right;font-variant-numeric:tabular-nums}
+.tbl .nm{max-width:8.5em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#fff}
+.tbl tr.me td{background:rgba(46,242,255,.13)}
+.tbl tr:first-child td.n:first-child{color:var(--gold);font-weight:700}
+.empty{padding:18px 0;color:var(--dim)}
+#resetBox{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;font-size:14px;color:var(--dim)}
+.keys{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:4px;font-size:14px;color:var(--dim)}
+kbd{font:inherit;font-weight:700;color:var(--ink);border:1px solid rgba(232,246,255,.3);border-radius:6px;padding:0 6px}
+#hud{position:fixed;top:max(12px,env(safe-area-inset-top));left:max(14px,env(safe-area-inset-left));pointer-events:none;line-height:1.1;z-index:2}
+#score{font-size:clamp(26px,5vw,34px);font-weight:700;color:#fff;font-variant-numeric:tabular-nums;text-shadow:0 0 14px rgba(46,242,255,.6)}
+#meta{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;font-size:14px;color:var(--dim);margin-top:4px}
+.top{position:fixed;top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));display:flex;gap:8px;z-index:2}
+.top button{min-height:44px;padding:0 16px;font:500 14px "Chakra Petch",system-ui,sans-serif;color:var(--ink);background:rgba(4,9,18,.6);border:1px solid rgba(232,246,255,.22);border-radius:999px;cursor:pointer}
+#msg{position:fixed;left:0;right:0;top:24%;text-align:center;pointer-events:none;opacity:0;transition:opacity .25s;z-index:1;padding:0 16px}
+#msg.on{opacity:1}
+#msg b{display:block;font-size:clamp(32px,7vw,50px);line-height:1.05;color:#fff;text-shadow:0 0 22px var(--mc,#2ef2ff)}
+#msg span{display:block;margin-top:6px;font-size:clamp(15px,3.4vw,19px);color:var(--gold)}
+@media (max-width:480px){.card{padding:20px 14px}.tbl{font-size:13px}.tbl td,.tbl th{padding:6px 4px}}
+@media (max-height:520px){.card{padding:14px 20px;max-width:780px}h1{font-size:38px}h2{font-size:30px}p{margin-bottom:6px}.go{margin:10px auto 4px;min-height:44px;padding:8px 36px;font-size:18px}.keys{margin-top:8px;font-size:13px}#msg{top:16%}}
+#lives{display:flex;gap:5px}
+#lives i{width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-bottom:12px solid var(--c1);filter:drop-shadow(0 0 4px var(--c1))}
+#wing{color:var(--gold);font-weight:700}
+</style>
+</head>
+<body>
+<canvas id="gl" aria-label="The swarm overhead"></canvas>
+<div id="msg" aria-live="polite"><b id="msgT"></b><span id="msgS"></span></div>
+<div id="hud" hidden><div id="score">0</div><div id="meta"><span id="wave">Wave 1</span><span id="lives" aria-label="Ships"></span><span id="wing" hidden>+ Wingman</span></div></div>
+<div class="top"><button id="pauseBtn" type="button" hidden>Pause</button><button id="mute" type="button">Sound on</button></div>
+
+<section id="menu" class="ov"><div class="card">
+  <h1>Neon <b>Swarm</b></h1>
+  <p>A swarm is settling into formation overhead. Pick them off before they break away and dive at you. A hit mid-dive scores double, and a wave cleared without a scratch earns you a wingman.</p>
+  <div class="foes" aria-label="The swarm">
+    <span style="--k:#ff3d7f">Drone</span><span style="--k:#ffe14a">Stinger</span><span style="--k:#c04dff">Warden</span><span style="--k:#ff8a3d">Splitter</span>
+  </div>
+  <div class="row"><button type="button" id="start" class="go">Start</button><button type="button" id="hs1" class="go alt">High scores</button></div>
+  <ul class="keys" id="tkeys" hidden>
+    <li>Drag anywhere to slide your ship. It fires while your finger is down.</li>
+    <li>Every 4th wave is a flyby: the swarm won't shoot, so hit all you can.</li>
+    <li>Tap <b>Pause</b> at the top to stop</li>
+  </ul>
+  <ul class="keys" id="kkeys">
+    <li><kbd>A</kbd> <kbd>D</kbd> or <kbd>&larr;</kbd> <kbd>&rarr;</kbd> move · hold <kbd>Space</kbd> to fire</li>
+    <li>Or steer with the mouse and hold the left button to fire</li>
+    <li><kbd>P</kbd> or <kbd>Esc</kbd> pause · <kbd>M</kbd> sound · <kbd>Enter</kbd> start</li>
+  </ul>
+</div></section>
+
+<section id="pause" class="ov" hidden><div class="card">
+  <h2>Paused</h2>
+  <button type="button" id="resume" class="go">Resume</button>
+  <button type="button" id="quit1" class="go alt">Quit to menu</button>
+</div></section>
+
+<section id="over" class="ov" hidden><div class="card">
+  <h2>Swarmed</h2>
+  <p id="final"></p>
+  <div id="bd" class="bd"></div>
+  <form id="saveForm" class="save" hidden>
+    <p class="new" id="newRank">New high score</p>
+    <label for="nameIn">Your name for the leaderboard</label>
+    <input id="nameIn" maxlength="12" autocomplete="nickname" enterkeyhint="done" spellcheck="false" placeholder="Player">
+    <button type="submit">Save</button>
+  </form>
+  <p id="rankNote" class="sm" hidden></p>
+  <div class="row">
+    <button type="button" id="again" class="go">Play again</button>
+    <button type="button" id="hs2" class="go alt">High scores</button>
+    <button type="button" id="quit2" class="go alt">Menu</button>
+  </div>
+</div></section>
+
+<section id="scores" class="ov" hidden><div class="card wide">
+  <h2>High scores</h2>
+  <p class="sm">Top 10 games, saved on this device, with the wave each one reached.</p>
+  <div id="board"></div>
+  <div id="resetBox">
+    <button type="button" id="reset" class="mini">Reset scores</button>
+    <span id="confirmReset" hidden>Clear every score on this device? <button type="button" id="yesReset" class="mini warn">Clear</button> <button type="button" id="noReset" class="mini">Keep</button></span>
+  </div>
+  <div class="row"><button type="button" id="back" class="go">Back</button></div>
+</div></section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const $ = s => document.querySelector(s);
+if (!window.THREE) {
+  $('#menu p').textContent = 'The 3D engine could not load. Check your connection and reload.';
+  $('#start').hidden = true;
+} else {
+
+/* ---------- constants ---------- */
+const HW = 15, TAU = Math.PI * 2, PY = 2.2, SPD = 20, FIRE_GAP = .2, GUN_MAX = 3, LIFE_EVERY = 20000, WING_DX = 1.6;
+const K = {
+  drone: { c: 0xff3d7f, pts: [50, 100], r: .85 },
+  stinger: { c: 0xffe14a, pts: [80, 160], r: .8 },
+  warden: { c: 0xc04dff, pts: [150, 400], r: 1 },
+  splitter: { c: 0xff8a3d, pts: [100, 200], r: .9 },
+  mini: { c: 0xff3d7f, pts: [100, 100], r: .65 }
+};
+const ROWS = [['warden', 4], ['stinger', 8], ['stinger', 8], ['drone', 10], ['drone', 10]], COL_W = 2.4, ROW_H = 2.3;
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const touchUI = matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const rnd = (a, b) => a + Math.random() * (b - a);
+const pick = a => a[Math.floor(Math.random() * a.length)];
+
+/* ---------- prefs ---------- */
+const S = { name: '' };
+try { const p = JSON.parse(localStorage.getItem('neonSwarm') || '{}'); if (typeof p.name === 'string') S.name = p.name.slice(0, 12); } catch (e) {}
+const savePrefs = () => { try { localStorage.setItem('neonSwarm', JSON.stringify({ name: S.name || '' })); } catch (e) {} };
+
+/* ---------- renderer / scene ---------- */
+const canvas = $('#gl');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x04070d);
+const camera = new THREE.PerspectiveCamera(40, 1, .5, 500);
+const camBase = new THREE.Vector3(0, 12, 60), camLook = new THREE.Vector3(0, 15, 0);
+scene.add(new THREE.AmbientLight(0xffffff, .45));
+const sun = new THREE.DirectionalLight(0xffffff, .75); sun.position.set(-10, 20, 30); scene.add(sun);
+let FH = 30, fs = 1, pxToWorld = .05;
+
+function glowTexture() {
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  const g = c.getContext('2d'), r = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(.22, 'rgba(255,255,255,.5)'); r.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = r; g.fillRect(0, 0, 128, 128);
+  return new THREE.CanvasTexture(c);
+}
+const glow = glowTexture();
+const haloMat = (color, opacity = .6) => new THREE.SpriteMaterial({ map: glow, color, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false });
+const solid = (emissive, k = .85) => new THREE.MeshStandardMaterial({ color: 0x0e1420, emissive, emissiveIntensity: k, roughness: .35, metalness: .35, flatShading: true });
+
+/* deep space: stars that stream past, a nebula glow and side rails */
+const STARS = 900, sPos = new Float32Array(STARS * 3), sSpd = new Float32Array(STARS);
+for (let i = 0; i < STARS; i++) { sPos.set([rnd(-90, 90), rnd(-30, 110), rnd(-80, -10)], i * 3); sSpd[i] = rnd(2, 9); }
+const starGeo = new THREE.BufferGeometry(); starGeo.setAttribute('position', new THREE.BufferAttribute(sPos, 3));
+const stars = new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0x9cc4f0, size: .7 })); stars.frustumCulled = false; scene.add(stars);
+const neb1 = new THREE.Sprite(haloMat(0x3a2bff, .22)); neb1.position.set(-30, 40, -90); neb1.scale.set(150, 110, 1); scene.add(neb1);
+const neb2 = new THREE.Sprite(haloMat(0xff3d7f, .12)); neb2.position.set(35, 10, -85); neb2.scale.set(120, 90, 1); scene.add(neb2);
+const railMat = new THREE.MeshBasicMaterial({ color: 0x2ef2ff, transparent: true, opacity: .35 });
+const rails = [-1, 1].map(s => { const m = new THREE.Mesh(new THREE.BoxGeometry(.08, 1, .08), railMat); m.position.x = s * (HW + 1); scene.add(m); return m; });
+const floor = new THREE.Mesh(new THREE.BoxGeometry(2 * HW + 2, .08, .08), railMat); floor.position.y = .2; scene.add(floor);
+
+/* ---------- models ---------- */
+function shipModel(color) {
+  const g = new THREE.Group(), mat = solid(color, .9);
+  const body = new THREE.Mesh(new THREE.ConeGeometry(.45, 1.8, 6), mat);
+  const wing = new THREE.Mesh(new THREE.BoxGeometry(2, .32, .3), mat); wing.position.y = -.45;
+  const fin = new THREE.Mesh(new THREE.BoxGeometry(.12, .7, .5), mat); fin.position.y = -.3; fin.position.z = -.15;
+  const cock = new THREE.Mesh(new THREE.SphereGeometry(.2, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffffff })); cock.position.set(0, .15, .25);
+  const halo = new THREE.Sprite(haloMat(color, .5)); halo.scale.setScalar(3.6);
+  const flame = new THREE.Sprite(haloMat(0x7ff6ff, .9)); flame.position.y = -1.1; flame.scale.set(.6, 1.2, 1);
+  g.add(body, wing, fin, cock, halo, flame); scene.add(g);
+  return { o: g, flame, mat };
+}
+const enemyGeo = {
+  drone: (() => { const g = new THREE.OctahedronGeometry(.55, 0); g.scale(1.3, .8, .7); return g; })(),
+  stinger: (() => { const g = new THREE.ConeGeometry(.42, 1.4, 4); g.rotateZ(Math.PI); return g; })(),
+  warden: new THREE.IcosahedronGeometry(.72, 0),
+  splitter: new THREE.DodecahedronGeometry(.6, 0),
+  mini: (() => { const g = new THREE.OctahedronGeometry(.42, 0); g.scale(1.3, .8, .7); return g; })()
+};
+const wingGeo = { drone: new THREE.BoxGeometry(.9, .14, .18), stinger: new THREE.BoxGeometry(.75, .12, .16), warden: new THREE.BoxGeometry(1, .18, .2), splitter: new THREE.BoxGeometry(.8, .16, .18), mini: new THREE.BoxGeometry(.65, .12, .14) };
+const ringGeo = new THREE.TorusGeometry(1.05, .07, 6, 28);
+const eyeGeo = new THREE.SphereGeometry(.16, 8, 6), eyeMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+const enemyMat = Object.fromEntries(Object.keys(K).map(k => [k, solid(K[k].c, 1)]));
+const enemyHalo = Object.fromEntries(Object.keys(K).map(k => [k, haloMat(K[k].c, .55)]));
+function enemyModel(kind) {
+  const g = new THREE.Group(), mat = kind === 'warden' ? solid(K.warden.c, 1) : enemyMat[kind];
+  const body = new THREE.Mesh(enemyGeo[kind], mat);
+  const wl = new THREE.Mesh(wingGeo[kind], mat), wr = new THREE.Mesh(wingGeo[kind], mat);
+  const span = kind === 'warden' ? .95 : kind === 'mini' ? .55 : .75;
+  wl.position.x = -span; wr.position.x = span;
+  const pl = new THREE.Group(), pr = new THREE.Group(); pl.add(wl); pr.add(wr);
+  const eye = new THREE.Mesh(eyeGeo, eyeMat); eye.position.set(0, -.12, .45);
+  const halo = new THREE.Sprite(enemyHalo[kind]); halo.scale.setScalar(kind === 'warden' ? 4.2 : 3.2);
+  g.add(body, pl, pr, eye, halo);
+  if (kind === 'warden') { const ring = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: 0xe6b8ff })); ring.rotation.x = 1.2; g.add(ring); g.userData.ring = ring; }
+  if (kind === 'splitter') { for (const s of [-1, 1]) { const b = new THREE.Mesh(eyeGeo, mat); b.scale.setScalar(1.7); b.position.set(s * .45, .35, 0); g.add(b); } }
+  scene.add(g);
+  return { o: g, body, pl, pr, mat };
+}
+const boltGeo = new THREE.BoxGeometry(.14, .8, .14), boltMat = new THREE.MeshBasicMaterial({ color: 0xdffeff }), boltHalo = haloMat(0x2ef2ff, .8);
+const ebGeo = new THREE.SphereGeometry(.22, 8, 6), ebMat = new THREE.MeshBasicMaterial({ color: 0xffd0e0 }), ebHalo = haloMat(0xff3d7f, .95);
+function obj(geo, mat, halo, hs) {
+  const o = new THREE.Group(); o.add(new THREE.Mesh(geo, mat));
+  if (halo) { const h = new THREE.Sprite(halo); h.scale.setScalar(hs); o.add(h); }
+  scene.add(o); return o;
+}
+
+/* particles */
+const PN = 4000, pPos = new Float32Array(PN * 3).fill(9999), pCol = new Float32Array(PN * 3), pBase = new Float32Array(PN * 3), pVel = new Float32Array(PN * 3), pLife = new Float32Array(PN), pMax = new Float32Array(PN);
+const pGeo = new THREE.BufferGeometry();
+pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+pGeo.setAttribute('color', new THREE.BufferAttribute(pCol, 3));
+const parts = new THREE.Points(pGeo, new THREE.PointsMaterial({ size: .7, map: glow, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+parts.frustumCulled = false; scene.add(parts);
+let pNext = 0;
+const tmpC = new THREE.Color();
+function emit(x, y, vx, vy, vz, color, life) {
+  const i = pNext; pNext = (pNext + 1) % PN; tmpC.set(color);
+  pPos.set([x, y, 0], i * 3); pVel.set([vx, vy, vz], i * 3); pBase.set([tmpC.r, tmpC.g, tmpC.b], i * 3);
+  pLife[i] = pMax[i] = life;
+}
+function spray(x, y, color, n, spd) {
+  for (let k = 0; k < n; k++) { const a = Math.random() * TAU, z = rnd(-1, 1), v = spd * rnd(.2, 1), r = Math.sqrt(1 - z * z); emit(x, y, Math.cos(a) * r * v, Math.sin(a) * r * v, z * v, color, rnd(.35, 1)); }
+}
+function updateParts(dt) {
+  const damp = Math.exp(-dt * 2.4);
+  for (let i = 0; i < PN; i++) {
+    if (pLife[i] <= 0) continue;
+    pLife[i] -= dt; const j = i * 3;
+    if (pLife[i] <= 0) { pPos[j] = 9999; continue; }
+    pVel[j] *= damp; pVel[j + 1] *= damp; pVel[j + 2] *= damp;
+    pPos[j] += pVel[j] * dt; pPos[j + 1] += pVel[j + 1] * dt; pPos[j + 2] += pVel[j + 2] * dt;
+    const f = Math.min(1, pLife[i] / pMax[i] * 1.6);
+    pCol[j] = pBase[j] * f; pCol[j + 1] = pBase[j + 1] * f; pCol[j + 2] = pBase[j + 2] * f;
+  }
+  pGeo.attributes.position.needsUpdate = true; pGeo.attributes.color.needsUpdate = true;
+}
+
+/* ---------- game state ---------- */
+let phase = 'play', phaseT = 0, demo = true, paused = false, t = 0, wt = 0;
+let wave = 0, score = 0, lives = 3, nextLife = LIFE_EVERY, shake = 0, msgT = 0;
+let flyby = false, flyHits = 0, flyTotal = 0, hitThisWave = false, diveT = 0, fireCd = 0, respawnT = 0;
+let shotsFired = 0, hits = 0, wavesCleared = 0;
+const P = { x: 0, alive: true, inv: 0, tx: null, vx: 0, wing: false, ...shipModel(0x2ef2ff) };
+const W = shipModel(0x9ff8ff); W.o.scale.setScalar(.75); W.o.visible = false;
+const enemies = [], bolts = [], ebolts = [], queue = [];
+const keys = {}, V = new THREE.Vector3();
+let firing = false, mouseAim = false;
+
+/* ---------- audio ---------- */
+let ac = null, muted = false, noiseBuf = null;
+function audio() {
+  if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; } }
+  if (ac.state === 'suspended') ac.resume().catch(() => {});
+}
+function tone(f, dur, type = 'square', vol = .1, slide = 0, delay = 0) {
+  if (!ac || muted || demo) return;
+  const t0 = ac.currentTime + delay, o = ac.createOscillator(), g = ac.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, t0);
+  if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, f * slide), t0 + dur);
+  g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(.0001, t0 + dur);
+  o.connect(g).connect(ac.destination); o.start(t0); o.stop(t0 + dur + .02);
+}
+function noise(dur, vol, f = 1800) {
+  if (!ac || muted || demo) return;
+  if (!noiseBuf) { noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+  const t0 = ac.currentTime, s = ac.createBufferSource(), fl = ac.createBiquadFilter(), g = ac.createGain();
+  s.buffer = noiseBuf; fl.type = 'lowpass'; fl.frequency.setValueAtTime(f, t0); fl.frequency.exponentialRampToValueAtTime(60, t0 + dur);
+  g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(.0001, t0 + dur);
+  s.connect(fl).connect(g).connect(ac.destination); s.start(t0); s.stop(t0 + dur + .02);
+}
+const sfx = {
+  shot: () => tone(1250, .07, 'square', .025, .45),
+  hit: () => { noise(.22, .09, 2600); tone(300, .14, 'square', .04, .5); },
+  armor: () => tone(700, .1, 'triangle', .06, 1.5),
+  dive: () => tone(900, .5, 'sine', .03, .35),
+  eshot: () => tone(500, .09, 'triangle', .02, .6),
+  die: () => { noise(.9, .25, 1200); tone(220, .8, 'sawtooth', .08, .2); },
+  wingLost: () => tone(600, .3, 'triangle', .06, .4),
+  wing: () => [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, .12, 'square', .05, 0, i * .07)),
+  wave: () => [392, 523, 659].forEach((f, i) => tone(f, .15, 'square', .05, 0, i * .09)),
+  life: () => [784, 988, 1175, 1568].forEach((f, i) => tone(f, .14, 'triangle', .08, 0, i * .07)),
+  bonus: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, .14, 'square', .05, 0, i * .08)),
+  end: () => [392, 330, 262, 196].forEach((f, i) => tone(f, .3, 'triangle', .1, 0, i * .18))
+};
+
+/* ---------- paths ---------- */
+const v3 = (x, y) => new THREE.Vector3(x, y, 0);
+const curve = pts => new THREE.CatmullRomCurve3(pts, false, 'centripetal');
+function entryPath(g) {
+  const s = g % 2 ? -1 : 1, top = FH;
+  const P = [
+    [v3(-s * 4, top + 3), v3(-s * 3, top * .7), v3(s * 1, top * .42), v3(s * 7, top * .4), v3(s * 8, top * .6), v3(s * 4, top * .7)],
+    [v3(s * (HW + 3), top * .2), v3(s * HW * .4, top * .3), v3(0, top * .48), v3(-s * 5, top * .6), v3(-s * 3, top * .78), v3(s * 2, top * .72)],
+    [v3(-s * (HW + 3), top * .9), v3(-s * 6, top * .78), v3(s * 3, top * .5), v3(s * 8, top * .35), v3(s * 2, top * .3), v3(-s * 2, top * .5)]
+  ];
+  return curve(P[Math.floor(g / 2) % 3]);
+}
+function flyPath(g) {
+  const s = g % 2 ? -1 : 1, top = FH;
+  const P = [
+    [v3(-s * (HW + 3), top * .85), v3(-s * 5, top * .6), v3(s * 3, top * .3), v3(s * 8, top * .45), v3(s * 4, top * .7), v3(-s * 3, top * .55), v3(-s * (HW + 4), top * .3)],
+    [v3(-s * 3, top + 3), v3(-s * 2, top * .5), v3(s * 5, top * .25), v3(s * 9, top * .4), v3(s * 5, top * .62), v3(-s * 6, top * .5), v3(-s * (HW + 4), top * .7)],
+    [v3(s * (HW + 3), top * .3), v3(s * 4, top * .4), v3(-s * 4, top * .65), v3(-s * 1, top * .82), v3(s * 3, top * .6), v3(0, top * .35), v3(-s * 3, -4)]
+  ];
+  return curve(P[g % 3]);
+}
+function divePath(e, fromTop) {
+  const s = fromTop ? (Math.random() < .5 ? -1 : 1) : (e.x < 0 ? -1 : 1), px = clamp(P.x + rnd(-3, 3), -HW + 2, HW - 2), x = e.x, y = e.y;
+  const pts = fromTop ? [v3(x, y)] : [v3(x, y), v3(x + s * 2.2, y + 1.8), v3(x + s * 3.8, y - .4)];
+  if (e.kind === 'stinger') pts.push(v3(px + s * 5, FH * .55), v3(px - s * 4, FH * .38), v3(px + s * 3, FH * .2), v3(px - s * 2, -4));
+  else if (e.kind === 'warden') pts.push(v3((x + px) / 2, FH * .55), v3(px, FH * .3), v3(px - s * 5, FH * .12), v3(px - s * 7, FH * .3), v3(px - s * 6, -4));
+  else pts.push(v3((x + px) / 2 - s * 2, FH * .5), v3(px, FH * .28), v3(px - s * 4, FH * .08), v3(px - s * 6, -4));
+  if (e.offset) for (const p of pts.slice(1)) p.x += e.offset;
+  return curve(pts);
+}
+function slotPos(sl) {
+  const sway = Math.sin(t * .55) * 1.8, breathe = 1 + Math.sin(t * 1.1) * .035;
+  return { x: sl.x * breathe + sway, y: FH - 3.2 - sl.row * ROW_H };
+}
+
+/* ---------- waves ---------- */
+const diveSpd = () => (11 + Math.min(wave, 16) * .55) * fs;
+const homeSpd = () => (14 + Math.min(wave, 16) * .4) * fs;
+function makeSlots() {
+  const sl = [];
+  ROWS.forEach(([kind, n], row) => { for (let c = 0; c < n; c++) sl.push({ row, col: c, x: (c - (n - 1) / 2) * COL_W, kind: kind === 'stinger' && row === 2 && wave >= 3 ? 'splitter' : kind }); });
+  return sl;
+}
+function startWave(n) {
+  wave = n; wt = 0; phase = 'play'; phaseT = 0; hitThisWave = false;
+  flyby = n % 4 === 0; flyHits = 0; diveT = 2.5;
+  queue.length = 0;
+  const gap = Math.max(1.3, 2.4 - n * .08), step = .16;
+  if (flyby) {
+    flyTotal = 40;
+    for (let g = 0; g < 5; g++) for (let k = 0; k < 8; k++) queue.push({ at: 1.2 + g * gap + k * step, kind: pick(['drone', 'stinger', 'drone', 'splitter']), path: g, fly: true });
+  } else {
+    const sl = makeSlots(), order = [...sl.filter(s => s.row >= 3 && Math.abs(s.x) < 5), ...sl.filter(s => s.row < 3), ...sl.filter(s => s.row >= 3 && Math.abs(s.x) >= 5)];
+    order.forEach((slot, i) => { const g = Math.floor(i / 8); queue.push({ at: 1.2 + g * gap + (i % 8) * step, kind: slot.kind, path: g, slot }); });
+  }
+  if (!demo) {
+    msg(flyby ? 'Flyby' : `Wave ${n}`, flyby ? "They won't shoot. Hit all you can." : ({ 1: 'Hits mid-dive score double', 2: 'Wardens take two hits', 3: 'Splitters break in two' })[n] || '', 2, flyby ? 0xfff3c4 : 0x2ef2ff);
+    sfx.wave();
+  }
+}
+function spawn(q) {
+  const m = enemyModel(q.kind), path = q.fly ? flyPath(q.path) : entryPath(q.path), p0 = path.getPointAt(0);
+  enemies.push({ ...m, kind: q.kind, hp: q.kind === 'warden' ? 2 : 1, slot: q.slot || null, state: q.fly ? 'fly' : 'enter', path, u: 0, len: path.getLength(), spd: (q.fly ? 17 : 19) * fs * (1 + Math.min(wave, 16) * .02), x: p0.x, y: p0.y, vx: 0, vy: -1, rot: 0, shots: 0, fireT: rnd(.2, 1), flash: 0, ph: Math.random() * TAU });
+}
+function startDive(e, offset = 0) {
+  e.state = 'dive'; e.offset = offset; e.path = divePath(e); e.u = 0; e.len = e.path.getLength();
+  e.spd = diveSpd() * (e.kind === 'stinger' ? 1.15 : e.kind === 'warden' ? .85 : 1);
+  e.shots = flyby ? 0 : 1 + (wave >= 3) + (wave >= 7); e.fireT = rnd(.3, .9);
+}
+function pickDivers() {
+  const formed = enemies.filter(e => e.state === 'form');
+  if (!formed.length) return;
+  const e = pick(formed);
+  startDive(e, 0);
+  if (e.kind === 'warden') {
+    const esc = formed.filter(f => f !== e && f.slot.row === 1).sort((a, b) => Math.abs(a.x - e.x) - Math.abs(b.x - e.x)).slice(0, wave >= 2 ? 2 : 1);
+    esc.forEach((f, i) => { f.x = e.x; f.y = e.y; startDive(f, i ? 1.5 : -1.5); f.path = divePath(Object.assign({}, e, { offset: i ? 1.5 : -1.5 })); f.len = f.path.getLength(); f.spd = e.spd; });
+  }
+  sfx.dive();
+}
+
+/* ---------- player ---------- */
+function shoot() {
+  if (fireCd > 0 || !P.alive) return;
+  const mine = bolts.filter(b => !b.wing).length;
+  if (mine >= GUN_MAX) return;
+  fireCd = FIRE_GAP;
+  const add = (x, wing) => { bolts.push({ o: obj(boltGeo, boltMat, boltHalo, 1.6), x, y: PY + 1, wing }); shotsFired++; };
+  add(P.x, false);
+  if (P.wing) add(P.x + WING_DX, true);
+  sfx.shot();
+}
+function addScore(n) {
+  if (demo) return;
+  score += n;
+  if (score >= nextLife) {
+    nextLife += LIFE_EVERY;
+    if (lives < 6) { lives++; msg('Extra ship', '', 1.4, 0x2ef2ff); sfx.life(); }
+  }
+}
+function setWing(on) { P.wing = on; W.o.visible = on && P.alive; }
+function killPlayer() {
+  if (!P.alive || P.inv > 0) return;
+  P.alive = false; P.o.visible = false; W.o.visible = false;
+  spray(P.x, PY, 0x2ef2ff, 70, 13); spray(P.x, PY, 0xffffff, 25, 7);
+  if (P.wing) spray(P.x + WING_DX, PY, 0x9ff8ff, 30, 9);
+  P.wing = false; hitThisWave = true;
+  shake = 1; sfx.die();
+  if (!demo) lives--;
+  respawnT = 2.2;
+  if (lives <= 0 && !demo) { phase = 'end'; phaseT = 0; }
+}
+function loseWing() {
+  spray(P.x + WING_DX, PY, 0x9ff8ff, 40, 10); setWing(false); hitThisWave = true; sfx.wingLost();
+  if (!demo) msg('Wingman lost', '', 1.2, 0xff3d7f);
+}
+function killEnemy(i, byBolt) {
+  const e = enemies[i], k = K[e.kind];
+  if (byBolt && --e.hp > 0) { e.flash = 1; e.mat.emissive.setHex(0xff4fd8); spray(e.x, e.y, 0xffffff, 14, 6); sfx.armor(); return false; }
+  scene.remove(e.o); enemies.splice(i, 1);
+  spray(e.x, e.y, k.c, 34, 11); spray(e.x, e.y, 0xffffff, 10, 6);
+  const diving = e.state === 'dive' || e.state === 'loose' || e.state === 'fly';
+  addScore(k.pts[diving ? 1 : 0]);
+  if (e.state === 'fly') flyHits++;
+  if (e.kind === 'splitter' && e.state !== 'fly') {
+    for (const s of [-1, 1]) {
+      const m = enemyModel('mini'), d = { ...m, kind: 'mini', hp: 1, slot: null, state: 'loose', x: e.x + s * .6, y: e.y, vx: 0, vy: -1, rot: 0, flash: 0, ph: 0, fireT: rnd(.4, 1) };
+      d.path = curve([v3(d.x, d.y), v3(d.x + s * 3, d.y - 2.5), v3(clamp(P.x + s * 3, -HW, HW), FH * .25), v3(P.x + s * 6, -4)]);
+      d.u = 0; d.len = d.path.getLength(); d.spd = diveSpd() * 1.05; d.shots = flyby ? 0 : 1;
+      enemies.push(d);
+    }
+  }
+  sfx.hit(); shake = Math.max(shake, .25);
+  return true;
+}
+
+/* ---------- update ---------- */
+function moveAlong(e, dt) {
+  e.u += e.spd * dt / e.len;
+  const p = e.path.getPointAt(Math.min(1, e.u));
+  e.vx = (p.x - e.x) / dt; e.vy = (p.y - e.y) / dt; e.x = p.x; e.y = p.y;
+  return e.u >= 1;
+}
+function homeTo(e, dt) {
+  const s = slotPos(e.slot), dx = s.x - e.x, dy = s.y - e.y, d = Math.hypot(dx, dy), step = homeSpd() * dt;
+  if (d <= step) { e.x = s.x; e.y = s.y; e.vx = 0; e.vy = -1; return true; }
+  e.vx = dx / d * homeSpd(); e.vy = dy / d * homeSpd(); e.x += dx / d * step; e.y += dy / d * step;
+  return false;
+}
+function enemyFire(e) {
+  const dx = P.x - e.x, dy = PY - e.y, spd = (13 + Math.min(wave, 16) * .4) * fs;
+  let vx = dx / Math.abs(dy) * spd; vx = clamp(vx, -spd * .4, spd * .4);
+  ebolts.push({ o: obj(ebGeo, ebMat, ebHalo, 1.5), x: e.x, y: e.y - .6, vx, vy: -spd });
+  sfx.eshot();
+}
+function demoPilot(dt) {
+  let tx = 0, best = 1e9;
+  for (const e of enemies) { const sc = (e.state === 'dive' || e.state === 'loose' ? e.y * .6 : e.y) + Math.abs(e.x - P.x) * .4; if (sc < best && e.y > PY + 3) { best = sc; tx = e.x + e.vx * .25; } }
+  for (const b of ebolts) if (b.y > PY && b.y < PY + 9 && Math.abs(b.x + b.vx * (b.y - PY) / -b.vy - P.x) < 1.6) tx = P.x + (b.x < P.x ? 4 : -4);
+  for (const e of enemies) if ((e.state === 'dive' || e.state === 'loose') && e.y < PY + 5 && Math.abs(e.x - P.x) < 2.2) tx = P.x + (e.x < P.x ? 4 : -4);
+  P.tx = tx; firing = true;
+}
+function update(dt) {
+  t += dt; phaseT += dt; wt += dt;
+  if (msgT > 0 && (msgT -= dt) <= 0) $('#msg').classList.remove('on');
+  /* player */
+  if (demo) demoPilot(dt);
+  const maxX = HW - .9 - (P.wing ? WING_DX : 0);
+  if (P.alive) {
+    const kx = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0);
+    let vx = 0;
+    if (kx) { vx = kx * SPD; P.tx = null; }
+    else if (P.tx != null) { const d = clamp(P.tx, -HW + .9, maxX) - P.x; vx = clamp(d * 14, -SPD * 1.5, SPD * 1.5); }
+    P.vx += (vx - P.vx) * Math.min(1, dt * 18);
+    P.x = clamp(P.x + P.vx * dt, -HW + .9, maxX);
+    P.inv -= dt; fireCd -= dt;
+    if ((firing || keys.Space) && phase !== 'over') shoot();
+    emit(P.x + rnd(-.15, .15), PY - 1.1, rnd(-.5, .5), -rnd(3, 6), 0, 0x7ff6ff, .3);
+  } else if (phase === 'play' && (respawnT -= dt) <= 0 && !enemies.some(e => e.state === 'dive' && e.y < PY + 6)) {
+    P.alive = true; P.o.visible = true; P.x = 0; P.vx = 0; P.inv = 2; P.tx = null;
+  }
+  /* spawn queue */
+  while (queue.length && queue[0].at <= wt) spawn(queue.shift());
+  /* dive scheduling */
+  if (!flyby && phase === 'play' && P.alive) {
+    diveT -= dt;
+    const divers = enemies.filter(e => e.state === 'dive').length, cap = Math.min(9, 2 + Math.floor(wave / 2));
+    if (diveT <= 0 && divers < cap && !queue.length) { pickDivers(); diveT = Math.max(.45, 2.5 - wave * .14) * rnd(.6, 1.3); }
+  }
+  /* enemies */
+  for (let i = enemies.length - 1; i >= 0; i--) {
+    const e = enemies[i];
+    e.flash *= Math.exp(-dt * 6);
+    if (e.state === 'enter') { if (moveAlong(e, dt)) e.state = 'home'; if (wave >= 3 && !flyby && P.alive && e.y > FH * .4 && Math.random() < dt * .04 * Math.min(wave, 10) / 3) enemyFire(e); }
+    else if (e.state === 'home' || e.state === 'return') { if (homeTo(e, dt)) e.state = 'form'; }
+    else if (e.state === 'form') { const s = slotPos(e.slot); e.vx = (s.x - e.x) / dt; e.vy = -1; e.x = s.x; e.y = s.y; if (wave >= 5 && P.alive && Math.random() < dt * .004 * wave) enemyFire(e); }
+    else if (e.state === 'fly') { if (moveAlong(e, dt)) { scene.remove(e.o); enemies.splice(i, 1); continue; } }
+    else if (e.state === 'dive' || e.state === 'loose') {
+      if (e.shots > 0 && P.alive && e.y < FH * .78 && e.y > PY + 7) { if ((e.fireT -= dt) <= 0) { enemyFire(e); e.shots--; e.fireT = rnd(.35, .8); } }
+      if (moveAlong(e, dt)) {
+        if (e.state === 'loose') { e.x = rnd(-HW + 2, HW - 2); e.y = FH + 2; e.path = divePath(e, true); e.u = 0; e.len = e.path.getLength(); e.shots = 1; }
+        else { e.state = 'return'; e.x = slotPos(e.slot).x; e.y = FH + 3; }
+      }
+    }
+    /* collisions with the ship */
+    if (P.alive && P.inv <= 0) {
+      const r = K[e.kind].r + .55;
+      if ((e.x - P.x) ** 2 + (e.y - PY) ** 2 < r * r) { killEnemy(i, false); killPlayer(); continue; }
+      if (P.wing && (e.x - P.x - WING_DX) ** 2 + (e.y - PY) ** 2 < (r - .1) ** 2) { killEnemy(i, false); loseWing(); continue; }
+    }
+  }
+  /* player bolts */
+  const bs = 46 * fs;
+  for (let i = bolts.length - 1; i >= 0; i--) {
+    const b = bolts[i]; b.y += bs * dt;
+    let hit = b.y > FH + 3;
+    if (!hit) for (let j = enemies.length - 1; j >= 0; j--) {
+      const e = enemies[j], r = K[e.kind].r;
+      if (Math.abs(e.x - b.x) < r && b.y > e.y - r - .4 && b.y - bs * dt < e.y + r) { hit = true; hits++; killEnemy(j, true); break; }
+    }
+    if (hit) { scene.remove(b.o); bolts.splice(i, 1); }
+  }
+  /* enemy bolts */
+  for (let i = ebolts.length - 1; i >= 0; i--) {
+    const b = ebolts[i]; b.x += b.vx * dt; b.y += b.vy * dt;
+    let gone = b.y < -2;
+    if (!gone && P.alive && P.inv <= 0) {
+      if (Math.abs(b.x - P.x) < .8 && Math.abs(b.y - PY) < .9) { gone = true; killPlayer(); }
+      else if (P.wing && Math.abs(b.x - P.x - WING_DX) < .6 && Math.abs(b.y - PY) < .7) { gone = true; loseWing(); }
+    }
+    if (gone) { scene.remove(b.o); ebolts.splice(i, 1); }
+  }
+  /* wave flow */
+  if (phase === 'play' && !queue.length && !enemies.length && wt > 1) {
+    wavesCleared++;
+    if (flyby) {
+      const perfect = flyHits === flyTotal, bonus = flyHits * 100 + (perfect ? 5000 : 0);
+      addScore(bonus);
+      if (!demo) { msg(perfect ? 'Perfect flyby' : 'Flyby over', `${flyHits} of ${flyTotal} hit · bonus ${bonus.toLocaleString()}`, 2.6, 0xfff3c4); sfx.bonus(); }
+    } else if (!hitThisWave && P.alive && !P.wing) {
+      setWing(true);
+      if (!demo) { msg('Wingman joined', 'Clean wave. Your fire is doubled.', 2.2, 0xfff3c4); sfx.wing(); }
+    }
+    phase = 'between'; phaseT = 0;
+  } else if (phase === 'between' && phaseT > 2.6) startWave(wave + 1);
+  else if (phase === 'end' && phaseT > 1.8) gameOver();
+  if (demo && lives <= 0) lives = 3;
+}
+
+/* ---------- render ---------- */
+function render(dt) {
+  /* stars stream down */
+  for (let i = 0; i < STARS; i++) { const j = i * 3 + 1; sPos[j] -= sSpd[i] * dt * (paused ? 0 : 1); if (sPos[j] < -30) sPos[j] += 140; }
+  starGeo.attributes.position.needsUpdate = true;
+  P.o.position.set(P.x, PY, 0); P.o.rotation.y = -P.vx * .025; P.o.rotation.z = -P.vx * .008;
+  P.o.visible = P.alive && (P.inv <= 0 || Math.floor(t * 12) % 2 === 0);
+  P.flame.scale.set(.6, 1 + Math.sin(t * 40) * .25, 1);
+  W.o.visible = P.wing && P.o.visible;
+  W.o.position.set(P.x + WING_DX, PY - .2, 0); W.o.rotation.y = P.o.rotation.y;
+  for (const e of enemies) {
+    const sp = Math.hypot(e.vx, e.vy), target = e.state === 'form' || sp < .5 ? 0 : Math.atan2(e.vx, -e.vy);
+    let d = target - e.rot; d = Math.atan2(Math.sin(d), Math.cos(d)); e.rot += d * Math.min(1, dt * 10);
+    e.o.position.set(e.x, e.y, 0); e.o.rotation.z = e.rot;
+    const flap = Math.sin(t * (e.state === 'form' ? 5 : 12) + e.ph) * .45;
+    e.pl.rotation.z = flap; e.pr.rotation.z = -flap; e.body.rotation.y += dt * 2;
+    if (e.o.userData.ring) e.o.userData.ring.rotation.z += dt * 3;
+    if (e.kind === 'warden') e.mat.emissiveIntensity = 1 + e.flash;
+    if (e.state === 'dive' || e.state === 'loose' || e.state === 'fly') emit(e.x, e.y, rnd(-.4, .4), rnd(-.4, .4), 0, K[e.kind].c, .35);
+  }
+  for (const b of bolts) b.o.position.set(b.x, b.y, 0);
+  for (const b of ebolts) b.o.position.set(b.x, b.y, 0);
+  updateParts(dt);
+  shake *= Math.exp(-dt * 6);
+  camera.position.copy(camBase);
+  if (!reduce && shake > .003) camera.position.add(V.set((Math.random() - .5) * shake, (Math.random() - .5) * shake, 0));
+  camera.lookAt(camLook);
+  hud();
+  renderer.render(scene, camera);
+}
+const hudC = {};
+function setText(id, v) { if (hudC[id] !== v) { hudC[id] = v; $(id).textContent = v; } }
+function hud() {
+  if (demo) return;
+  setText('#score', score.toLocaleString());
+  setText('#wave', flyby ? `Wave ${wave} · Flyby` : `Wave ${wave}`);
+  if (hudC.lives !== lives) { hudC.lives = lives; $('#lives').innerHTML = '<i></i>'.repeat(Math.max(0, lives)); $('#lives').setAttribute('aria-label', `${lives} ship${lives === 1 ? '' : 's'} left`); }
+  if (hudC.wing !== P.wing) { hudC.wing = P.wing; $('#wing').hidden = !P.wing; }
+}
+function msg(title, sub, dur, color) {
+  $('#msgT').textContent = title; $('#msgS').textContent = sub || '';
+  $('#msg').style.setProperty('--mc', '#' + new THREE.Color(color || 0x2ef2ff).getHexString());
+  $('#msg').classList.add('on'); msgT = dur;
+}
+
+/* ---------- fit: the field gets taller on an upright screen ---------- */
+function fit() {
+  const w = innerWidth, h = innerHeight, a = w / h;
+  renderer.setSize(w, h, false);
+  camera.aspect = a; camera.updateProjectionMatrix();
+  FH = clamp(2 * (HW + 1) / a * .95, 26, 52); fs = Math.sqrt(FH / 30);
+  const top = Math.min(72, h * .12), side = 6, bottom = 10;
+  const xm = 1 - 2 * side / w, yMax = 1 - 2 * top / h, yMin = -1 + 2 * bottom / h;
+  const pts = [v3(-HW - 1, 0), v3(HW + 1, 0), v3(-HW - 1, FH), v3(HW + 1, FH)];
+  camLook.set(0, FH * .5, 0);
+  for (let d = 20; d < 400; d += .5) {
+    camera.position.set(0, FH * .32, d); camera.lookAt(camLook); camera.updateMatrixWorld();
+    if (pts.every(p => { V.copy(p).project(camera); return Math.abs(V.x) <= xm && V.y <= yMax && V.y >= yMin; })) break;
+  }
+  camBase.copy(camera.position);
+  const a1 = V.copy(v3(-HW, PY)).project(camera).x, a2 = V.copy(v3(HW, PY)).project(camera).x;
+  pxToWorld = 2 * HW / ((a2 - a1) / 2 * w);
+  for (const r of rails) { r.scale.y = FH; r.position.y = FH / 2; }
+}
+addEventListener('resize', fit);
+
+/* ---------- flow ---------- */
+const menu = $('#menu'), pauseOv = $('#pause'), overOv = $('#over'), scoresOv = $('#scores'), pauseBtn = $('#pauseBtn');
+$('#tkeys').hidden = !touchUI; $('#kkeys').hidden = touchUI;
+function showGameUI(on) { pauseBtn.hidden = $('#hud').hidden = !on; for (const k in hudC) delete hudC[k]; }
+function resetBoard() {
+  for (const arr of [enemies, bolts, ebolts]) { for (const o of arr) scene.remove(o.o); arr.length = 0; }
+  queue.length = 0;
+  P.alive = true; P.x = 0; P.vx = 0; P.inv = 0; P.tx = null; setWing(false);
+  pLife.fill(0); pPos.fill(9999); pGeo.attributes.position.needsUpdate = true;
+}
+function start() {
+  audio(); demo = false; paused = false; firing = false;
+  score = 0; lives = 3; nextLife = LIFE_EVERY; lastId = null; shotsFired = 0; hits = 0; wavesCleared = 0;
+  menu.hidden = pauseOv.hidden = overOv.hidden = scoresOv.hidden = true; showGameUI(true);
+  resetBoard(); startWave(1);
+}
+function toMenu() {
+  demo = true; paused = false; firing = false; lives = 3;
+  pauseOv.hidden = overOv.hidden = scoresOv.hidden = true; menu.hidden = false; showGameUI(false);
+  $('#msg').classList.remove('on');
+  resetBoard(); startWave(1); $('#start').focus();
+}
+function togglePause(force) {
+  if (demo || phase === 'over') return;
+  paused = force != null ? force : !paused;
+  pauseOv.hidden = !paused;
+  if (paused) { firing = false; $('#resume').focus(); }
+}
+function gameOver() {
+  phase = 'over'; firing = false;
+  $('#final').textContent = `The swarm got you on wave ${wave}.`;
+  const rate = shotsFired ? Math.round(hits / shotsFired * 100) : 0;
+  $('#bd').innerHTML = `<span>Waves cleared</span><b>${esc(fmt(wavesCleared))}</b><span>Hit rate</span><b>${esc(rate)}%</b><span class="tot">Score</span><b class="tot">${esc(fmt(score))}</b>`;
+  scoreGame();
+  overOv.hidden = false; showGameUI(false);
+  if (!$('#saveForm').hidden && !touchUI) $('#nameIn').focus(); else $('#again').focus();
+  sfx.end();
+}
+
+/* ---------- leaderboard (kept in this browser; falls back to memory if storage is blocked) ---------- */
+const HS_KEY = 'neonSwarmScores', HS_MAX = 10;
+let memScores = [], lastId = null, scoresFrom = 'menu', saved = false;
+const fmt = n => n.toLocaleString();
+const esc = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+function loadScores() {
+  try {
+    const a = JSON.parse(localStorage.getItem(HS_KEY) || '[]');
+    if (Array.isArray(a)) return a.filter(e => e && Number.isFinite(e.s)).slice(0, HS_MAX);
+  } catch (e) {}
+  return memScores.slice();
+}
+function storeScores(a) { memScores = a.slice(); try { localStorage.setItem(HS_KEY, JSON.stringify(a)); } catch (e) {} }
+function rankFor(total) {
+  if (total <= 0) return 0;
+  const a = loadScores(), i = a.findIndex(e => total > e.s), r = (i < 0 ? a.length : i) + 1;
+  return r <= HS_MAX ? r : 0;
+}
+function renderBoard() {
+  const a = loadScores();
+  $('#reset').hidden = !a.length; $('#confirmReset').hidden = true;
+  $('#board').innerHTML = a.length ? `<table class="tbl"><thead><tr><th class="n">#</th><th>Name</th><th class="n">Score</th><th>Reached</th><th>Date</th></tr></thead><tbody>${
+    a.map((e, i) => `<tr class="${e.id === lastId ? 'me' : ''}"><td class="n">${i + 1}</td><td class="nm">${esc(e.n)}</td><td class="n">${esc(fmt(e.s))}</td><td>Wave ${esc(Math.max(1, e.w | 0))}</td><td>${esc(new Date(e.t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }))}</td></tr>`).join('')
+  }</tbody></table>` : '<p class="empty">No scores yet. Play a game to get on the board.</p>';
+}
+function showScores(from) {
+  scoresFrom = from; renderBoard();
+  menu.hidden = overOv.hidden = true; scoresOv.hidden = false; scoresOv.scrollTop = 0; $('#back').focus({ preventScroll: true });
+}
+function hideScores() { scoresOv.hidden = true; (scoresFrom === 'over' ? overOv : menu).hidden = false; }
+function saveScore(e) {
+  e.preventDefault();
+  if (saved || !score) return;
+  const name = $('#nameIn').value.trim().slice(0, 12) || 'Player';
+  S.name = name; savePrefs();
+  const entry = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), n: name, s: score, w: wave, t: Date.now() };
+  const a = loadScores(), i = a.findIndex(x => entry.s > x.s);
+  a.splice(i < 0 ? a.length : i, 0, entry);
+  storeScores(a.slice(0, HS_MAX));
+  saved = true; lastId = entry.id;
+  $('#saveForm').hidden = true;
+  const note = $('#rankNote'); note.hidden = false;
+  note.textContent = `Saved as ${name}, #${(i < 0 ? a.length - 1 : i) + 1} on this device.`;
+  $('#nameIn').blur();
+  showScores('over');
+}
+function scoreGame() {
+  const form = $('#saveForm'), note = $('#rankNote');
+  form.hidden = note.hidden = true; saved = false;
+  const r = rankFor(score);
+  if (r) {
+    $('#newRank').textContent = r === 1 ? 'New best score on this device' : `New high score: #${r}`;
+    $('#nameIn').value = S.name || '';
+    form.hidden = false;
+  } else {
+    const a = loadScores();
+    note.textContent = score > 0 && a.length >= HS_MAX ? `Not in the top 10 this time. 10th place is ${fmt(a[HS_MAX - 1].s)}.` : 'Hit a ship to get on the board.';
+    note.hidden = false;
+  }
+}
+
+$('#start').addEventListener('click', start);
+$('#again').addEventListener('click', start);
+$('#resume').addEventListener('click', () => togglePause(false));
+$('#quit1').addEventListener('click', toMenu);
+$('#quit2').addEventListener('click', toMenu);
+$('#hs1').addEventListener('click', () => { audio(); showScores('menu'); });
+$('#hs2').addEventListener('click', () => showScores('over'));
+$('#back').addEventListener('click', hideScores);
+$('#saveForm').addEventListener('submit', saveScore);
+$('#reset').addEventListener('click', () => { $('#reset').hidden = true; $('#confirmReset').hidden = false; $('#noReset').focus(); });
+$('#noReset').addEventListener('click', () => { $('#confirmReset').hidden = true; $('#reset').hidden = false; $('#reset').focus(); });
+$('#yesReset').addEventListener('click', () => { storeScores([]); lastId = null; renderBoard(); $('#back').focus(); });
+const muteBtn = $('#mute');
+function toggleMute() { muted = !muted; muteBtn.textContent = muted ? 'Sound off' : 'Sound on'; }
+muteBtn.addEventListener('click', () => { audio(); toggleMute(); muteBtn.blur(); });
+pauseBtn.addEventListener('click', () => togglePause(true));
+
+const playing = () => !demo && !paused && phase !== 'over';
+addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT') return;
+  if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space'].includes(e.code)) e.preventDefault();
+  audio();
+  keys[e.code] = true;
+  if (e.repeat) return;
+  if (e.code === 'Escape' && !scoresOv.hidden) hideScores();
+  else if (e.code === 'KeyP' || e.code === 'Escape') togglePause();
+  else if (e.code === 'KeyM') toggleMute();
+  else if (e.code === 'Enter' && document.activeElement?.tagName !== 'BUTTON' && (!menu.hidden || !overOv.hidden)) start();
+});
+addEventListener('keyup', e => { keys[e.code] = false; });
+addEventListener('blur', () => { for (const k in keys) keys[k] = false; firing = false; togglePause(true); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) togglePause(true); });
+
+/* pointer: the mouse steers directly; a finger drags the ship from wherever it lands, and fires while down */
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
+let drag = null;
+function mouseX(e) { ndc.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(ndc, camera); return ray.ray.intersectPlane(plane, V) ? V.x : P.x; }
+canvas.addEventListener('pointerdown', e => {
+  e.preventDefault(); audio();
+  if (!playing()) return;
+  if (e.pointerType === 'mouse') { if (e.button === 0) { firing = true; P.tx = mouseX(e); } return; }
+  if (drag) return;
+  drag = { id: e.pointerId, fx: e.clientX, sx: P.x };
+  P.tx = P.x; firing = true;
+  try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+});
+canvas.addEventListener('pointermove', e => {
+  if (demo) return;
+  if (e.pointerType === 'mouse') { P.tx = mouseX(e); return; }
+  if (drag && e.pointerId === drag.id) P.tx = drag.sx + (e.clientX - drag.fx) * pxToWorld * 1.3;
+});
+const endTouch = e => {
+  if (e.pointerType === 'mouse') { if (e.button === 0) firing = false; return; }
+  if (drag && e.pointerId === drag.id) { drag = null; firing = false; }
+};
+canvas.addEventListener('pointerup', endTouch);
+canvas.addEventListener('pointercancel', endTouch);
+canvas.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') firing = false; });
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+document.addEventListener('gesturestart', e => e.preventDefault());
+
+/* ---------- loop ---------- */
+fit(); startWave(1);
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(.033, (now - last) / 1000); last = now;
+  if (!paused) update(dt);
+  render(paused ? 0 : dt);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+}
+}
+</script>
+</body>
+</html>
