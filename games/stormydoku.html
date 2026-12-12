@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#04070d">
 <title>Stormydoku</title>
-<meta name="description" content="Stormydoku is a cozy 3D logic puzzle built with Three.js, starring Stormy, a brindle French Bulldog. Place one Frenchie in every row, column and colored patch so that no two Frenchies touch, even at the corners. Fresh puzzles every game on four sizes, with hints, undo and best times. Plays with a mouse, keyboard or touch on phones and tablets.">
+<meta name="description" content="Stormydoku is a cozy 3D logic puzzle built with Three.js, starring Stormy, a brindle French Bulldog. Place one Stormy in every row, column and colored patch so that no two Stormys touch, even at the corners. Fresh puzzles every game on four sizes, with hints, undo and best times. Plays with a mouse, keyboard or touch on phones and tablets.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -154,7 +154,7 @@ footer{padding:14px 0 max(18px,env(safe-area-inset-bottom));text-align:center;co
 
   <div class="bar" style="width:min(94vw,560px)">
     <span>Time <b id="time">0:00</b></span>
-    <span>Frenchies <b id="count">0 / 8</b></span>
+    <span>Stormys <b id="count">0 / 8</b></span>
     <span>Best <b id="best">–</b></span>
   </div>
 
@@ -169,18 +169,18 @@ footer{padding:14px 0 max(18px,env(safe-area-inset-bottom));text-align:center;co
     <button type="button" id="clear">Clear</button>
     <button type="button" id="newBtn" class="main">New puzzle</button>
   </div>
-  <div class="opt"><label><input type="checkbox" id="autoDots"> Show dots where a Frenchie can't go</label></div>
+  <div class="opt"><label><input type="checkbox" id="autoDots"> Show dots where a Stormy can't go</label></div>
 
   <details>
     <summary>How to play</summary>
     <div class="how">
       <ul>
-        <li>Place <b>one Frenchie in every row</b>, <b>every column</b> and <b>every colored patch</b>.</li>
-        <li>Frenchies need their space: <b>no two can touch</b>, not even corner to corner.</li>
+        <li>Place <b>one Stormy in every row</b>, <b>every column</b> and <b>every colored patch</b>.</li>
+        <li>Stormys need their space: <b>no two can touch</b>, not even corner to corner.</li>
         <li>Every puzzle has exactly one answer, and you can always reach it by logic, no guessing needed.</li>
       </ul>
-      <p><b>Tap or click</b> a square once for an ✕ (no Frenchie here), twice for a Frenchie, and a third time to clear it. <b>Drag</b> across squares to ✕ several at once.</p>
-      <p>Keyboard: arrow keys move, <kbd>Space</kbd> cycles a square, <kbd>X</kbd> marks, <kbd>F</kbd> places a Frenchie, <kbd>Backspace</kbd> clears, <kbd>U</kbd> undoes, <kbd>H</kbd> gives a hint.</p>
+      <p><b>Tap or click</b> a square once for an ✕ (no Stormy here), twice for a Stormy, and a third time to clear it. <b>Drag</b> across squares to ✕ several at once.</p>
+      <p>Keyboard: arrow keys move, <kbd>Space</kbd> cycles a square, <kbd>X</kbd> marks, <kbd>S</kbd> places a Stormy, <kbd>Backspace</kbd> clears, <kbd>U</kbd> undoes, <kbd>H</kbd> gives a hint.</p>
     </div>
   </details>
   <footer>Studio 7 Arcade &mdash; starring Stormy the brindle Frenchie.</footer>
@@ -190,7 +190,7 @@ footer{padding:14px 0 max(18px,env(safe-area-inset-bottom));text-align:center;co
   <div class="card" role="dialog" aria-modal="true" aria-labelledby="winTitle">
     <svg class="big" aria-hidden="true"><use href="#frenchie"/></svg>
     <h2 id="winTitle">Good pups!</h2>
-    <p id="winMsg">Every Frenchie found a nap spot.</p>
+    <p id="winMsg">Every Stormy found a nap spot.</p>
     <div class="stats" id="winStats"></div>
     <p class="new" id="winBest" hidden>New best time!</p>
     <div class="actions">
@@ -334,7 +334,7 @@ function begin(g, cellState, hintCount, time) {
   prefs.n = P.n; savePrefs();
   syncLevel(); buildBoard(); render(); saveGame();
   hideConfirm(); $('#win').hidden = true;
-  setStatus(cells.some(v => v) ? 'Welcome back! Your puzzle is where you left it.' : 'Tap a square to start. One Frenchie per row, column and color.');
+  setStatus(cells.some(v => v) ? 'Welcome back! Your puzzle is where you left it.' : 'Tap a square to start. One Stormy per row, column and color.');
 }
 const currentTime = () => solved ? elapsed : elapsed + (document.hidden ? 0 : (performance.now() - startedAt) / 1000);
 const fmtTime = t => { t = Math.floor(t); const h = Math.floor(t / 3600), m = Math.floor(t / 60) % 60, s = t % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(s).padStart(2, '0'); };
@@ -366,7 +366,7 @@ function buildBoard() {
   if (focusIdx >= n * n) focusIdx = 0;
   if (V3) V3.build();
 }
-/* squares that can't hold a Frenchie because of the ones already placed */
+/* squares that can't hold a Stormy because of the ones already placed */
 function blockedSet() {
   const n = P.n, out = new Uint8Array(n * n);
   for (let i = 0; i < n * n; i++) {
@@ -380,7 +380,7 @@ function blockedSet() {
   }
   return out;
 }
-/* Frenchies that break a rule, and a sentence about the first problem */
+/* Stormys that break a rule, and a sentence about the first problem */
 function conflicts() {
   const n = P.n, bad = new Set(), dogs = [];
   let why = '';
@@ -388,17 +388,17 @@ function conflicts() {
   for (let a = 0; a < dogs.length; a++) for (let b = a + 1; b < dogs.length; b++) {
     const i = dogs[a], j = dogs[b], ri = i / n | 0, ci = i % n, rj = j / n | 0, cj = j % n;
     let w = '';
-    if (ri === rj) w = 'Two Frenchies share a row.';
-    else if (ci === cj) w = 'Two Frenchies share a column.';
-    else if (P.reg[i] === P.reg[j]) w = 'Two Frenchies share a color.';
-    else if (Math.abs(ri - rj) < 2 && Math.abs(ci - cj) < 2) w = 'Two Frenchies are touching. They need their space.';
+    if (ri === rj) w = 'Two Stormys share a row.';
+    else if (ci === cj) w = 'Two Stormys share a column.';
+    else if (P.reg[i] === P.reg[j]) w = 'Two Stormys share a color.';
+    else if (Math.abs(ri - rj) < 2 && Math.abs(ci - cj) < 2) w = 'Two Stormys are touching. They need their space.';
     if (w) { bad.add(i); bad.add(j); why = why || w; }
   }
   return { bad, why, count: dogs.length };
 }
 const xSvg = '<svg class="x" aria-hidden="true"><use href="#xmark"/></svg>';
 const dogSvg = '<svg class="dog" aria-hidden="true"><use href="#frenchie"/></svg>';
-let lastPlaced = -1;
+let lastPlaced = -1, lastWhy = '';
 function render() {
   const n = P.n, blk = prefs.auto ? blockedSet() : null, { bad, why, count } = conflicts();
   for (let i = 0; i < n * n; i++) {
@@ -410,15 +410,17 @@ function render() {
     }
     b.classList.toggle('bad', bad.has(i));
     const r = (i / n | 0) + 1, c = i % n + 1;
-    b.setAttribute('aria-label', `Row ${r}, column ${c}, ${COLOR_NAMES[P.pal[P.reg[i]]]}, ${v === DOG ? 'Frenchie' : v === MARK ? 'marked empty' : 'empty'}`);
+    b.setAttribute('aria-label', `Row ${r}, column ${c}, ${COLOR_NAMES[P.pal[P.reg[i]]]}, ${v === DOG ? 'Stormy' : v === MARK ? 'marked empty' : 'empty'}`);
   }
   lastPlaced = -1;
   if (V3) V3.sync(cells, blk, bad);
   $('#count').textContent = `${count} / ${n}`;
   $('#undo').disabled = !undoStack.length || solved;
   $('#hint').disabled = $('#clear').disabled = solved;
+  if (why && why !== lastWhy) sfx.oops();
+  lastWhy = why;
   if (why) setStatus(why, 'warn');
-  else if (!solved && statusEl.classList.contains('warn')) setStatus(count ? `${count} of ${n} Frenchies placed.` : '');
+  else if (!solved && statusEl.classList.contains('warn')) setStatus(count ? `${count} of ${n} Stormys placed.` : '');
   if (!solved && !why && count === n) win();
 }
 const statusEl = $('#status');
@@ -432,7 +434,7 @@ function setCell(i, v, record = true) {
   cells[i] = v;
   if (v === DOG) { lastPlaced = i; sfx.place(); } else if (v === MARK) sfx.mark();
   clearHint(); render(); saveGame();
-  if (!statusEl.classList.contains('warn') && !solved) setStatus(`${conflicts().count} of ${P.n} Frenchies placed.`);
+  if (!statusEl.classList.contains('warn') && !solved) setStatus(`${conflicts().count} of ${P.n} Stormys placed.`);
 }
 const cycle = i => setCell(i, (cells[i] + 1) % 3);
 function undo() {
@@ -447,9 +449,9 @@ function hint() {
   clearHint();
   const show = (i, msg) => { const b = cellEls[i]; void b.offsetWidth; b.classList.add('hint'); if (V3) V3.hint(i); focusCell(i); setStatus(msg); hints++; saveGame(); sfx.hint(); };
   const wrongDog = cells.findIndex((v, i) => v === DOG && !solCell.has(i));
-  if (wrongDog >= 0) return show(wrongDog, 'Stormy says this Frenchie is in the wrong spot.');
+  if (wrongDog >= 0) return show(wrongDog, 'This Stormy is in the wrong spot.');
   const wrongX = cells.findIndex((v, i) => v === MARK && solCell.has(i));
-  if (wrongX >= 0) return show(wrongX, 'Sniff again: this ✕ is covering a Frenchie\'s spot.');
+  if (wrongX >= 0) return show(wrongX, 'Sniff again: this ✕ is covering a Stormy\'s spot.');
   /* reveal the patch with the fewest open squares, so the hint feels like a natural next step */
   const blk = blockedSet();
   let pick = -1, fewest = Infinity;
@@ -500,7 +502,7 @@ function endPress(e) {
   if (!press || e.pointerId !== press.id) return;
   const p = press; press = null;
   if (e.type === 'pointerup' && !p.drag) cycle(p.start);
-  else if (p.drag) { sfx.mark(); if (!statusEl.classList.contains('warn')) setStatus(`${conflicts().count} of ${P.n} Frenchies placed.`); }
+  else if (p.drag) { sfx.mark(); if (!statusEl.classList.contains('warn')) setStatus(`${conflicts().count} of ${P.n} Stormys placed.`); }
 }
 function wirePointer(el) {
   el.addEventListener('pointerdown', onDown);
@@ -531,7 +533,7 @@ boardEl.addEventListener('keydown', e => {
   const k = e.key.toLowerCase();
   if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); audio(); cycle(i); }
   else if (k === 'x') { audio(); setCell(i, cells[i] === MARK ? EMPTY : MARK); }
-  else if (k === 'f' || k === 'd') { audio(); setCell(i, cells[i] === DOG ? EMPTY : DOG); }
+  else if (k === 's' || k === 'f') { audio(); setCell(i, cells[i] === DOG ? EMPTY : DOG); }
   else if (e.key === 'Backspace' || e.key === 'Delete') { e.preventDefault(); setCell(i, EMPTY); }
 });
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -563,14 +565,14 @@ function win() {
   if (best) { prefs.best[n] = t; savePrefs(); }
   saveGame();
   render();
-  setStatus('Solved! Every Frenchie has a nap spot.', 'good');
-  /* each Frenchie wiggles in turn */
+  setStatus('Solved! Every Stormy has a nap spot.', 'good');
+  /* each Stormy wiggles in turn */
   cellEls.forEach((b, i) => { if (cells[i] === DOG) { b.style.setProperty('--d', ((i / n | 0) * .08) + 's'); b.classList.add('wiggle'); } });
   sfx.win();
   if (V3) V3.win();
   $('#winStats').innerHTML = `<span>Puzzle</span><b>${LEVEL[n]} ${n}×${n}</b><span>Time</span><b>${fmtTime(t)}</b><span>Hints</span><b>${hints}</b><span>Best (no hints)</span><b>${prefs.best[n] ? fmtTime(prefs.best[n]) : '–'}</b>`;
   $('#winBest').hidden = !best;
-  $('#winMsg').textContent = hints ? 'Every Frenchie found a nap spot. Solve one without hints to set a best time.' : 'Every Frenchie found a nap spot.';
+  $('#winMsg').textContent = hints ? 'Every Stormy found a nap spot. Solve one without hints to set a best time.' : 'Every Stormy found a nap spot.';
   updateBest();
   setTimeout(() => { $('#win').hidden = false; $('#winNew').focus(); confetti(); }, reduce ? 200 : V3 ? 1700 : 900);
 }
@@ -592,25 +594,42 @@ function confetti() {
 }
 
 /* ---------- sound (tiny synthesized boops) ---------- */
-let ac = null;
+let ac = null, master = null, unlocked = false;
+/* Safari only lets a page start audio from a finger lift or a click, so unlock on those too.
+   Note: on iPhone, web audio follows the ring/silent switch. */
 function audio() {
-  if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; } }
+  if (!ac) {
+    try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
+    const comp = ac.createDynamicsCompressor();
+    master = ac.createGain(); master.gain.value = .9;
+    master.connect(comp).connect(ac.destination);
+  }
   if (ac.state === 'suspended') ac.resume().catch(() => {});
+  if (!unlocked) {
+    const src = ac.createBufferSource(); src.buffer = ac.createBuffer(1, 1, 22050);
+    src.connect(ac.destination); src.start(0); unlocked = true;
+  }
 }
-function tone(f, dur, type = 'sine', vol = .08, slide = 0, delay = 0) {
+['pointerup', 'touchend', 'click', 'keydown'].forEach(t => addEventListener(t, audio, { capture: true, passive: true }));
+function tone(f, dur, type = 'sine', vol = .2, slide = 0, delay = 0) {
   if (!ac || prefs.muted) return;
   const t = ac.currentTime + delay, o = ac.createOscillator(), g = ac.createGain();
   o.type = type; o.frequency.setValueAtTime(f, t);
   if (slide) o.frequency.exponentialRampToValueAtTime(f * slide, t + dur);
-  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
-  o.connect(g).connect(ac.destination); o.start(t); o.stop(t + dur + .02);
+  g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .012); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+  o.connect(g).connect(master); o.start(t); o.stop(t + dur + .03);
 }
 const sfx = {
-  place: () => { tone(520, .12, 'triangle', .1, 1.6); },
-  mark: () => tone(300, .05, 'sine', .05),
-  hint: () => { tone(660, .1, 'sine', .06); tone(880, .12, 'sine', .06, 0, .09); },
-  /* a little two-part "boof" and a happy arpeggio */
-  win: () => { tone(220, .14, 'sawtooth', .05, .6); tone(200, .16, 'sawtooth', .05, .55, .2); [523, 659, 784, 1047].forEach((f, i) => tone(f, .18, 'triangle', .07, 0, .45 + i * .11)); }
+  /* a round "boop" as a Stormy lands */
+  place: () => { tone(420, .2, 'sine', .32, 1.55); tone(840, .12, 'triangle', .1, 1.3, .02); },
+  mark: () => tone(950, .07, 'triangle', .18),
+  hint: () => { tone(660, .22, 'sine', .22); tone(990, .3, 'sine', .2, 0, .1); },
+  oops: () => { tone(330, .16, 'triangle', .22); tone(250, .24, 'triangle', .22, 0, .14); },
+  /* two little "arf"s and a happy tune */
+  win: () => {
+    tone(520, .11, 'square', .1, .55); tone(560, .13, 'square', .1, .5, .17);
+    [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, .26, 'triangle', .24, 0, .45 + i * .12));
+  }
 };
 const muteBtn = $('#mute');
 const syncMute = () => { muteBtn.textContent = prefs.muted ? 'Sound off' : 'Sound on'; muteBtn.setAttribute('aria-pressed', String(!prefs.muted)); };
@@ -624,7 +643,7 @@ document.querySelectorAll('[data-n]').forEach(b => b.addEventListener('click', (
   audio(); ask(`Start a new ${LEVEL[n]} puzzle? This one will be lost.`, 'New puzzle', () => newPuzzle(n));
 }));
 $('#newBtn').addEventListener('click', () => { audio(); ask('Start a new puzzle? This one will be lost.', 'New puzzle', () => newPuzzle(P.n)); });
-$('#clear').addEventListener('click', () => ask('Clear every Frenchie and ✕ from this puzzle?', 'Clear', () => { pushUndo(); cells.fill(EMPTY); clearHint(); render(); saveGame(); setStatus('Board cleared. The clock keeps running.'); }));
+$('#clear').addEventListener('click', () => ask('Clear every Stormy and ✕ from this puzzle?', 'Clear', () => { pushUndo(); cells.fill(EMPTY); clearHint(); render(); saveGame(); setStatus('Board cleared. The clock keeps running.'); }));
 $('#undo').addEventListener('click', undo);
 $('#hint').addEventListener('click', () => { audio(); hint(); });
 $('#winNew').addEventListener('click', () => newPuzzle(P.n));
