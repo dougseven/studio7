@@ -1,0 +1,1026 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#04070d">
+<title>Rimfall</title>
+<meta name="claude:search" content="Rimfall is a 3D tube shooter arcade game built with Three.js. You slide a glowing ship around the rim of a neon well, shoot down its lanes at enemies climbing toward you, then dive into a deeper, faster well with a new shape. It plays with keyboard and mouse on a computer and with a rotary finger dial on phones and tablets. It has an Overcharge blast that clears the well, synthesized sound, and a top 10 high-score list kept on each device.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--c1:#2ef2ff;--c2:#ff3d7f;--gold:#fff3c4;--ink:#e8f6ff;--dim:rgba(232,246,255,.62);--bg:#04070d}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.5 "Chakra Petch",system-ui,sans-serif;overflow:hidden;overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+#gl{display:block;position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+#flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none}
+.ov{position:fixed;inset:0;display:grid;overflow:auto;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));background:rgba(4,7,13,.45);touch-action:pan-y;z-index:5}
+[hidden]{display:none!important}
+.card{margin:auto;text-align:center;max-width:540px;padding:28px 24px;border-radius:20px;background:rgba(4,9,18,.74);border:1px solid rgba(95,184,255,.22);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+h1,h2{line-height:1.05;margin:0 0 8px;font-weight:700;color:#fff}
+h1{font-size:clamp(44px,10vw,64px);text-shadow:0 0 22px rgba(46,242,255,.8)}
+h1 b{color:var(--c2);text-shadow:0 0 22px rgba(255,61,127,.8)}
+h2{font-size:clamp(32px,7vw,46px)}
+p{margin:0 0 14px;color:var(--dim)}
+.go{display:block;margin:18px auto 6px;padding:12px 44px;min-height:50px;font:700 20px/1 "Chakra Petch",system-ui,sans-serif;color:#03151b;background:var(--c1);border:0;border-radius:999px;box-shadow:0 0 26px rgba(46,242,255,.5);cursor:pointer}
+.go.alt{background:none;color:var(--ink);box-shadow:none;border:1px solid rgba(232,246,255,.3);font-size:17px;padding:10px 32px}
+button:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:18px 0 6px}
+.row .go{margin:0}
+.sm{font-size:14px}
+.foes{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 14px;margin:4px 0 2px;font-size:14px;color:var(--dim)}
+.foes span::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;background:var(--k);box-shadow:0 0 8px var(--k)}
+.bd{display:grid;grid-template-columns:1fr auto;gap:2px 18px;max-width:300px;margin:4px auto 12px;text-align:left;font-size:15px;color:var(--dim)}
+.bd b{font-weight:500;color:var(--ink);text-align:right;font-variant-numeric:tabular-nums}
+.bd .tot{font-size:22px;font-weight:700;color:var(--gold);border-top:1px solid rgba(232,246,255,.2);padding-top:4px;margin-top:4px}
+.new{color:var(--c1);font-weight:700;margin:0 0 6px}
+.save{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;margin:0 0 6px}
+.save label{width:100%;font-size:14px;color:var(--dim)}
+input{font:inherit;font-size:16px;width:12em;max-width:100%;min-height:44px;padding:8px 14px;border-radius:12px;border:1px solid rgba(232,246,255,.3);background:rgba(255,255,255,.06);color:#fff;-webkit-user-select:text;user-select:text}
+input:focus-visible{outline:2px solid var(--c1);outline-offset:2px}
+.save button,.mini{min-height:44px;padding:0 18px;font:700 15px "Chakra Petch",system-ui,sans-serif;border-radius:999px;cursor:pointer}
+.save button{border:0;background:var(--c1);color:#03151b}
+.mini{background:none;border:1px solid rgba(232,246,255,.3);color:var(--ink);font-weight:500}
+.mini.warn{border-color:var(--c2);color:var(--c2)}
+.wide{max-width:600px;width:100%}
+.tbl{width:100%;border-collapse:collapse;font-size:14px;margin:6px 0 12px;text-align:left}
+.tbl th{font-weight:500;font-size:13px;color:var(--dim);padding:4px 6px;border-bottom:1px solid rgba(232,246,255,.18)}
+.tbl td{padding:7px 6px;border-bottom:1px solid rgba(232,246,255,.07);vertical-align:top}
+.tbl .n{text-align:right;font-variant-numeric:tabular-nums}
+.tbl .nm{max-width:8.5em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#fff}
+.tbl small{display:block;font-size:13px;color:var(--dim)}
+.tbl tr.me td{background:rgba(46,242,255,.13)}
+.tbl tr:first-child td.n:first-child{color:var(--gold);font-weight:700}
+.empty{padding:18px 0;color:var(--dim)}
+#resetBox{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;font-size:14px;color:var(--dim)}
+.keys{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:4px;font-size:14px;color:var(--dim)}
+kbd{font:inherit;font-weight:700;color:var(--ink);border:1px solid rgba(232,246,255,.3);border-radius:6px;padding:0 6px}
+#hud{position:fixed;top:max(12px,env(safe-area-inset-top));left:max(14px,env(safe-area-inset-left));pointer-events:none;line-height:1.1;z-index:2}
+#score{font-size:clamp(26px,5vw,34px);font-weight:700;color:#fff;font-variant-numeric:tabular-nums;text-shadow:0 0 14px rgba(46,242,255,.6)}
+#meta{display:flex;gap:12px;align-items:center;font-size:14px;color:var(--dim);margin-top:4px}
+#lives{display:flex;gap:5px}
+#lives i{width:11px;height:13px;background:var(--c1);clip-path:polygon(50% 100%,0 35%,50% 0,100% 35%)}
+.top{position:fixed;top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));display:flex;gap:8px;z-index:2}
+.top button{min-height:44px;padding:0 16px;font:500 14px "Chakra Petch",system-ui,sans-serif;color:var(--ink);background:rgba(4,9,18,.6);border:1px solid rgba(232,246,255,.22);border-radius:999px;cursor:pointer}
+#oc{position:fixed;left:50%;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;align-items:center;gap:10px;min-height:50px;padding:6px 20px;border-radius:999px;border:1px solid rgba(232,246,255,.25);background:rgba(4,9,18,.66);color:var(--dim);font:500 14px "Chakra Petch",system-ui,sans-serif;cursor:pointer;touch-action:manipulation;z-index:2;white-space:nowrap}
+#oc .bar{width:clamp(80px,24vw,170px);height:8px;border-radius:99px;background:rgba(232,246,255,.14);overflow:hidden}
+#oc i{display:block;height:100%;width:0;background:var(--c2);border-radius:99px}
+#oc.ready{color:#fff;font-weight:700;border-color:var(--c2);box-shadow:0 0 26px rgba(255,61,127,.65)}
+#oc.ready i{background:var(--gold)}
+#msg{position:fixed;left:0;right:0;top:24%;text-align:center;pointer-events:none;opacity:0;transition:opacity .25s;z-index:1;padding:0 16px}
+#msg.on{opacity:1}
+#msg b{display:block;font-size:clamp(32px,7vw,50px);line-height:1.05;color:#fff;text-shadow:0 0 22px var(--mc,#2ef2ff)}
+#msg span{display:block;margin-top:6px;font-size:clamp(15px,3.4vw,19px);color:var(--gold)}
+@media (max-width:480px){.card{padding:20px 14px}.tbl{font-size:13px}.tbl td,.tbl th{padding:6px 4px}}
+@media (max-height:520px){.card{padding:14px 20px;max-width:780px}h1{font-size:38px}h2{font-size:30px}p{margin-bottom:6px}.go{margin:10px auto 4px;min-height:44px;padding:8px 36px;font-size:18px}.keys{margin-top:8px;font-size:13px}#msg{top:18%}}
+</style>
+</head>
+<body>
+<canvas id="gl" aria-label="Game well"></canvas>
+<div id="flash"></div>
+<div id="msg" aria-live="polite"><b id="msgT"></b><span id="msgS"></span></div>
+<div id="hud" hidden><div id="score">0</div><div id="meta"><span id="well">Well 1</span><span id="lives"></span></div></div>
+<div class="top"><button id="pauseBtn" type="button" hidden>Pause</button><button id="mute" type="button">Sound on</button></div>
+<button id="oc" type="button" hidden aria-label="Overcharge"><span id="ocL">Overcharge</span><span class="bar"><i id="ocFill"></i></span></button>
+
+<section id="menu" class="ov"><div class="card">
+  <h1>Rim<b>fall</b></h1>
+  <p>Hold the rim of a neon well and shoot down the lanes at everything climbing toward you. Clear the well, dive, and the next one is deeper and faster.</p>
+  <div class="foes" aria-label="Enemies">
+    <span style="--k:#ff3df0">Climber</span><span style="--k:#ffe14a">Hopper</span><span style="--k:#ff5a3d">Charger</span><span style="--k:#ff9f1c">Splitter</span><span style="--k:#5cff8a">Seeder</span>
+  </div>
+  <div class="row"><button type="button" id="start" class="go">Start</button><button type="button" id="hs1" class="go alt">High scores</button></div>
+  <ul class="keys" id="tkeys" hidden>
+    <li>Circle a finger around the middle of the screen like a dial. Your ship follows it.</li>
+    <li>You fire while your finger is down</li>
+    <li>Tap <b>Overcharge</b> at the bottom when it glows to clear the well</li>
+  </ul>
+  <ul class="keys" id="kkeys">
+    <li><kbd>A</kbd> <kbd>D</kbd> or <kbd>←</kbd> <kbd>→</kbd> move · or aim with the mouse</li>
+    <li><kbd>Space</kbd> fire (hold) · <kbd>E</kbd> or click: Overcharge</li>
+    <li><kbd>P</kbd> or <kbd>Esc</kbd> pause · <kbd>M</kbd> sound · <kbd>Enter</kbd> start</li>
+  </ul>
+</div></section>
+
+<section id="pause" class="ov" hidden><div class="card">
+  <h2>Paused</h2>
+  <button type="button" id="resume" class="go">Resume</button>
+  <button type="button" id="quit1" class="go alt">Quit to menu</button>
+</div></section>
+
+<section id="over" class="ov" hidden><div class="card">
+  <h2>Game over</h2>
+  <p id="final"></p>
+  <div id="bd" class="bd"></div>
+  <form id="saveForm" class="save" hidden>
+    <p class="new" id="newRank">New high score</p>
+    <label for="nameIn">Your name for the leaderboard</label>
+    <input id="nameIn" maxlength="12" autocomplete="nickname" enterkeyhint="done" spellcheck="false" placeholder="Player">
+    <button type="submit">Save</button>
+  </form>
+  <p id="rankNote" class="sm" hidden></p>
+  <div class="row">
+    <button type="button" id="again" class="go">Play again</button>
+    <button type="button" id="hs2" class="go alt">High scores</button>
+    <button type="button" id="quit2" class="go alt">Menu</button>
+  </div>
+</div></section>
+
+<section id="scores" class="ov" hidden><div class="card wide">
+  <h2>High scores</h2>
+  <p class="sm">Top 10 games, saved on this device, with the deepest well each one reached.</p>
+  <div id="board"></div>
+  <div id="resetBox">
+    <button type="button" id="reset" class="mini">Reset scores</button>
+    <span id="confirmReset" hidden>Clear every score on this device? <button type="button" id="yesReset" class="mini warn">Clear</button> <button type="button" id="noReset" class="mini">Keep</button></span>
+  </div>
+  <div class="row"><button type="button" id="back" class="go">Back</button></div>
+</div></section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const $ = s => document.querySelector(s);
+if (!window.THREE) {
+  $('#menu p').textContent = 'The 3D engine could not load. Check your connection and reload.';
+  $('#start').hidden = true;
+} else {
+
+/* ---------- constants ---------- */
+const D = 30, BOT = .38, SEG = 10, TAU = Math.PI * 2, CAMY = 2.4, LOOKY = .4;
+const ARRIVE = 1.1, DIVE = 1.7, CLEAR = .9, DEAD = 1.8, BSPD = 2.5, MAXB = 7;
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const touchUI = matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const ease = t => t * t * (3 - 2 * t);
+const rnd = (a, b) => a + Math.random() * (b - a);
+const sc = d => 1 - d * (1 - BOT);
+
+/* ---------- well shapes (vertices run counter-clockwise; open shapes run left to right) ---------- */
+const poly = (n, r, rot) => Array.from({ length: n }, (_, k) => { const a = rot + k * TAU / n; return [Math.cos(a) * r, Math.sin(a) * r]; });
+const star = (n, r1, r2, rot) => Array.from({ length: n * 2 }, (_, k) => { const a = rot + k * Math.PI / n, r = k % 2 ? r2 : r1; return [Math.cos(a) * r, Math.sin(a) * r]; });
+const polar = (f, from = 0, to = TAU, open = false, n = 128) => Array.from({ length: open ? n + 1 : n }, (_, k) => { const a = from + (to - from) * k / n, r = f(a); return [Math.cos(a) * r, Math.sin(a) * r]; });
+const WELLS = [
+  { N: 16, closed: true, v: () => polar(() => 10, -Math.PI / 2 - Math.PI / 16, 1.5 * Math.PI - Math.PI / 16) },
+  { N: 16, closed: true, v: () => poly(4, 11.5, -3 * Math.PI / 4) },
+  { N: 14, closed: false, v: () => [[-8, 6], ...Array.from({ length: 33 }, (_, k) => { const a = Math.PI + Math.PI * k / 32; return [Math.cos(a) * 8, Math.sin(a) * 8 - 1]; }), [8, 6]] },
+  { N: 16, closed: true, v: () => [[1, -2], [1, -1], [2, -1], [2, 1], [1, 1], [1, 2], [-1, 2], [-1, 1], [-2, 1], [-2, -1], [-1, -1], [-1, -2]].map(([x, y]) => [x * 4.4, y * 4.4]) },
+  { N: 12, closed: false, v: () => [[-12, 4], [0, -8], [12, 4]] },
+  { N: 15, closed: true, v: () => poly(3, 11, Math.PI / 2) },
+  { N: 16, closed: true, v: () => Array.from({ length: 128 }, (_, k) => { const a = -Math.PI / 2 + TAU * k / 128, c = Math.cos(a); return [11 * c, 7.5 * Math.sin(a) * (.42 + .58 * Math.abs(c))]; }) },
+  { N: 12, closed: false, v: () => Array.from({ length: 65 }, (_, k) => { const x = -13 + 26 * k / 64; return [x, -5 + 2.4 * Math.sin(x * .55)]; }) },
+  { N: 20, closed: true, v: () => star(5, 11, 5, Math.PI / 2) },
+  { N: 18, closed: true, v: () => poly(6, 10.5, 4 * Math.PI / 3) },
+  { N: 14, closed: false, v: () => polar(() => 10, .75 * Math.PI, 2.25 * Math.PI, true, 96) },
+  { N: 18, closed: true, v: () => polar(a => 8 + 3.3 * Math.cos(3 * a + 1.5 * Math.PI)) },
+  { N: 16, closed: true, v: () => [[0, -10], [13, 0], [0, 10], [-13, 0]] },
+  { N: 12, closed: false, v: () => Array.from({ length: 7 }, (_, k) => [-12 + 4 * k, k % 2 ? -3.5 : -7.5]) },
+  { N: 16, closed: true, v: () => star(8, 11, 8, -Math.PI / 2) },
+  { N: 16, closed: true, v: () => poly(8, 10.5, -5 * Math.PI / 8) }
+];
+const PAL = [0x2ef2ff, 0x7c5cff, 0x3dff9e, 0xff3d7f, 0xffb02e, 0x2e8bff, 0xc04dff, 0x00e0c6, 0xff6a3d, 0x4dd2ff, 0xb6ff3d, 0xff4fd8, 0x3dffea, 0xffd43d, 0x6a7dff, 0xff3d5a];
+
+/* even spacing along the outline, so every lane is the same width */
+function resample(v, closed, N) {
+  const segs = [], n = v.length, m = closed ? n : n - 1;
+  let L = 0;
+  for (let i = 0; i < m; i++) { const a = v[i], b = v[(i + 1) % n], l = Math.hypot(b[0] - a[0], b[1] - a[1]); segs.push({ a, b, l, s: L }); L += l; }
+  const out = [];
+  let j = 0;
+  for (let k = 0, cnt = closed ? N : N + 1; k < cnt; k++) {
+    const t = Math.min(L, k * L / N);
+    while (j < segs.length - 1 && segs[j].s + segs[j].l < t - 1e-7) j++;
+    const { a, b, l, s } = segs[j], u = l ? clamp((t - s) / l, 0, 1) : 0;
+    out.push(new THREE.Vector2(a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u));
+  }
+  return out;
+}
+
+/* ---------- prefs ---------- */
+const S = { name: '' };
+try { const p = JSON.parse(localStorage.getItem('rimfall') || '{}'); if (typeof p.name === 'string') S.name = p.name.slice(0, 12); } catch (e) {}
+const savePrefs = () => { try { localStorage.setItem('rimfall', JSON.stringify({ name: S.name || '' })); } catch (e) {} };
+
+/* ---------- renderer / scene ---------- */
+const canvas = $('#gl');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x04070d);
+scene.fog = new THREE.Fog(0x04070d, 40, 130);
+const camera = new THREE.PerspectiveCamera(55, 1, .1, 400);
+const camBase = new THREE.Vector3(0, CAMY, 40);
+scene.add(new THREE.AmbientLight(0xffffff, .35));
+const key = new THREE.DirectionalLight(0xffffff, .8); key.position.set(4, 12, 30); scene.add(key);
+
+function glowTexture() {
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  const g = c.getContext('2d'), r = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(.22, 'rgba(255,255,255,.5)'); r.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = r; g.fillRect(0, 0, 128, 128);
+  return new THREE.CanvasTexture(c);
+}
+const glow = glowTexture();
+const haloMat = (color, opacity = .6) => new THREE.SpriteMaterial({ map: glow, color, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false });
+function bandTexture() {
+  const c = document.createElement('canvas'); c.width = 4; c.height = 64;
+  const g = c.getContext('2d');
+  g.fillStyle = '#8d8d8d'; g.fillRect(0, 0, 4, 64);
+  g.fillStyle = '#ffffff'; g.fillRect(0, 0, 4, 3);
+  g.fillStyle = '#b5b5b5'; g.fillRect(0, 3, 4, 3);
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
+}
+const bands = bandTexture();
+
+/* stars */
+{
+  const n = 900, pos = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * TAU, r = 45 + Math.random() * 80;
+    pos.set([Math.cos(a) * r, Math.sin(a) * r, 30 - Math.random() * 260], i * 3);
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  scene.add(new THREE.Points(g, new THREE.PointsMaterial({ color: 0x7fb2dd, size: .6, fog: false })));
+}
+
+/* ---------- the well ---------- */
+const wellGroup = new THREE.Group(); scene.add(wellGroup);
+const surfMat = new THREE.MeshBasicMaterial({ map: bands, vertexColors: true, side: THREE.DoubleSide });
+const addMat = () => new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 });
+const ribMat = addMat(), lipMat = addMat(), hiMat = addMat();
+const sweepMat = new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0 });
+let W = null, lipGeo = null, sweep = null, laneAng = [], dial = { x: 0, y: 0 };
+const hiGeo = new THREE.BufferGeometry();
+hiGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array((SEG + 1) * 6), 3));
+{
+  const c = new Float32Array((SEG + 1) * 6), idx = [];
+  for (let s = 0; s <= SEG; s++) { const b = .05 + .32 * (1 - s / SEG) ** 1.4; c.set([b, b, b, b, b, b], s * 6); }
+  for (let s = 0; s < SEG; s++) { const o = s * 2; idx.push(o, o + 1, o + 2, o + 1, o + 3, o + 2); }
+  hiGeo.setAttribute('color', new THREE.BufferAttribute(c, 3)); hiGeo.setIndex(idx);
+}
+const hiMesh = new THREE.Mesh(hiGeo, hiMat); hiMesh.frustumCulled = false; scene.add(hiMesh);
+let hiLane = -1;
+
+function geo(pos, col, idx, uv) {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  if (uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx); return g;
+}
+function buildWell(k) {
+  for (const c of [...wellGroup.children]) { wellGroup.remove(c); if (c.geometry) c.geometry.dispose(); if (c.isSprite) c.material.dispose(); }
+  const def = WELLS[k], pts = resample(def.v(), def.closed, def.N), P = pts.length, N = def.N;
+  const color = new THREE.Color(PAL[k]), lite = color.clone().lerp(new THREE.Color(0xffffff), .35);
+  W = { k, N, closed: def.closed, pts, lanes: [], color, start: 0 };
+  /* lanes and their local frames: x along the lane, y off the surface toward the middle, z down the well */
+  let low = Infinity;
+  for (let i = 0; i < N; i++) {
+    const a = pts[i], b = pts[(i + 1) % P];
+    const c0 = new THREE.Vector3((a.x + b.x) / 2, (a.y + b.y) / 2, 0), c1 = new THREE.Vector3(c0.x * BOT, c0.y * BOT, -D);
+    const F = c1.clone().sub(c0).normalize(), X = new THREE.Vector3(b.x - a.x, b.y - a.y, 0).normalize();
+    const Z = F.clone().addScaledVector(X, -F.dot(X)).normalize();
+    let Y = new THREE.Vector3().crossVectors(Z, X);
+    if (Y.x * -c0.x + Y.y * -c0.y < 0) { X.negate(); Y = new THREE.Vector3().crossVectors(Z, X); }
+    const q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(X, Y, Z));
+    W.lanes.push({ a, b, mid: c0, w: a.distanceTo(b), y: Y, q });
+    if (c0.y < low - .01) { low = c0.y; W.start = i; }
+  }
+  /* lane surfaces */
+  let pos = [], col = [], uv = [], idx = [];
+  for (let i = 0; i < N; i++) {
+    const { a, b } = W.lanes[i], base = pos.length / 3, par = i % 2 ? .78 : 1;
+    for (let s = 0; s <= SEG; s++) {
+      const d = s / SEG, f = sc(d), br = (.06 + .5 * (1 - d) ** 1.6) * par;
+      for (const p of [a, b]) { pos.push(p.x * f, p.y * f, -d * D); col.push(color.r * br, color.g * br, color.b * br); uv.push(p === a ? 0 : 1, d * 6); }
+    }
+    for (let s = 0; s < SEG; s++) { const o = base + s * 2; idx.push(o, o + 1, o + 2, o + 1, o + 3, o + 2); }
+  }
+  wellGroup.add(new THREE.Mesh(geo(pos, col, idx, uv), surfMat));
+  /* ribs between lanes */
+  pos = []; col = []; idx = [];
+  const tan = j => { const p = pts[(j - 1 + P) % P], n = pts[(j + 1) % P]; const t = (!W.closed && j === 0) ? pts[1].clone().sub(pts[0]) : (!W.closed && j === P - 1) ? pts[j].clone().sub(pts[j - 1]) : n.clone().sub(p); return t.normalize(); };
+  for (let j = 0; j < P; j++) {
+    const p = pts[j], t = tan(j), base = pos.length / 3, hw = .09;
+    for (let s = 0; s <= SEG; s++) {
+      const d = s / SEG, f = sc(d), br = .15 + .85 * (1 - d) ** 1.3;
+      for (const sgn of [-1, 1]) { pos.push((p.x + t.x * hw * sgn) * f, (p.y + t.y * hw * sgn) * f, -d * D); col.push(lite.r * br, lite.g * br, lite.b * br); }
+    }
+    for (let s = 0; s < SEG; s++) { const o = base + s * 2; idx.push(o, o + 1, o + 2, o + 1, o + 3, o + 2); }
+  }
+  wellGroup.add(new THREE.Mesh(geo(pos, col, idx), ribMat));
+  /* glowing lip around the rim */
+  pos = []; col = []; idx = [];
+  const nrm = j => { const t = tan(j); return new THREE.Vector2(t.y, -t.x); };
+  for (let j = 0; j < P; j++) {
+    const p = pts[j], n = nrm(j), o = p.clone().addScaledVector(n, .6);
+    pos.push(p.x, p.y, 0, o.x, o.y, 0); col.push(lite.r * 1.3, lite.g * 1.3, lite.b * 1.3, 0, 0, 0);
+    if (j < P - 1 || W.closed) { const a = j * 2, b = ((j + 1) % P) * 2; idx.push(a, a + 1, b, a + 1, b + 1, b); }
+  }
+  lipGeo = geo(pos, col, idx);
+  wellGroup.add(new THREE.Mesh(lipGeo, lipMat));
+  sweep = new THREE.Mesh(lipGeo, sweepMat); sweep.visible = false; wellGroup.add(sweep);
+  for (const p of pts) { const s = new THREE.Sprite(haloMat(lite, .7)); s.position.set(p.x, p.y, .05); s.scale.setScalar(1.3); wellGroup.add(s); }
+  if (W.closed) { const core = new THREE.Sprite(haloMat(color, .7)); core.position.set(0, 0, -D - .5); core.scale.setScalar(11); wellGroup.add(core); }
+  hiLane = -1;
+}
+
+/* positions in the well: x runs along the rim in lane units (lane i spans i..i+1), d runs 0 at the rim to 1 at the bottom */
+const laneOf = x => { const i = Math.floor(x); return W.closed ? ((i % W.N) + W.N) % W.N : clamp(i, 0, W.N - 1); };
+function posAt(x, d, lift, out) {
+  const L = W.lanes[laneOf(x)], f = sc(d);
+  let u = x - Math.floor(x);
+  if (!W.closed) u = x < 0 ? 0 : x >= W.N ? 1 : u;
+  out.set((L.a.x + (L.b.x - L.a.x) * u) * f, (L.a.y + (L.b.y - L.a.y) * u) * f, -d * D);
+  if (lift) out.addScaledVector(L.y, lift * L.w * f);
+  return out;
+}
+function quatAt(x, out) {
+  const c = x - .5, i0 = Math.floor(c);
+  return out.copy(W.lanes[laneOf(i0 + .5)].q).slerp(W.lanes[laneOf(i0 + 1.5)].q, c - i0);
+}
+const widthAt = x => W.lanes[laneOf(x)].w;
+const laneGap = (a, b) => { let d = b - a; if (W.closed) d = ((d % W.N) + W.N * 1.5) % W.N - W.N / 2; return d; };
+function setHighlight(i) {
+  if (i === hiLane) return; hiLane = i;
+  const { a, b } = W.lanes[i], arr = hiGeo.attributes.position.array;
+  for (let s = 0; s <= SEG; s++) { const d = s / SEG, f = sc(d); arr.set([a.x * f, a.y * f, -d * D, b.x * f, b.y * f, -d * D], s * 6); }
+  hiGeo.attributes.position.needsUpdate = true;
+}
+
+/* ---------- models ---------- */
+const solid = (emissive, k = .9) => new THREE.MeshStandardMaterial({ color: 0x10131c, emissive, emissiveIntensity: k, roughness: .4, metalness: .3, flatShading: true });
+const ship = new THREE.Group();
+{
+  const body = new THREE.Mesh(new THREE.OctahedronGeometry(1, 0), solid(0x2ef2ff, 1)); body.scale.set(.24, .13, .46); body.position.z = .06;
+  const finGeo = new THREE.BoxGeometry(.36, .05, .14), finMat = solid(0x2ef2ff, .7);
+  ship.add(body);
+  for (const s of [-1, 1]) {
+    const fin = new THREE.Mesh(finGeo, finMat); fin.position.set(s * .27, -.02, -.16); fin.rotation.y = s * .55; ship.add(fin);
+    const tip = new THREE.Sprite(haloMat(0xfff3c4, .9)); tip.position.set(s * .43, 0, -.27); tip.scale.setScalar(.22); ship.add(tip);
+  }
+  const edges = new THREE.LineSegments(new THREE.EdgesGeometry(body.geometry), new THREE.LineBasicMaterial({ color: 0xcffcff }));
+  edges.scale.copy(body.scale); edges.position.copy(body.position); ship.add(edges);
+  const h = new THREE.Sprite(haloMat(0x2ef2ff, .55)); h.scale.setScalar(1.5); ship.add(h);
+}
+scene.add(ship);
+
+const coneUp = new THREE.ConeGeometry(.2, .62, 4); coneUp.rotateX(-Math.PI / 2);
+const TYPES = {
+  climber: { pts: 150, color: 0xff3df0, geo: new THREE.IcosahedronGeometry(.27, 0), spd: .11 },
+  hopper: { pts: 200, color: 0xffe14a, geo: new THREE.TetrahedronGeometry(.34), spd: .085 },
+  charger: { pts: 250, color: 0xff5a3d, geo: coneUp, spd: .06 },
+  splitter: { pts: 100, color: 0xff9f1c, geo: new THREE.DodecahedronGeometry(.3), spd: .07 },
+  seeder: { pts: 300, color: 0x5cff8a, geo: new THREE.TorusGeometry(.24, .08, 8, 20), spd: .09 }
+};
+for (const T of Object.values(TYPES)) { T.mat = solid(T.color); T.halo = haloMat(T.color, .5); }
+const mineGeo = new THREE.SphereGeometry(.13, 14, 10), mineMat = solid(0x5cff8a, 1.2), mineHalo = haloMat(0x5cff8a, .7);
+const sparkGeo = new THREE.OctahedronGeometry(.1), sparkMat = new THREE.MeshBasicMaterial({ color: 0xfff3c4 }), sparkHalo = haloMat(0xffd27a, .9);
+const shotGeo = new THREE.OctahedronGeometry(.1); shotGeo.scale(1, 1, 2.4);
+const shotMat = new THREE.MeshBasicMaterial({ color: 0xcffcff }), shotHalo = haloMat(0x2ef2ff, .8);
+function thing(g, m, h, hs) { const o = new THREE.Group(), mesh = new THREE.Mesh(g, m); o.add(mesh); const s = new THREE.Sprite(h); s.scale.setScalar(hs); o.add(s); scene.add(o); return { o, mesh }; }
+
+/* particles */
+const PN = 900, pPos = new Float32Array(PN * 3).fill(9999), pCol = new Float32Array(PN * 3), pBase = new Float32Array(PN * 3), pVel = new Float32Array(PN * 3), pLife = new Float32Array(PN), pMax = new Float32Array(PN);
+const pGeo = new THREE.BufferGeometry();
+pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+pGeo.setAttribute('color', new THREE.BufferAttribute(pCol, 3));
+const parts = new THREE.Points(pGeo, new THREE.PointsMaterial({ size: .7, map: glow, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+parts.frustumCulled = false; scene.add(parts);
+let pNext = 0;
+const tmpC = new THREE.Color();
+function burst(p, color, n, spd) {
+  tmpC.set(color);
+  for (let k = 0; k < n; k++) {
+    const i = pNext; pNext = (pNext + 1) % PN;
+    const th = Math.random() * TAU, z = Math.random() * 2 - 1, r = Math.sqrt(1 - z * z), v = spd * (.25 + Math.random() * .75);
+    pPos.set([p.x, p.y, p.z], i * 3);
+    pVel.set([Math.cos(th) * r * v, Math.sin(th) * r * v, z * v], i * 3);
+    pBase.set([tmpC.r, tmpC.g, tmpC.b], i * 3);
+    pLife[i] = pMax[i] = .45 + Math.random() * .6;
+  }
+}
+function updateParts(dt) {
+  const damp = Math.exp(-dt * 2.4);
+  for (let i = 0; i < PN; i++) {
+    if (pLife[i] <= 0) continue;
+    pLife[i] -= dt; const j = i * 3;
+    if (pLife[i] <= 0) { pPos[j] = 9999; continue; }
+    pVel[j] *= damp; pVel[j + 1] *= damp; pVel[j + 2] *= damp;
+    pPos[j] += pVel[j] * dt; pPos[j + 1] += pVel[j + 1] * dt; pPos[j + 2] += pVel[j + 2] * dt;
+    const f = Math.min(1, pLife[i] / pMax[i] * 1.8);
+    pCol[j] = pBase[j] * f; pCol[j + 1] = pBase[j + 1] * f; pCol[j + 2] = pBase[j + 2] * f;
+  }
+  pGeo.attributes.position.needsUpdate = true; pGeo.attributes.color.needsUpdate = true;
+}
+
+/* ---------- game state ---------- */
+let phase = 'arrive', phaseT = 0, demo = true, paused = false, t = 0;
+let wave = 1, score = 0, lives = 3, nextLife = 20000, oc = 0, mul = 1, lostHere = false, pendingNext = false;
+let shipS = .5, shipD = 0, shipVis = true, invuln = 0, fireCD = 0, target = null, shake = 0, flashV = 0, wellFlash = 0, sweepT = -1, scroll = 0;
+let queue = [], spawnT = 0, maxAlive = 5, spawnGap = 1.2, msgT = 0;
+const enemies = [], bullets = [], sparks = [], mines = [];
+const keys = {}, touches = new Set();
+let steerId = null, mouseActive = false;
+const V = new THREE.Vector3(), Q = new THREE.Quaternion();
+
+/* ---------- audio ---------- */
+let ac = null, muted = false, noiseBuf = null;
+function audio() {
+  if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; } }
+  if (ac.state === 'suspended') ac.resume().catch(() => {});
+}
+function tone(f, dur, type = 'square', vol = .1, slide = 0, delay = 0) {
+  if (!ac || muted || demo) return;
+  const t0 = ac.currentTime + delay, o = ac.createOscillator(), g = ac.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, t0);
+  if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, f * slide), t0 + dur);
+  g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(.0001, t0 + dur);
+  o.connect(g).connect(ac.destination); o.start(t0); o.stop(t0 + dur + .02);
+}
+function noise(dur, vol, f = 1800) {
+  if (!ac || muted || demo) return;
+  if (!noiseBuf) { noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+  const t0 = ac.currentTime, s = ac.createBufferSource(), fl = ac.createBiquadFilter(), g = ac.createGain();
+  s.buffer = noiseBuf; fl.type = 'lowpass'; fl.frequency.setValueAtTime(f, t0); fl.frequency.exponentialRampToValueAtTime(60, t0 + dur);
+  g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(.0001, t0 + dur);
+  s.connect(fl).connect(g).connect(ac.destination); s.start(t0); s.stop(t0 + dur + .02);
+}
+const sfx = {
+  fire: () => tone(1250, .06, 'square', .025, .45),
+  hit: () => { noise(.18, .16, 2600); tone(300, .12, 'sawtooth', .04, .4); },
+  small: () => tone(900, .06, 'triangle', .06, .5),
+  spark: () => tone(1500, .05, 'sine', .035, .7),
+  mine: () => tone(520, .09, 'triangle', .06, 1.4),
+  rim: () => tone(170, .14, 'square', .05, 1.6),
+  grab: () => tone(1400, .05, 'square', .05),
+  die: () => { noise(.9, .3, 1400); tone(240, .9, 'sawtooth', .07, .12); },
+  ready: () => { tone(660, .1, 'sine', .07); tone(990, .16, 'sine', .07, 0, .1); },
+  over: () => { noise(1, .3, 3000); tone(70, 1, 'square', .1, 6); },
+  dive: () => { tone(110, DIVE, 'sawtooth', .05, 9); noise(DIVE, .05, 900); },
+  clear: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, .18, 'square', .055, 0, i * .09)),
+  life: () => [784, 988, 1175, 1568].forEach((f, i) => tone(f, .14, 'triangle', .08, 0, i * .07)),
+  end: () => [392, 330, 262, 196].forEach((f, i) => tone(f, .3, 'triangle', .1, 0, i * .18))
+};
+
+/* ---------- waves ---------- */
+const wellNo = w => (w - 1) % 16 + 1, loopNo = w => Math.floor((w - 1) / 16) + 1;
+function makeQueue(w) {
+  const k = wellNo(w), loop = loopNo(w), all = loop > 1;
+  const pool = [['climber', 5]];
+  if (all || k >= 2) pool.push(['hopper', 3]);
+  if (all || k >= 3) pool.push(['splitter', 2]);
+  if (all || k >= 4) pool.push(['charger', 2]);
+  if (all || k >= 5) pool.push(['seeder', 1]);
+  const total = pool.reduce((s, p) => s + p[1], 0), q = ['climber', 'climber'];
+  let seeders = 0;
+  for (let n = Math.min(8 + 2 * w, 40); q.length < n;) {
+    let r = Math.random() * total, ty = 'climber';
+    for (const [name, wt] of pool) { if ((r -= wt) < 0) { ty = name; break; } }
+    if (ty === 'seeder' && ++seeders > 2) ty = 'climber';
+    q.push(ty);
+  }
+  return q;
+}
+function clearThings(withMines) {
+  for (const arr of withMines ? [enemies, bullets, sparks, mines] : [enemies, bullets, sparks]) { for (const e of arr) { scene.remove(e.o); if (e.type === 'charger') e.mesh.material.dispose(); } arr.length = 0; }
+}
+function startWell(w) {
+  wave = w;
+  const k = wellNo(w) - 1, loop = loopNo(w);
+  clearThings(true);
+  buildWell(k); fit();
+  mul = (1 + k * .055) * (1 + .3 * (loop - 1));
+  maxAlive = Math.min(4 + w, 12); spawnGap = Math.max(.45, 1.3 - w * .05);
+  queue = makeQueue(w); spawnT = .6;
+  shipS = W.start + .5; shipD = 0; shipVis = true; target = null; lostHere = false; pendingNext = false; invuln = 0;
+  ship.quaternion.copy(W.lanes[W.start].q);
+  phase = 'arrive'; phaseT = 0;
+  if (w > 1 || !demo) flashV = .85;
+  if (!demo) msg(`Well ${wellNo(w)}`, loop > 1 ? `Loop ${loop}, faster` : '', 1.8, PAL[k]);
+}
+
+/* ---------- entities ---------- */
+function spawnEnemy(type, lane, d = 1, rim = false) {
+  const T = TYPES[type], th = thing(T.geo, type === 'charger' ? T.mat.clone() : T.mat, T.halo, 1.3);
+  enemies.push({
+    type, lane: lane ?? Math.floor(Math.random() * W.N), d, rim, hop: null, ...th, age: 0, grab: 0, crawlT: .25,
+    hopT: rnd(.6, 1.4), fireT: rnd(2, 5), mineT: .5, st: 0, stT: 0, chargeAt: rnd(.42, .75), back: false, spin: rnd(1.5, 3)
+  });
+}
+function startHop(e, dir, dur) {
+  let to = e.lane + dir;
+  if (W.closed) to = (to + W.N) % W.N;
+  else if (to < 0 || to >= W.N) { dir = -dir; to = e.lane + dir; if (to < 0 || to >= W.N) return; }
+  e.hop = { from: e.lane, to, dir, t: 0, dur };
+}
+const curLane = e => e.hop ? (e.hop.t < .5 ? e.hop.from : e.hop.to) : e.lane;
+const ex = e => e.hop ? e.hop.from + .5 + e.hop.dir * ease(Math.min(1, e.hop.t)) : e.lane + .5;
+function enemyPos(e, out) { return posAt(ex(e), e.d, .32 + (e.hop ? Math.sin(Math.PI * Math.min(1, e.hop.t)) * .6 : 0), out); }
+function addScore(n) {
+  if (demo) return;
+  score += n;
+  if (score >= nextLife) { nextLife += 20000; if (lives < 6) { lives++; msg('Extra life', '', 1.4, 0x2ef2ff); sfx.life(); } }
+}
+function chargeUp(v) {
+  if (oc >= 1) return;
+  oc = Math.min(1, oc + v);
+  if (oc >= 1) sfx.ready();
+}
+function killEnemy(e, blast) {
+  const i = enemies.indexOf(e); if (i < 0) return;
+  enemies.splice(i, 1); scene.remove(e.o); if (e.type === 'charger') e.mesh.material.dispose();
+  enemyPos(e, V); burst(V, TYPES[e.type].color, blast ? 26 : 40, 9);
+  addScore(TYPES[e.type].pts);
+  if (!blast) { chargeUp(.08); sfx.hit(); shake = Math.max(shake, .15); }
+  if (e.type === 'splitter') for (const s of [-1, 1]) {
+    let l = e.lane + s;
+    if (W.closed) l = (l + W.N) % W.N; else if (l < 0 || l >= W.N) continue;
+    spawnEnemy('climber', l, e.d, e.rim);
+    const c = enemies[enemies.length - 1]; c.age = .4; c.crawlT = .5;
+  }
+}
+function killThing(arr, x, color, pts) {
+  const i = arr.indexOf(x); if (i < 0) return;
+  arr.splice(i, 1); scene.remove(x.o);
+  posAt(x.lane + .5, x.d, .3, V); burst(V, color, 14, 6);
+  addScore(pts);
+}
+function killPlayer() {
+  if (!shipVis || phase === 'dead' || phase === 'over') return;
+  pendingNext = phase === 'dive';
+  posAt(shipS, shipD, .3, V);
+  burst(V, 0x2ef2ff, 160, 16); burst(V, 0xfff3c4, 60, 9);
+  shake = 1.1; sfx.die();
+  shipVis = false; phase = 'dead'; phaseT = 0; lostHere = true;
+  if (!demo) lives--;
+  for (const e of enemies) if (!(e.type === 'seeder' && e.back)) queue.unshift(e.type);
+  clearThings(false); spawnT = 1;
+}
+function overcharge() {
+  if (oc < 1 || phase !== 'play' || paused || !shipVis) return;
+  oc = 0; wellFlash = 1; sweepT = 0; shake = Math.max(shake, .8);
+  for (const e of [...enemies]) killEnemy(e, true);
+  for (const s of [...sparks]) killThing(sparks, s, 0xfff3c4, 25);
+  for (const m of [...mines]) killThing(mines, m, 0x5cff8a, 50);
+  sfx.over();
+}
+
+/* ---------- update ---------- */
+function steerShip(dt) {
+  const N = W.N;
+  let dir = 0;
+  if (!demo) dir = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0);
+  if (dir) { target = null; mouseActive = false; shipS += dir * 9 * dt; }
+  else {
+    const goal = (target != null ? target : Math.floor(shipS)) + .5, delta = laneGap(shipS, goal);
+    shipS += Math.sign(delta) * Math.min(Math.abs(delta), (target != null ? 26 : 8) * dt);
+  }
+  shipS = W.closed ? ((shipS % N) + N) % N : clamp(shipS, .5, N - .5);
+}
+function demoBrain() {
+  const me = laneOf(shipS);
+  if (phase === 'dive' || phase === 'clear') {
+    let best = me, bd = 99;
+    for (let i = 0; i < W.N; i++) {
+      if (mines.some(m => m.lane === i && m.d > shipD)) continue;
+      const g = Math.abs(laneGap(me, i)); if (g < bd) { bd = g; best = i; }
+    }
+    target = best; return;
+  }
+  let best = null, bs = 99;
+  for (const e of enemies) {
+    if (e.type === 'seeder' && e.back) continue;
+    const p = e.rim ? -1 + Math.abs(laneGap(me, e.lane)) / W.N : e.d;
+    if (p < bs) { bs = p; best = e; }
+  }
+  for (const s of sparks) if (s.d < .35 && s.d < bs) { bs = s.d; best = s; }
+  if (best) target = best.hop ? curLane(best) : best.lane;
+  if (oc >= 1 && enemies.some(e => e.rim)) overcharge();
+}
+function fire(dt) {
+  fireCD -= dt;
+  if (!shipVis || fireCD > 0 || bullets.length >= MAXB) return;
+  if (!(demo || keys.Space || touches.size)) return;
+  const lane = laneOf(shipS), b = thing(shotGeo, shotMat, shotHalo, 1.4);
+  b.lane = lane; b.d = b.pd = shipD; bullets.push(b);
+  fireCD = .11; sfx.fire();
+}
+function updBullets(dt) {
+  for (let i = bullets.length - 1; i >= 0; i--) {
+    const b = bullets[i];
+    b.pd = b.d; b.d += BSPD * dt;
+    const lo = b.pd - .045, hi = b.d + .045;
+    let hit = null, hd = 9, kind = 0;
+    for (const e of enemies) { if (curLane(e) === b.lane && e.d >= lo && e.d <= hi && e.d < hd) { hit = e; hd = e.d; kind = 0; } }
+    for (const m of mines) { if (m.lane === b.lane && m.d >= lo && m.d <= hi && m.d < hd) { hit = m; hd = m.d; kind = 1; } }
+    for (const s of sparks) { if (s.lane === b.lane && s.d >= lo - .03 && s.d <= hi && s.d < hd) { hit = s; hd = s.d; kind = 2; } }
+    if (hit || b.d >= 1) { bullets.splice(i, 1); scene.remove(b.o); }
+    if (!hit) continue;
+    if (kind === 0) killEnemy(hit);
+    else if (kind === 1) { killThing(mines, hit, 0x5cff8a, 50); chargeUp(.03); sfx.mine(); }
+    else { killThing(sparks, hit, 0xfff3c4, 25); sfx.spark(); }
+  }
+}
+function updEnemies(dt) {
+  const me = laneOf(shipS);
+  for (let i = enemies.length - 1; i >= 0; i--) {
+    const e = enemies[i];
+    if (!enemies.includes(e)) continue;
+    e.age += dt;
+    if (e.hop) { e.hop.t += dt / e.hop.dur; if (e.hop.t >= 1) { e.lane = e.hop.to; e.hop = null; } }
+    if (e.rim) {
+      e.crawlT -= dt;
+      if (!e.hop && e.crawlT <= 0) {
+        const g = laneGap(e.lane, me);
+        if (Math.abs(g) >= .5) startHop(e, Math.sign(g), Math.max(.14, .26 / mul));
+        e.crawlT = Math.max(.3, .78 / mul);
+      }
+      if (!e.hop && e.lane === me && shipVis && invuln <= 0) {
+        if (e.grab === 0) sfx.grab();
+        e.grab += dt;
+        if (e.grab > .3) return killPlayer();
+      } else e.grab = 0;
+      continue;
+    }
+    const T = TYPES[e.type], v = T.spd * mul * dt;
+    switch (e.type) {
+      case 'hopper':
+        e.d -= v; e.hopT -= dt;
+        if (e.hopT <= 0 && !e.hop) { startHop(e, Math.random() < .5 ? -1 : 1, .38); e.hopT = rnd(.8, 1.6) / Math.sqrt(mul); }
+        break;
+      case 'charger':
+        if (e.st === 0) { e.d -= v; if (e.d <= e.chargeAt) { e.st = 1; e.stT = .75; } }
+        else if (e.st === 1) { e.stT -= dt; e.mesh.material.emissiveIntensity = 1 + Math.abs(Math.sin(e.stT * 18)) * 2.5; if (e.stT <= 0) { e.st = 2; e.mesh.material.emissiveIntensity = 1.6; } }
+        else e.d -= .75 * mul * dt;
+        break;
+      case 'seeder':
+        if (!e.back) {
+          e.d -= v; e.mineT -= dt;
+          if (e.mineT <= 0 && e.d < .92 && mines.length < 14) {
+            const m = thing(mineGeo, mineMat, mineHalo, 1.6); m.lane = e.lane; m.d = e.d; m.ph = Math.random() * TAU; mines.push(m);
+            e.mineT = rnd(1.2, 1.8);
+          }
+          if (e.d <= .3) e.back = true;
+        } else {
+          e.d += v * 1.4;
+          if (e.d >= 1) { enemies.splice(i, 1); scene.remove(e.o); continue; }
+        }
+        break;
+      default: e.d -= v;
+    }
+    if ((e.type === 'climber' || e.type === 'hopper') && wave >= 2 && e.d > .25) {
+      e.fireT -= dt;
+      if (e.fireT <= 0) { const s = thing(sparkGeo, sparkMat, sparkHalo, 1.3); s.lane = curLane(e); s.d = e.d; sparks.push(s); e.fireT = rnd(3, 6.5) / Math.sqrt(mul); }
+    }
+    if (e.d <= 0 && e.type !== 'seeder') { e.d = 0; e.rim = true; e.crawlT = .35; sfx.rim(); }
+  }
+}
+function updSparks(dt) {
+  const me = laneOf(shipS);
+  for (let i = sparks.length - 1; i >= 0; i--) {
+    const s = sparks[i];
+    s.d -= .3 * Math.sqrt(mul) * dt;
+    if (s.d <= 0) {
+      sparks.splice(i, 1); scene.remove(s.o);
+      if (s.lane === me && shipVis && invuln <= 0) return killPlayer();
+      posAt(s.lane + .5, 0, .2, V); burst(V, 0xffd27a, 8, 4);
+    }
+  }
+}
+function update(dt) {
+  phaseT += dt; invuln -= dt;
+  if (msgT > 0 && (msgT -= dt) <= 0) $('#msg').classList.remove('on');
+  if (demo && shipVis) demoBrain();
+  if (shipVis && phase !== 'over') steerShip(dt);
+  switch (phase) {
+    case 'arrive':
+      if (phaseT >= ARRIVE) { phase = 'play'; phaseT = 0; }
+      break;
+    case 'play':
+      spawnT -= dt;
+      if (queue.length && spawnT <= 0 && enemies.length < maxAlive) { spawnEnemy(queue.shift()); spawnT = spawnGap * rnd(.7, 1.3); }
+      updEnemies(dt); if (phase !== 'play') break;
+      updSparks(dt); if (phase !== 'play') break;
+      fire(dt); updBullets(dt);
+      if (!queue.length && !enemies.length) {
+        for (const s of [...sparks]) killThing(sparks, s, 0xfff3c4, 0);
+        const bonus = (500 + 250 * wave) * (lostHere ? 1 : 2);
+        addScore(bonus);
+        if (!demo) { msg(`Well ${wellNo(wave)} clear`, `Bonus ${bonus.toLocaleString()}${lostHere ? '' : ', doubled for no lives lost'}`, 2.2, PAL[W.k]); sfx.clear(); }
+        phase = 'clear'; phaseT = 0;
+      }
+      break;
+    case 'clear':
+      fire(dt); updBullets(dt);
+      if (phaseT >= CLEAR) { phase = 'dive'; phaseT = 0; sfx.dive(); }
+      break;
+    case 'dive': {
+      const p = Math.min(1, phaseT / DIVE);
+      shipD = p * p * .98;
+      fire(dt); updBullets(dt);
+      const me = laneOf(shipS);
+      for (const m of mines) if (m.lane === me && Math.abs(m.d - shipD) < .03) return killPlayer();
+      if (p >= 1) startWell(wave + 1);
+      break;
+    }
+    case 'dead':
+      updBullets(dt);
+      if (phaseT >= DEAD) {
+        if (!demo && lives <= 0) gameOver();
+        else if (pendingNext) startWell(wave + 1);
+        else { phase = 'play'; phaseT = 0; shipVis = true; shipD = 0; invuln = 1.6; }
+      }
+      break;
+  }
+}
+
+/* ---------- render ---------- */
+function render(dt) {
+  t += dt;
+  scroll += dt * (phase === 'dive' ? 3.5 : .22);
+  bands.offset.y = scroll;
+  wellFlash *= Math.exp(-dt * 3.5);
+  const wf = 1 + wellFlash * 3; surfMat.color.setRGB(wf, wf, wf); ribMat.color.setRGB(wf, wf, wf);
+  if (sweepT >= 0) {
+    sweepT += dt / .55;
+    if (sweepT >= 1) { sweepT = -1; sweep.visible = false; }
+    else { const d = sweepT; sweep.visible = true; sweep.position.z = -d * D; sweep.scale.set(sc(d), sc(d), 1); sweepMat.opacity = 1 - d; }
+  }
+  /* ship */
+  const lane = laneOf(shipS);
+  setHighlight(lane);
+  hiMesh.visible = shipVis;
+  ship.visible = shipVis && !(invuln > 0 && Math.floor(t * 12) % 2);
+  if (shipVis) {
+    posAt(shipS, shipD - .012, .26, ship.position);
+    quatAt(shipS, Q); ship.quaternion.slerp(Q, 1 - Math.exp(-dt * 22));
+    ship.scale.setScalar(widthAt(shipS) * sc(shipD));
+  }
+  /* enemies and things */
+  for (const e of enemies) {
+    const x = ex(e);
+    enemyPos(e, e.o.position); quatAt(x, e.o.quaternion);
+    e.o.scale.setScalar(widthAt(x) * sc(e.d) * Math.min(1, e.age / .45) * (e.grab ? 1 + Math.sin(t * 40) * .15 : 1));
+    if (e.type === 'seeder') e.mesh.rotation.z += dt * 3;
+    else if (e.type === 'charger') e.mesh.rotation.z += dt * (e.st === 2 ? 14 : 2);
+    else { e.mesh.rotation.x += dt * e.spin; e.mesh.rotation.y += dt * e.spin * .7; }
+    if (e.hop && e.type === 'hopper') e.mesh.rotation.z = -e.hop.dir * Math.PI * ease(Math.min(1, e.hop.t));
+  }
+  for (const m of mines) {
+    posAt(m.lane + .5, m.d, .25, m.o.position); quatAt(m.lane + .5, m.o.quaternion);
+    m.o.scale.setScalar(widthAt(m.lane) * sc(m.d) * (1 + Math.sin(t * 5 + m.ph) * .14));
+  }
+  for (const s of sparks) {
+    posAt(s.lane + .5, s.d, .28, s.o.position); quatAt(s.lane + .5, s.o.quaternion);
+    s.o.scale.setScalar(widthAt(s.lane) * sc(s.d)); s.mesh.rotation.z += dt * 9;
+  }
+  for (const b of bullets) {
+    posAt(b.lane + .5, b.d, .26, b.o.position); quatAt(b.lane + .5, b.o.quaternion);
+    b.o.scale.setScalar(widthAt(b.lane) * sc(b.d));
+  }
+  updateParts(dt);
+  /* camera */
+  shake *= Math.exp(-dt * 5);
+  camera.position.copy(camBase);
+  let lookZ = -D;
+  if (phase === 'arrive') { const a = 1 - ease(Math.min(1, phaseT / ARRIVE)); camera.position.z += a * a * 70; }
+  if (phase === 'dive' || (phase === 'dead' && pendingNext)) {
+    camera.position.z = camBase.z - shipD * (camBase.z + D * .8);
+    camera.position.y = CAMY * (1 - shipD);
+    lookZ = -D - 25 * shipD;
+  }
+  if (!reduce && shake > .003) camera.position.add(V.set((Math.random() - .5) * shake, (Math.random() - .5) * shake, 0));
+  camera.lookAt(0, LOOKY * (phase === 'dive' ? 1 - shipD : 1), lookZ);
+  flashV *= Math.exp(-dt * 4);
+  $('#flash').style.opacity = (flashV * (reduce ? .4 : 1)).toFixed(3);
+  hud();
+  renderer.render(scene, camera);
+}
+
+/* HUD: only touch the DOM when something changed */
+const hudC = {};
+function setText(id, v) { if (hudC[id] !== v) { hudC[id] = v; $(id).textContent = v; } }
+function hud() {
+  if (demo) return;
+  setText('#score', score.toLocaleString());
+  setText('#well', `Well ${wellNo(wave)}${loopNo(wave) > 1 ? ' · Loop ' + loopNo(wave) : ''}`);
+  if (hudC.lives !== lives) { hudC.lives = lives; $('#lives').innerHTML = '<i></i>'.repeat(Math.max(0, lives)); $('#lives').setAttribute('aria-label', `${lives} lives`); }
+  const pct = Math.round(oc * 100);
+  if (hudC.oc !== pct) {
+    hudC.oc = pct; $('#ocFill').style.width = pct + '%';
+    const ready = pct >= 100; $('#oc').classList.toggle('ready', ready);
+    $('#ocL').textContent = ready ? (touchUI ? 'Overcharge: tap' : 'Overcharge: E') : 'Overcharge';
+  }
+}
+function msg(title, sub, dur, color) {
+  $('#msgT').textContent = title; $('#msgS').textContent = sub || '';
+  $('#msg').style.setProperty('--mc', '#' + new THREE.Color(color || 0x2ef2ff).getHexString());
+  $('#msg').classList.add('on'); msgT = dur;
+}
+
+/* ---------- camera fit: back off until the whole rim clears the HUD ---------- */
+function fit() {
+  const w = innerWidth, h = innerHeight;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h; camera.updateProjectionMatrix();
+  if (!W) return;
+  const pts = [], P = W.pts.length;
+  W.pts.forEach((p, j) => {
+    const n = W.pts[(j + 1) % P].clone().sub(W.pts[(j - 1 + P) % P]).normalize();
+    pts.push(new THREE.Vector3(p.x + n.y * .7, p.y - n.x * .7, 0), new THREE.Vector3(p.x - n.y * .7, p.y + n.x * .7, 0), new THREE.Vector3(p.x * BOT, p.y * BOT, -D));
+  });
+  const top = Math.min(h * .2, 78), bot = Math.min(h * .2, 80), side = 12;
+  const xm = 1 - 2 * side / w, yMax = 1 - 2 * top / h, yMin = -1 + 2 * bot / h;
+  let z = 12;
+  for (; z < 260; z += .5) {
+    camera.position.set(0, CAMY, z); camera.lookAt(0, LOOKY, -D); camera.updateMatrixWorld();
+    if (pts.every(p => { V.copy(p).project(camera); return Math.abs(V.x) <= xm && V.y <= yMax && V.y >= yMin; })) break;
+  }
+  camBase.set(0, CAMY, z);
+  scene.fog.near = z + 6; scene.fog.far = z + D * 2.6;
+  /* the rotary dial turns around the rim's centre on screen */
+  V.set(0, 0, 0).project(camera);
+  dial = { x: (V.x + 1) / 2 * w, y: (1 - V.y) / 2 * h };
+  laneAng = W.lanes.map(L => { V.copy(L.mid).project(camera); return Math.atan2(dial.y - (1 - V.y) / 2 * h, (V.x + 1) / 2 * w - dial.x); });
+}
+addEventListener('resize', fit);
+
+/* ---------- flow ---------- */
+const menu = $('#menu'), pauseOv = $('#pause'), overOv = $('#over'), scoresOv = $('#scores'), pauseBtn = $('#pauseBtn');
+$('#tkeys').hidden = !touchUI; $('#kkeys').hidden = touchUI;
+function showGameUI(on) { pauseBtn.hidden = $('#hud').hidden = $('#oc').hidden = !on; touches.clear(); steerId = null; for (const k in hudC) delete hudC[k]; }
+function start() {
+  audio(); demo = false; paused = false;
+  score = 0; lives = 3; nextLife = 20000; oc = 0; lastId = null;
+  menu.hidden = pauseOv.hidden = overOv.hidden = scoresOv.hidden = true; showGameUI(true);
+  startWell(1);
+  canvas.focus && canvas.blur();
+}
+function toMenu() {
+  demo = true; paused = false; mouseActive = false; oc = 0;
+  pauseOv.hidden = overOv.hidden = scoresOv.hidden = true; menu.hidden = false; showGameUI(false);
+  $('#msg').classList.remove('on');
+  startWell(1 + Math.floor(Math.random() * 16));
+  $('#start').focus();
+}
+function togglePause(force) {
+  if (demo || phase === 'over') return;
+  paused = force != null ? force : !paused;
+  pauseOv.hidden = !paused;
+  touches.clear(); steerId = null;
+  if (paused) $('#resume').focus();
+}
+function gameOver() {
+  phase = 'over'; clearThings(false);
+  $('#final').textContent = `You reached well ${wellNo(wave)}${loopNo(wave) > 1 ? ` on loop ${loopNo(wave)}` : ''}.`;
+  const rows = [['Wells cleared', wave - 1]];
+  $('#bd').innerHTML = rows.map(r => `<span>${esc(r[0])}</span><b>${esc(fmt(r[1]))}</b>`).join('') + `<span class="tot">Score</span><b class="tot">${esc(fmt(score))}</b>`;
+  scoreGame();
+  overOv.hidden = false; showGameUI(false);
+  if (!$('#saveForm').hidden && !touchUI) $('#nameIn').focus(); else $('#again').focus();
+  sfx.end();
+}
+
+/* ---------- leaderboard (kept in this browser; falls back to memory if storage is blocked) ---------- */
+const HS_KEY = 'rimfallScores', HS_MAX = 10;
+let memScores = [], lastId = null, scoresFrom = 'menu', saved = false;
+const fmt = n => n.toLocaleString();
+const esc = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+function loadScores() {
+  try {
+    const a = JSON.parse(localStorage.getItem(HS_KEY) || '[]');
+    if (Array.isArray(a)) return a.filter(e => e && Number.isFinite(e.s)).slice(0, HS_MAX);
+  } catch (e) {}
+  return memScores.slice();
+}
+function storeScores(a) { memScores = a.slice(); try { localStorage.setItem(HS_KEY, JSON.stringify(a)); } catch (e) {} }
+function rankFor(total) {
+  if (total <= 0) return 0;
+  const a = loadScores(), i = a.findIndex(e => total > e.s), r = (i < 0 ? a.length : i) + 1;
+  return r <= HS_MAX ? r : 0;
+}
+function renderBoard() {
+  const a = loadScores();
+  $('#reset').hidden = !a.length; $('#confirmReset').hidden = true;
+  $('#board').innerHTML = a.length ? `<table class="tbl"><thead><tr><th class="n">#</th><th>Name</th><th class="n">Score</th><th>Reached</th><th>Date</th></tr></thead><tbody>${
+    a.map((e, i) => { const w = Math.max(1, e.w | 0); return `<tr class="${e.id === lastId ? 'me' : ''}"><td class="n">${i + 1}</td><td class="nm">${esc(e.n)}</td><td class="n">${esc(fmt(e.s))}</td><td>Well ${esc(wellNo(w))}${loopNo(w) > 1 ? `<small>Loop ${esc(loopNo(w))}</small>` : ''}</td><td>${esc(new Date(e.t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }))}</td></tr>`; }).join('')
+  }</tbody></table>` : '<p class="empty">No scores yet. Play a game to get on the board.</p>';
+}
+function showScores(from) {
+  scoresFrom = from; renderBoard();
+  menu.hidden = overOv.hidden = true; scoresOv.hidden = false; scoresOv.scrollTop = 0; $('#back').focus({ preventScroll: true });
+}
+function hideScores() { scoresOv.hidden = true; (scoresFrom === 'over' ? overOv : menu).hidden = false; }
+function saveScore(e) {
+  e.preventDefault();
+  if (saved || !score) return;
+  const name = $('#nameIn').value.trim().slice(0, 12) || 'Player';
+  S.name = name; savePrefs();
+  const entry = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), n: name, s: score, w: wave, t: Date.now() };
+  const a = loadScores(), i = a.findIndex(x => entry.s > x.s);
+  a.splice(i < 0 ? a.length : i, 0, entry);
+  storeScores(a.slice(0, HS_MAX));
+  saved = true; lastId = entry.id;
+  $('#saveForm').hidden = true;
+  const note = $('#rankNote'); note.hidden = false;
+  note.textContent = `Saved as ${name}, #${(i < 0 ? a.length - 1 : i) + 1} on this device.`;
+  $('#nameIn').blur();
+  showScores('over');
+}
+function scoreGame() {
+  const form = $('#saveForm'), note = $('#rankNote');
+  form.hidden = note.hidden = true; saved = false;
+  const r = rankFor(score);
+  if (r) {
+    $('#newRank').textContent = r === 1 ? 'New best score on this device' : `New high score: #${r}`;
+    $('#nameIn').value = S.name || '';
+    form.hidden = false;
+  } else {
+    const a = loadScores();
+    note.textContent = score > 0 && a.length >= HS_MAX ? `Not in the top 10 this time. 10th place is ${fmt(a[HS_MAX - 1].s)}.` : 'Shoot something to get on the board.';
+    note.hidden = false;
+  }
+}
+
+$('#start').addEventListener('click', start);
+$('#again').addEventListener('click', start);
+$('#resume').addEventListener('click', () => togglePause(false));
+$('#quit1').addEventListener('click', toMenu);
+$('#quit2').addEventListener('click', toMenu);
+$('#hs1').addEventListener('click', () => { audio(); showScores('menu'); });
+$('#hs2').addEventListener('click', () => showScores('over'));
+$('#back').addEventListener('click', hideScores);
+$('#saveForm').addEventListener('submit', saveScore);
+$('#reset').addEventListener('click', () => { $('#reset').hidden = true; $('#confirmReset').hidden = false; $('#noReset').focus(); });
+$('#noReset').addEventListener('click', () => { $('#confirmReset').hidden = true; $('#reset').hidden = false; $('#reset').focus(); });
+$('#yesReset').addEventListener('click', () => { storeScores([]); lastId = null; renderBoard(); $('#back').focus(); });
+const muteBtn = $('#mute');
+function toggleMute() { muted = !muted; muteBtn.textContent = muted ? 'Sound off' : 'Sound on'; }
+muteBtn.addEventListener('click', () => { audio(); toggleMute(); muteBtn.blur(); });
+pauseBtn.addEventListener('click', () => togglePause(true));
+$('#oc').addEventListener('click', e => { e.preventDefault(); audio(); overcharge(); $('#oc').blur(); });
+
+addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT') return;
+  if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space'].includes(e.code)) e.preventDefault();
+  audio();
+  keys[e.code] = true;
+  if (e.repeat) return;
+  if (e.code === 'Escape' && !scoresOv.hidden) hideScores();
+  else if (e.code === 'KeyP' || e.code === 'Escape') togglePause();
+  else if (e.code === 'KeyM') toggleMute();
+  else if (e.code === 'KeyE') overcharge();
+  else if (e.code === 'Enter' && document.activeElement?.tagName !== 'BUTTON' && (!menu.hidden || !overOv.hidden)) start();
+});
+addEventListener('keyup', e => { keys[e.code] = false; });
+addEventListener('blur', () => { for (const k in keys) keys[k] = false; togglePause(true); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) togglePause(true); });
+
+/* rotary steering: the angle of the finger (or mouse) around the rim's centre picks the lane */
+function aim(cx, cy) {
+  const dx = cx - dial.x, dy = dial.y - cy;
+  if (dx * dx + dy * dy < 400 || !laneAng.length) return;
+  const a = Math.atan2(dy, dx);
+  let best = 0, bd = 9;
+  laneAng.forEach((la, i) => { const g = Math.abs(((a - la) % TAU + TAU * 1.5) % TAU - Math.PI); if (g < bd) { bd = g; best = i; } });
+  target = best;
+}
+const playing = () => !demo && !paused && phase !== 'over';
+addEventListener('pointermove', e => {
+  if (e.pointerType !== 'mouse' || !playing()) return;
+  mouseActive = true; aim(e.clientX, e.clientY);
+});
+canvas.addEventListener('pointerdown', e => {
+  e.preventDefault(); audio();
+  if (!playing()) return;
+  if (e.pointerType === 'mouse') { if (e.button === 0) overcharge(); return; }
+  touches.add(e.pointerId);
+  if (steerId == null) steerId = e.pointerId;
+  try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+  if (e.pointerId === steerId) aim(e.clientX, e.clientY);
+});
+canvas.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse' && e.pointerId === steerId && playing()) aim(e.clientX, e.clientY); });
+['pointerup', 'pointercancel', 'lostpointercapture'].forEach(n => canvas.addEventListener(n, e => {
+  touches.delete(e.pointerId);
+  if (e.pointerId === steerId) steerId = touches.size ? touches.values().next().value : null;
+}));
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+document.addEventListener('gesturestart', e => e.preventDefault());
+
+/* ---------- loop ---------- */
+startWell(1 + Math.floor(Math.random() * 16));
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(.033, (now - last) / 1000); last = now;
+  if (!paused) update(dt);
+  render(paused ? 0 : dt);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+}
+}
+</script>
+</body>
+</html>
