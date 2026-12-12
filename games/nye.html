@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>New Year's Eve countdown</title>
-<meta name="claude:search" content="A 3D New Year's Eve countdown clock built with Three.js in a neon arcade style. Glowing cyan seven-segment digits with hot pink colons count the days, hours, minutes and seconds to midnight on January 1 in the viewer's own time zone, over a neon-outlined city and a glowing grid floor, with a chrome crystal ball that drops in the final minute. At midnight the new year appears and a big multicolor neon fireworks show with sound begins; tap the sky to launch your own fireworks, or preview the celebration at any time.">
+<meta name="claude:search" content="A 3D New Year's Eve countdown clock built with Three.js in a neon arcade style. Glowing cyan seven-segment digits with hot pink colons count the days, hours, minutes and seconds to midnight on January 1 in the viewer's own time zone, over a neon-outlined city and a glowing grid floor, with a chrome crystal ball that drops during the final 10-second countdown. At midnight the new year appears and a big multicolor neon fireworks show with sound begins; tap the sky to launch your own fireworks, or preview the celebration at any time.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&display=swap" rel="stylesheet">
@@ -464,8 +464,8 @@ function frame(now){
     sr.textContent=`Happy New Year, ${st.year}!`;
   }
 
-  /* ball: descends during the final minute */
-  const rem=mode==='cel'?0:st.rem/1000,p=Math.min(1,Math.max(0,1-rem/60)),ep=p<.5?2*p*p:1-Math.pow(-2*p+2,2)/2;
+  /* ball: descends in sync with the final 10-second countdown */
+  const rem=mode==='cel'?0:st.rem/1000,p=Math.min(1,Math.max(0,1-rem/10)),ep=p<.5?2*p*p:1-Math.pow(-2*p+2,2)/2;
   ballG.position.set(0,ballHigh-(ballHigh-ballLow)*ep,0);
   ball.rotation.y=t*(reduce?.15:.45);ball.rotation.x=.25;
   ballLights.forEach((l,i)=>{const a=t*(reduce?.4:1.4)+i*2.094;l.position.set(Math.cos(a)*1.9,Math.sin(a*1.3)*.8,Math.sin(a)*1.9)});
