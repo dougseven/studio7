@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Studio 7 Arcade | Games &amp; Countdown</title>
-<meta name="description" content="Play Neon Rally, the Neon Coil snake arena, the Rimfall tube shooter, the Space Shooter rock blaster, the Skyguard missile defense game, the Neon Swarm formation shooter, the Stormydoku logic puzzle and Mexican Train dominoes, or celebrate midnight with a neon 3D New Year's Eve countdown clock and fireworks in the Studio 7 Arcade.">
+<meta name="description" content="Play Neon Rally, the Neon Coil snake arena, the Rimfall tube shooter, the Space Shooter rock blaster, the Skyguard missile defense game, the Neon Swarm formation shooter, the Shatterline brick breaker, the Stormydoku logic puzzle and Mexican Train dominoes, or celebrate midnight with a neon 3D New Year's Eve countdown clock and fireworks in the Studio 7 Arcade.">
 <style>
 :root{color-scheme:dark;--bg:#04070d;--surface:#0a1422;--ink:#e8f6ff;--muted:#a6b9cd;--cyan:#2ef2ff;--pink:#ff3d7f;--line:#29415b}
 *{box-sizing:border-box}
@@ -57,7 +57,7 @@ footer p{margin:0}
 <main class="wrap">
   <p class="eyebrow">Games &amp; celebrations</p>
   <h1>A little competition.<br>A lot of <span>neon.</span></h1>
-  <p class="intro">Chase the next point, grow the longest snake, hold the rim, blast the rocks, guard the skyline, break the swarm, help Stormy's pack nap, build your train, or count down to midnight. Pick a game or start the New Year's Eve celebration below.</p>
+  <p class="intro">Chase the next point, grow the longest snake, hold the rim, blast the rocks, guard the skyline, break the swarm, shatter the wall, help Stormy's pack nap, build your train, or count down to midnight. Pick a game or start the New Year's Eve celebration below.</p>
   <section aria-labelledby="games-heading">
     <div class="section-title"><h2 id="games-heading">Games &amp; experiences</h2></div>
     <article class="game" aria-labelledby="neon-rally-title">
@@ -350,6 +350,93 @@ footer p{margin:0}
         <p class="description">A swarm of glowing alien ships settles into formation overhead and breaks off to dive at you in loops. Hit them mid-dive for double points, outlast two-hit Wardens and Splitters, score big in flyby rounds, and clear a wave untouched to earn a wingman.</p>
         <a class="play" href="neon-swarm.html">Play Neon Swarm <span aria-hidden="true">&rarr;</span></a>
         <p class="controls">Works on computers, phones and tablets. Move with A / D or the arrow keys and hold Space to fire, or steer with the mouse and hold the left button. On touch screens, drag anywhere to slide your ship. It fires while your finger is down.</p>
+      </div>
+    </article>
+    <article class="game" aria-labelledby="shatterline-title">
+      <div class="preview" aria-hidden="true">
+        <svg viewBox="0 0 480 300" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <pattern id="grid7" width="20" height="20" patternUnits="userSpaceOnUse">
+              <path d="M 20 0 H 0 V 20" fill="none" stroke="#1d3d5c" stroke-width="1"/>
+            </pattern>
+            <filter id="glow7" x="-60%" y="-60%" width="220%" height="220%">
+              <feGaussianBlur stdDeviation="5"/>
+            </filter>
+          </defs>
+          <rect x="66" y="30" width="348" height="250" fill="#060d1a"/>
+          <rect x="66" y="30" width="348" height="250" fill="url(#grid7)"/>
+          <path d="M 66 280 V 30 H 414 V 280" fill="none" stroke="#2ef2ff" stroke-width="10" opacity=".35" filter="url(#glow7)"/>
+          <path d="M 66 280 V 30 H 414 V 280" fill="none" stroke="#2ef2ff" stroke-width="5"/>
+          <g filter="url(#glow7)" opacity=".45"><rect x="78" y="46" width="327" height="78" fill="#c04dff"/></g>
+          <rect x="78" y="46" width="27" height="13" rx="2" fill="#ff3d7f" fill-opacity=".8" stroke="#ff3d7f" stroke-width="1"/>
+          <rect x="108" y="46" width="27" height="13" rx="2" fill="#ff8a3d" fill-opacity=".8" stroke="#ff8a3d" stroke-width="1"/>
+          <rect x="138" y="46" width="27" height="13" rx="2" fill="#ffe14a" fill-opacity=".8" stroke="#ffe14a" stroke-width="1"/>
+          <rect x="168" y="46" width="27" height="13" rx="2" fill="#3dff9e" fill-opacity=".8" stroke="#3dff9e" stroke-width="1"/>
+          <rect x="198" y="46" width="27" height="13" rx="2" fill="#2ef2ff" fill-opacity=".8" stroke="#2ef2ff" stroke-width="1"/>
+          <rect x="228" y="46" width="27" height="13" rx="2" fill="#4d7cff" fill-opacity=".8" stroke="#4d7cff" stroke-width="1"/>
+          <rect x="258" y="46" width="27" height="13" rx="2" fill="#c04dff" fill-opacity=".8" stroke="#c04dff" stroke-width="1"/>
+          <rect x="288" y="46" width="27" height="13" rx="2" fill="#ff3d7f" fill-opacity=".8" stroke="#ff3d7f" stroke-width="1"/>
+          <rect x="318" y="46" width="27" height="13" rx="2" fill="#ff8a3d" fill-opacity=".8" stroke="#ff8a3d" stroke-width="1"/>
+          <rect x="348" y="46" width="27" height="13" rx="2" fill="#ffe14a" fill-opacity=".8" stroke="#ffe14a" stroke-width="1"/>
+          <rect x="378" y="46" width="27" height="13" rx="2" fill="#3dff9e" fill-opacity=".8" stroke="#3dff9e" stroke-width="1"/>
+          <rect x="78" y="62" width="27" height="13" rx="2" fill="#ff8a3d" fill-opacity=".8" stroke="#ff8a3d" stroke-width="1"/>
+          <rect x="108" y="62" width="27" height="13" rx="2" fill="#ffe14a" fill-opacity=".8" stroke="#ffe14a" stroke-width="1"/>
+          <rect x="138" y="62" width="27" height="13" rx="2" fill="#3dff9e" fill-opacity=".8" stroke="#3dff9e" stroke-width="1"/>
+          <rect x="168" y="62" width="27" height="13" rx="2" fill="#2ef2ff" fill-opacity=".8" stroke="#2ef2ff" stroke-width="1"/>
+          <rect x="198" y="62" width="27" height="13" rx="2" fill="#4d7cff" fill-opacity=".8" stroke="#4d7cff" stroke-width="1"/>
+          <rect x="228" y="62" width="27" height="13" rx="2" fill="#c04dff" fill-opacity=".8" stroke="#c04dff" stroke-width="1"/>
+          <rect x="258" y="62" width="27" height="13" rx="2" fill="#ff3d7f" fill-opacity=".8" stroke="#ff3d7f" stroke-width="1"/>
+          <rect x="288" y="62" width="27" height="13" rx="2" fill="#ff8a3d" fill-opacity=".8" stroke="#ff8a3d" stroke-width="1"/>
+          <rect x="318" y="62" width="27" height="13" rx="2" fill="#ffe14a" fill-opacity=".8" stroke="#ffe14a" stroke-width="1"/>
+          <rect x="348" y="62" width="27" height="13" rx="2" fill="#3dff9e" fill-opacity=".8" stroke="#3dff9e" stroke-width="1"/>
+          <rect x="378" y="62" width="27" height="13" rx="2" fill="#2ef2ff" fill-opacity=".8" stroke="#2ef2ff" stroke-width="1"/>
+          <rect x="78" y="78" width="27" height="13" rx="2" fill="#ffe14a" fill-opacity=".8" stroke="#ffe14a" stroke-width="1"/>
+          <rect x="108" y="78" width="27" height="13" rx="2" fill="#3dff9e" fill-opacity=".8" stroke="#3dff9e" stroke-width="1"/>
+          <rect x="138" y="78" width="27" height="13" rx="2" fill="#b8c8ff" fill-opacity=".8" stroke="#b8c8ff" stroke-width="1"/>
+          <rect x="168" y="78" width="27" height="13" rx="2" fill="#4d7cff" fill-opacity=".8" stroke="#4d7cff" stroke-width="1"/>
+          <rect x="198" y="78" width="27" height="13" rx="2" fill="#c04dff" fill-opacity=".8" stroke="#c04dff" stroke-width="1"/>
+          <rect x="228" y="78" width="27" height="13" rx="2" fill="#ff3d7f" fill-opacity=".8" stroke="#ff3d7f" stroke-width="1"/>
+          <rect x="258" y="78" width="27" height="13" rx="2" fill="#ff8a3d" fill-opacity=".8" stroke="#ff8a3d" stroke-width="1"/>
+          <rect x="288" y="78" width="27" height="13" rx="2" fill="#ffe14a" fill-opacity=".8" stroke="#ffe14a" stroke-width="1"/>
+          <rect x="348" y="78" width="27" height="13" rx="2" fill="#2ef2ff" fill-opacity=".8" stroke="#2ef2ff" stroke-width="1"/>
+          <rect x="378" y="78" width="27" height="13" rx="2" fill="#4d7cff" fill-opacity=".8" stroke="#4d7cff" stroke-width="1"/>
+          <rect x="78" y="94" width="27" height="13" rx="2" fill="#3dff9e" fill-opacity=".8" stroke="#3dff9e" stroke-width="1"/>
+          <rect x="108" y="94" width="27" height="13" rx="2" fill="#2ef2ff" fill-opacity=".8" stroke="#2ef2ff" stroke-width="1"/>
+          <rect x="138" y="94" width="27" height="13" rx="2" fill="#4d7cff" fill-opacity=".8" stroke="#4d7cff" stroke-width="1"/>
+          <rect x="168" y="94" width="27" height="13" rx="2" fill="#c04dff" fill-opacity=".8" stroke="#c04dff" stroke-width="1"/>
+          <rect x="258" y="94" width="27" height="13" rx="2" fill="#ffe14a" fill-opacity=".8" stroke="#ffe14a" stroke-width="1"/>
+          <rect x="288" y="94" width="27" height="13" rx="2" fill="#3dff9e" fill-opacity=".8" stroke="#3dff9e" stroke-width="1"/>
+          <rect x="318" y="94" width="27" height="13" rx="2" fill="#2ef2ff" fill-opacity=".8" stroke="#2ef2ff" stroke-width="1"/>
+          <rect x="348" y="94" width="27" height="13" rx="2" fill="#4d7cff" fill-opacity=".8" stroke="#4d7cff" stroke-width="1"/>
+          <rect x="378" y="94" width="27" height="13" rx="2" fill="#c04dff" fill-opacity=".8" stroke="#c04dff" stroke-width="1"/>
+          <rect x="78" y="110" width="27" height="13" rx="2" fill="#2ef2ff" fill-opacity=".8" stroke="#2ef2ff" stroke-width="1"/>
+          <rect x="108" y="110" width="27" height="13" rx="2" fill="#4d7cff" fill-opacity=".8" stroke="#4d7cff" stroke-width="1"/>
+          <rect x="138" y="110" width="27" height="13" rx="2" fill="#c04dff" fill-opacity=".8" stroke="#c04dff" stroke-width="1"/>
+          <rect x="168" y="110" width="27" height="13" rx="2" fill="#ff3d7f" fill-opacity=".8" stroke="#ff3d7f" stroke-width="1"/>
+          <rect x="198" y="110" width="27" height="13" rx="2" fill="#ff8a3d" fill-opacity=".8" stroke="#ff8a3d" stroke-width="1"/>
+          <rect x="288" y="110" width="27" height="13" rx="2" fill="#2ef2ff" fill-opacity=".8" stroke="#2ef2ff" stroke-width="1"/>
+          <rect x="318" y="110" width="27" height="13" rx="2" fill="#4d7cff" fill-opacity=".8" stroke="#4d7cff" stroke-width="1"/>
+          <rect x="348" y="110" width="27" height="13" rx="2" fill="#c04dff" fill-opacity=".8" stroke="#c04dff" stroke-width="1"/>
+          <rect x="378" y="110" width="27" height="13" rx="2" fill="#ff3d7f" fill-opacity=".8" stroke="#ff3d7f" stroke-width="1"/>
+          <g fill="#ffe14a" opacity=".9"><rect x="198" y="94" width="5" height="5" transform="rotate(20 200 96)"/><rect x="214" y="104" width="4" height="4" transform="rotate(-30 216 106)"/><rect x="186" y="110" width="4" height="4"/><rect x="226" y="92" width="3" height="3"/></g>
+          <path d="M 300 236 L 210 116 M 210 116 L 150 196" fill="none" stroke="#9ff8ff" stroke-width="2" stroke-dasharray="2 7" opacity=".7"/>
+          <g filter="url(#glow7)"><circle cx="150" cy="196" r="12" fill="#9ff8ff"/><rect x="238" y="246" width="100" height="14" rx="7" fill="#2ef2ff"/><rect x="330" y="160" width="34" height="16" rx="8" fill="#ffe14a"/></g>
+          <circle cx="150" cy="196" r="6" fill="#ffffff"/>
+          <rect x="330" y="160" width="34" height="16" rx="8" fill="#ffe14a"/>
+          <text x="347" y="172.5" text-anchor="middle" font-family="Chakra Petch, system-ui, sans-serif" font-size="12" font-weight="700" fill="#03151b">M</text>
+          <rect x="238" y="248" width="100" height="10" rx="5" fill="#2ef2ff" stroke="#dffeff" stroke-width="1.5"/>
+        </svg>
+      </div>
+      <div class="details">
+        <ul class="tags" aria-label="Game features">
+          <li>Arcade</li>
+          <li>1 player</li>
+          <li>3D</li>
+        </ul>
+        <h3 id="shatterline-title">Shatter<span>line</span></h3>
+        <p class="description">Bounce a glowing ball off your paddle to shatter neon brick walls across 12 hand-made layouts, with armored, metal, explosive and sliding bricks. Catch capsules for lasers, multi-ball and more, build combos, and break the armored core on every fourth level.</p>
+        <a class="play" href="shatterline.html">Play Shatterline <span aria-hidden="true">&rarr;</span></a>
+        <p class="controls">Works on computers, phones and tablets. Move the paddle with the mouse, A / D or the arrow keys, and click or press Space to launch and fire. On touch screens, drag anywhere to slide the paddle and tap to launch.</p>
       </div>
     </article>
     <article class="game" aria-labelledby="stormydoku-title">
