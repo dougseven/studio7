@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#04070d">
 <title>Neon Swarm</title>
-<meta name="claude:search" content="Neon Swarm is a 3D formation shooter arcade game built with Three.js. A swarm of glowing alien ships flies in and settles into a swaying formation, then breaks off to dive at your ship in loops. Drones, Stingers, two-hit Wardens with escorts and Splitters join the swarm, hits mid-dive score double, every fourth wave is a no-fire flyby bonus round, and a clean wave earns a wingman that doubles your fire. It plays with keyboard, mouse or touch drag with auto-fire, with synthesized sound and a top 10 high-score list kept on each device.">
+<meta name="claude:search" content="Neon Swarm is a 3D formation shooter arcade game built with Three.js. A swarm of glowing alien ships flies in and settles into a swaying formation, then breaks off to dive at your ship in loops. Drones, Stingers, two-hit Wardens with escorts and Splitters join the swarm, and from wave 2 a Warden can hover and charge a capture beam that pulls your ship into the swarm; shoot that Warden down to free the ship as a wingman. Hits mid-dive score double, every fourth wave is a no-fire flyby bonus round, and a clean wave also earns a wingman that doubles your fire. It plays with keyboard, mouse or touch drag with auto-fire, with synthesized sound and a top 10 high-score list kept on each device.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=Press+Start+2P&display=swap" rel="stylesheet">
@@ -68,6 +68,7 @@ kbd{font:inherit;font-weight:700;color:var(--ink);border:1px solid rgba(232,246,
 #lives{display:flex;gap:5px}
 #lives i{width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-bottom:12px solid var(--c1);filter:drop-shadow(0 0 4px var(--c1))}
 #wing{color:var(--gold);font-weight:700}
+#wing.held{color:#d98bff}
 #wave{font:400 11px/1.4 var(--arcade);letter-spacing:.04em;color:var(--ink)}
 .blink{font:400 13px/1.4 var(--arcade);letter-spacing:.08em;color:var(--gold);text-shadow:0 0 10px rgba(255,201,74,.6);margin:14px 0 0;animation:blink 1.1s steps(1) infinite}
 @keyframes blink{50%{opacity:0}}
@@ -86,7 +87,7 @@ kbd{font:inherit;font-weight:700;color:var(--ink);border:1px solid rgba(232,246,
 
 <section id="menu" class="ov"><div class="card">
   <h1>Neon <b>Swarm</b></h1>
-  <p>A swarm is settling into formation overhead. Pick them off before they break away and dive at you. A hit mid-dive scores double, and a wave cleared without a scratch earns you a wingman.</p>
+  <p>A swarm is settling into formation overhead. Pick them off before they break away and dive at you. Slide out from under a Warden's beam: if it captures your ship, shoot that Warden down to win the ship back as a wingman.</p>
   <div class="foes" aria-label="The swarm">
     <span style="--k:#ff3d7f">Drone</span><span style="--k:#ffe14a">Stinger</span><span style="--k:#c04dff">Warden</span><span style="--k:#ff8a3d">Splitter</span>
   </div>
@@ -453,11 +454,31 @@ function updateParts(dt) {
 /* ---------- game state ---------- */
 let phase = 'play', phaseT = 0, demo = true, paused = false, t = 0, wt = 0;
 let wave = 0, score = 0, lives = 3, nextLife = LIFE_EVERY, shake = 0, msgT = 0;
-let flyby = false, flyHits = 0, flyTotal = 0, hitThisWave = false, diveT = 0, fireCd = 0, respawnT = 0;
+let beamCd = 0, flyby = false, flyHits = 0, flyTotal = 0, hitThisWave = false, diveT = 0, fireCd = 0, respawnT = 0;
 let shotsFired = 0, hits = 0, wavesCleared = 0;
 const P = { x: 0, alive: true, inv: 0, tx: null, vx: 0, wing: false, ...shipModel(0x2ef2ff) };
 const W = shipModel(0x9ff8ff); W.o.scale.setScalar(.75); W.o.visible = false;
 const enemies = [], bolts = [], ebolts = [], queue = [];
+/* the capture beam: a Warden hovers over your lane, charges, then pulls your ship up into the swarm.
+   Shoot that Warden down and the ship breaks free to fly beside you as a wingman. */
+const BEAM_CHARGE = .6, BEAM_ON = 2.2, BEAM_OFF = .35, BEAM_W = 1.7, RESCUE = 1000;
+const CAP = shipModel(0xc04dff); CAP.o.visible = false; CAP.flame.visible = false;
+const cap = { on: false, state: '', x: 0, y: 0, w: null, shots: 0, fireT: 0, rot: 0 };
+const beam = (() => {
+  const g = new THREE.Group(), add = (c, o) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+  const cone = new THREE.Mesh(new THREE.CylinderGeometry(.35, 2, 1, 36, 1, true), add(0xc04dff, 0)); cone.geometry.translate(0, -.5, 0); g.add(cone);
+  const ringG = new THREE.TorusGeometry(1, .05, 6, 40), rings = [];
+  for (let i = 0; i < 7; i++) { const m = new THREE.Mesh(ringG, add(0xe6b8ff, 0)); m.rotation.x = Math.PI / 2; g.add(m); rings.push(m); }
+  g.visible = false; scene.add(g);
+  return {
+    hide() { g.visible = false; },
+    show(x, y, len, k, on) {
+      g.visible = true; g.position.set(x, y, 0); cone.scale.set(1, len, 1);
+      cone.material.opacity = on ? .2 + Math.sin(t * 30) * .04 : .1 * k;
+      rings.forEach((m, i) => { const f = (t * (on ? 1.5 : .7) + i / rings.length) % 1, r = .35 + f * 1.65; m.position.y = -f * len; m.scale.setScalar(r); m.material.opacity = (on ? .9 : .35 * k) * Math.sin(f * Math.PI); });
+    }
+  };
+})();
 const keys = {}, V = new THREE.Vector3();
 let firing = false, mouseAim = false;
 
@@ -495,7 +516,10 @@ const sfx = {
   wave: () => [392, 523, 659].forEach((f, i) => tone(f, .15, 'square', .05, 0, i * .09)),
   life: () => [784, 988, 1175, 1568].forEach((f, i) => tone(f, .14, 'triangle', .08, 0, i * .07)),
   bonus: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, .14, 'square', .05, 0, i * .08)),
-  end: () => [392, 330, 262, 196].forEach((f, i) => tone(f, .3, 'triangle', .1, 0, i * .18))
+  end: () => [392, 330, 262, 196].forEach((f, i) => tone(f, .3, 'triangle', .1, 0, i * .18)),
+  beam: () => { tone(160, BEAM_CHARGE, 'sawtooth', .035, 3.2); tone(520, BEAM_ON, 'triangle', .03, .7, BEAM_CHARGE); },
+  capture: () => [784, 659, 523, 392, 330].forEach((f, i) => tone(f, .16, 'square', .05, 0, i * .1)),
+  lost: () => tone(420, .5, 'sawtooth', .06, .3)
 };
 
 /* ---------- paths ---------- */
@@ -543,7 +567,7 @@ function makeSlots() {
 }
 function startWave(n) {
   wave = n; wt = 0; phase = 'play'; phaseT = 0; hitThisWave = false;
-  flyby = n % 4 === 0; flyHits = 0; diveT = 2.5;
+  flyby = n % 4 === 0; flyHits = 0; diveT = 2.5; beamCd = 4;
   queue.length = 0;
   const gap = Math.max(1.3, 2.4 - n * .08), step = .16;
   if (flyby) {
@@ -554,7 +578,7 @@ function startWave(n) {
     order.forEach((slot, i) => { const g = Math.floor(i / 8); queue.push({ at: 1.2 + g * gap + (i % 8) * step, kind: slot.kind, path: g, slot }); });
   }
   if (!demo) {
-    msg(flyby ? 'Flyby' : `Wave ${n}`, flyby ? "They won't shoot. Hit all you can." : ({ 1: 'Hits mid-dive score double', 2: 'Wardens take two hits', 3: 'Splitters break in two' })[n] || '', 2, flyby ? 0xfff3c4 : 0x2ef2ff);
+    msg(flyby ? 'Flyby' : `Wave ${n}`, flyby ? "They won't shoot. Hit all you can." : ({ 1: 'Hits mid-dive score double', 2: "Dodge the Warden's beam", 3: 'Splitters break in two' })[n] || '', 2, flyby ? 0xfff3c4 : 0x2ef2ff);
     sfx.wave();
   }
 }
@@ -566,10 +590,41 @@ function startDive(e, offset = 0) {
   e.state = 'dive'; e.offset = offset; e.path = divePath(e); e.u = 0; e.len = e.path.getLength();
   e.spd = diveSpd() * (e.kind === 'stinger' ? 1.15 : e.kind === 'warden' ? .85 : 1);
   e.shots = flyby ? 0 : 1 + (wave >= 3) + (wave >= 7); e.fireT = rnd(.3, .9);
+  if (e.cap && cap.on && cap.w === e && cap.state === 'held') { cap.shots = 1 + (wave >= 5); cap.fireT = rnd(.5, 1); }
 }
+function canBeam() { return wave >= 2 && !flyby && P.alive && !P.wing && !cap.on && !enemies.some(f => f.state === 'beamIn' || f.state === 'beam'); }
+function startBeam(e) {
+  const hx = clamp(P.x + rnd(-1.2, 1.2), -HW + 2.5, HW - 2.5), hy = PY + 9.5 * fs, s = hx < e.x ? -1 : 1;
+  e.state = 'beamIn'; e.bt = 0; e.hx = hx; e.hy = hy;
+  e.path = curve([v3(e.x, e.y), v3(e.x - s * 2, e.y + 1.6), v3((e.x + hx) / 2 - s * 3, (e.y + hy) / 2), v3(hx, hy)]);
+  e.u = 0; e.len = e.path.getLength(); e.spd = diveSpd() * .8; e.shots = 0;
+  sfx.dive();
+}
+function endBeam(e) {
+  const s = e.x < 0 ? 1 : -1;
+  e.state = 'dive'; e.offset = 0; e.shots = 0;
+  e.path = curve([v3(e.x, e.y), v3(e.x + s * 2.5, e.y + 3), v3(e.x + s * 4, FH * .8), v3(e.x + s * 3, FH + 4)]);
+  e.u = 0; e.len = e.path.getLength(); e.spd = diveSpd() * .9;
+}
+function capturePlayer(e) {
+  P.alive = false; P.o.visible = false; hitThisWave = true;
+  e.cap = true; Object.assign(cap, { on: true, state: 'rise', x: P.x, y: PY, w: e, shots: 0, rot: 0 }); CAP.o.visible = true;
+  spray(P.x, PY, 0xc04dff, 30, 6); shock(P.x, PY, 0xc04dff, 4, .5);
+  respawnT = 2.8;
+  if (demo) return;
+  lives--; sfx.capture();
+  msg('Ship captured', lives > 0 ? 'Shoot down its Warden to get it back' : '', 2.2, 0xc04dff);
+  if (lives <= 0) { phase = 'end'; phaseT = 0; }
+}
+function dropCaptive() { cap.on = false; CAP.o.visible = false; if (cap.w) cap.w.cap = false; cap.w = null; }
 function pickDivers() {
   const formed = enemies.filter(e => e.state === 'form');
   if (!formed.length) return;
+  /* every so often a Warden goes for your ship, as long as you fly alone and no ship is already held */
+  if (canBeam() && beamCd <= 0 && Math.random() < .3) {
+    const ws = formed.filter(f => f.kind === 'warden' && !f.cap);
+    if (ws.length) { startBeam(pick(ws)); beamCd = rnd(6, 10); return; }
+  }
   const e = pick(formed);
   startDive(e, 0);
   if (e.kind === 'warden') {
@@ -619,7 +674,8 @@ function killEnemy(i, byBolt) {
   if (byBolt && --e.hp > 0) { e.flash = 1; e.mat.emissive.setHex(0xff4fd8); spray(e.x, e.y, 0xffffff, 14, 6); sfx.armor(); return false; }
   scene.remove(e.o); enemies.splice(i, 1);
   spray(e.x, e.y, k.c, 34, 11); spray(e.x, e.y, 0xffffff, 10, 6); shock(e.x, e.y, k.c, e.kind === 'warden' ? 4 : 2.6);
-  const diving = e.state === 'dive' || e.state === 'loose' || e.state === 'fly';
+  const diving = e.state === 'dive' || e.state === 'loose' || e.state === 'fly' || e.state === 'beamIn' || e.state === 'beam';
+  if (e.cap && cap.on && cap.w === e) { cap.state = 'free'; cap.w = null; e.cap = false; if (!demo) msg('Ship freed', 'It will dock beside you', 1.4, 0xfff3c4); }
   addScore(k.pts[diving ? 1 : 0]);
   if (e.state === 'fly') flyHits++;
   if (e.kind === 'splitter' && e.state !== 'fly') {
@@ -658,10 +714,11 @@ function demoPilot(dt) {
   for (const e of enemies) { const sc = (e.state === 'dive' || e.state === 'loose' ? e.y * .6 : e.y) + Math.abs(e.x - P.x) * .4; if (sc < best && e.y > PY + 3) { best = sc; tx = e.x + e.vx * .25; } }
   for (const b of ebolts) if (b.y > PY && b.y < PY + 9 && Math.abs(b.x + b.vx * (b.y - PY) / -b.vy - P.x) < 1.6) tx = P.x + (b.x < P.x ? 4 : -4);
   for (const e of enemies) if ((e.state === 'dive' || e.state === 'loose') && e.y < PY + 5 && Math.abs(e.x - P.x) < 2.2) tx = P.x + (e.x < P.x ? 4 : -4);
+  for (const e of enemies) if ((e.state === 'beamIn' || e.state === 'beam') && Math.abs(e.hx - P.x) < BEAM_W + 1.2) tx = clamp(P.x + (e.hx < P.x ? 5 : -5), -HW + 2, HW - 2);
   P.tx = tx; firing = true;
 }
 function update(dt) {
-  t += dt; phaseT += dt; wt += dt;
+  t += dt; phaseT += dt; wt += dt; beamCd -= dt;
   if (msgT > 0 && (msgT -= dt) <= 0) $('#msg').classList.remove('on');
   /* player */
   if (demo) demoPilot(dt);
@@ -676,7 +733,7 @@ function update(dt) {
     P.inv -= dt; fireCd -= dt;
     if ((firing || keys.Space) && phase !== 'over') shoot();
     emit(P.x + rnd(-.15, .15), PY - 1.1, rnd(-.5, .5), -rnd(3, 6), 0, 0x7ff6ff, .3);
-  } else if (phase === 'play' && (respawnT -= dt) <= 0 && !enemies.some(e => e.state === 'dive' && e.y < PY + 6)) {
+  } else if (phase === 'play' && (respawnT -= dt) <= 0 && !enemies.some(e => (e.state === 'dive' && e.y < PY + 6) || e.state === 'beam')) {
     P.alive = true; P.o.visible = true; P.x = 0; P.vx = 0; P.inv = 2; P.tx = null;
   }
   /* spawn queue */
@@ -695,6 +752,15 @@ function update(dt) {
     else if (e.state === 'home' || e.state === 'return') { if (homeTo(e, dt)) e.state = 'form'; }
     else if (e.state === 'form') { const s = slotPos(e.slot); e.vx = (s.x - e.x) / dt; e.vy = -1; e.x = s.x; e.y = s.y; if (wave >= 5 && P.alive && Math.random() < dt * .004 * wave) enemyFire(e); }
     else if (e.state === 'fly') { if (moveAlong(e, dt)) { scene.remove(e.o); enemies.splice(i, 1); continue; } }
+    else if (e.state === 'beamIn') { if (moveAlong(e, dt)) { e.state = 'beam'; e.bt = 0; e.vx = 0; e.vy = -1; sfx.beam(); } }
+    else if (e.state === 'beam') {
+      e.bt += dt; e.vx = 0; e.vy = -1; e.x = e.hx; e.y = e.hy + Math.sin(t * 3) * .15;
+      const on = e.bt > BEAM_CHARGE && e.bt < BEAM_CHARGE + BEAM_ON;
+      if (on && !e.cap && P.alive && P.inv <= 0 && !P.wing && !cap.on && Math.abs(P.x - e.x) < BEAM_W) capturePlayer(e);
+      if (e.cap && cap.state === 'held') e.bt = Math.max(e.bt, BEAM_CHARGE + BEAM_ON);
+      else if (e.cap && cap.state === 'rise') e.bt = Math.min(e.bt, BEAM_CHARGE + BEAM_ON - .01);
+      if (e.bt > BEAM_CHARGE + BEAM_ON + BEAM_OFF) endBeam(e);
+    }
     else if (e.state === 'dive' || e.state === 'loose') {
       if (e.shots > 0 && P.alive && e.y < FH * .78 && e.y > PY + 7) { if ((e.fireT -= dt) <= 0) { enemyFire(e); e.shots--; e.fireT = rnd(.35, .8); } }
       if (moveAlong(e, dt)) {
@@ -709,11 +775,35 @@ function update(dt) {
       if (P.wing && (e.x - P.x - WING_DX) ** 2 + (e.y - PY) ** 2 < (r - .1) ** 2) { killEnemy(i, false); loseWing(); continue; }
     }
   }
+  /* your captured ship: pulled up, held beside its Warden (and firing when it dives), or flying home once freed */
+  if (cap.on) {
+    const w = cap.w;
+    if (cap.state === 'rise' && w) {
+      const tx = w.x, ty = w.y + 1.6, d = Math.hypot(tx - cap.x, ty - cap.y), st = 7 * fs * dt;
+      if (d <= st) { cap.state = 'held'; cap.x = tx; cap.y = ty; } else { cap.x += (tx - cap.x) / d * st; cap.y += (ty - cap.y) / d * st; }
+    } else if (cap.state === 'held' && w) {
+      cap.x = w.x; cap.y = w.y + 1.6;
+      if (cap.shots > 0 && w.state === 'dive' && P.alive && cap.y < FH * .78 && cap.y > PY + 7 && (cap.fireT -= dt) <= 0) { enemyFire(cap); cap.shots--; cap.fireT = rnd(.4, .8); }
+      if (P.alive && P.inv <= 0 && (cap.x - P.x) ** 2 + (cap.y - PY) ** 2 < 1.2) { spray(cap.x, cap.y, 0xc04dff, 30, 9); dropCaptive(); killPlayer(); }
+    } else if (cap.state === 'free') {
+      const tx = P.alive ? P.x + WING_DX : clamp(cap.x, -HW + 2, HW - 2), ty = P.alive ? PY - .2 : PY + 5, d = Math.hypot(tx - cap.x, ty - cap.y), st = 15 * fs * dt;
+      if (d <= st && P.alive) {
+        dropCaptive();
+        if (!P.wing) setWing(true);
+        addScore(RESCUE);
+        if (!demo) { msg('Ship rescued', `Double fire · +${RESCUE.toLocaleString()}`, 2, 0xfff3c4); sfx.wing(); }
+      } else if (d > .01) { const k = Math.min(1, st / d); cap.x += (tx - cap.x) * k; cap.y += (ty - cap.y) * k; }
+    }
+  }
   /* player bolts */
   const bs = 46 * fs;
   for (let i = bolts.length - 1; i >= 0; i--) {
     const b = bolts[i]; b.y += bs * dt;
     let hit = b.y > FH + 3;
+    if (!hit && cap.on && cap.state === 'held' && Math.abs(cap.x - b.x) < .8 && b.y > cap.y - 1.2 && b.y - bs * dt < cap.y + .8) {
+      hit = true; spray(cap.x, cap.y, 0xc04dff, 40, 10); spray(cap.x, cap.y, 0xffffff, 14, 6); shock(cap.x, cap.y, 0xc04dff, 3.5); dropCaptive();
+      if (!demo) { msg('Ship lost', 'That was your own ship', 1.6, 0xff3d7f); sfx.lost(); }
+    }
     if (!hit) for (let j = enemies.length - 1; j >= 0; j--) {
       const e = enemies[j], r = K[e.kind].r;
       if (Math.abs(e.x - b.x) < r && b.y > e.y - r - .4 && b.y - bs * dt < e.y + r) { hit = true; hits++; killEnemy(j, true); break; }
@@ -770,6 +860,15 @@ function render(dt) {
     if (e.kind === 'warden') e.mat.emissiveIntensity = 1 + e.flash;
     if (e.state === 'dive' || e.state === 'loose' || e.state === 'fly') emit(e.x, e.y, rnd(-.4, .4), rnd(-.4, .4), 0, K[e.kind].c, .35);
   }
+  const bw = enemies.find(e => e.state === 'beam');
+  if (bw) { const k = Math.min(1, bw.bt / BEAM_CHARGE), on = bw.bt > BEAM_CHARGE && bw.bt < BEAM_CHARGE + BEAM_ON, off = bw.bt > BEAM_CHARGE + BEAM_ON ? 1 - (bw.bt - BEAM_CHARGE - BEAM_ON) / BEAM_OFF : 1;
+    beam.show(bw.x, bw.y - .7, Math.max(.5, (bw.y - .7 - (PY - 1.2)) * off), k, on); } else beam.hide();
+  if (cap.on) {
+    CAP.o.position.set(cap.x, cap.y, 0);
+    const target = cap.state === 'free' ? 0 : Math.PI;
+    cap.rot = cap.state === 'rise' ? cap.rot + dt * 9 : cap.rot + Math.atan2(Math.sin(target - cap.rot), Math.cos(target - cap.rot)) * Math.min(1, dt * 8);
+    CAP.o.rotation.z = cap.rot; CAP.flame.visible = cap.state === 'free';
+  }
   for (const b of bolts) b.o.position.set(b.x, b.y, 0);
   for (const b of ebolts) b.o.position.set(b.x, b.y, 0);
   updateParts(dt);
@@ -787,7 +886,8 @@ function hud() {
   setText('#score', score.toLocaleString());
   setText('#wave', flyby ? `Wave ${wave} · Flyby` : `Wave ${wave}`);
   if (hudC.lives !== lives) { hudC.lives = lives; $('#lives').innerHTML = '<i></i>'.repeat(Math.max(0, lives)); $('#lives').setAttribute('aria-label', `${lives} ship${lives === 1 ? '' : 's'} left`); }
-  if (hudC.wing !== P.wing) { hudC.wing = P.wing; $('#wing').hidden = !P.wing; }
+  const wl = P.wing ? '+ Wingman' : cap.on && cap.state !== 'free' ? 'Ship captured' : '';
+  if (hudC.wing !== wl) { hudC.wing = wl; const el = $('#wing'); el.hidden = !wl; el.textContent = wl; el.classList.toggle('held', !P.wing); }
 }
 function msg(title, sub, dur, color) {
   $('#msgT').textContent = title; $('#msgS').textContent = sub || '';
@@ -824,7 +924,7 @@ function showGameUI(on) { pauseBtn.hidden = $('#hud').hidden = !on; for (const k
 function resetBoard() {
   for (const arr of [enemies, bolts, ebolts]) { for (const o of arr) scene.remove(o.o); arr.length = 0; }
   queue.length = 0;
-  P.alive = true; P.x = 0; P.vx = 0; P.inv = 0; P.tx = null; setWing(false);
+  P.alive = true; P.x = 0; P.vx = 0; P.inv = 0; P.tx = null; setWing(false); dropCaptive(); beam.hide();
   pLife.fill(0); pPos.fill(9999); pGeo.attributes.position.needsUpdate = true;
 }
 function start() {
