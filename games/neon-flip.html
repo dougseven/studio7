@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#04070d">
 <title>Neon Flip</title>
-<meta name="claude:search" content="Neon Flip is an original 3D pinball table in a late-70s and 80s style with neon trim, built with Three.js. It has three table designs (Nova Squadron, Volcano Run and Night Circuit) that change every second level as you score, with levels at 100,000, 250,000, 500,000, 1 million and doubling after that. Launch a chrome ball, keep it alive with two flippers and score off pop bumpers, slingshots, a bank of drop targets, three top lanes, a left loop and a plastic ramp. Knock down the drop targets to light the ramp lock, lock three balls to start a three-ball multiball with ramp jackpots, light all three top lanes to raise the bonus multiplier, and hit the skill shot on launch. Three balls per game, ball save after each launch, an extra ball at 150,000, and a nudge with a tilt warning. Plays with the keyboard or touch (hold the left or right half of the screen to flip), with synthesized sound, a self-playing demo and a top 10 high-score list kept on each device.">
+<meta name="claude:search" content="Neon Flip is an original 3D pinball table in a late-70s and 80s style with neon trim, built with Three.js. It has three table designs (Nova Squadron, Volcano Run and Night Circuit) that change every second level as you score, with levels at 100,000, 250,000, 500,000, 1 million and doubling after that. The pop bumpers change layout at every level, growing from three bumpers to six and then to moving and circling bumpers. Launch a chrome ball, keep it alive with two flippers and score off pop bumpers, slingshots, a bank of drop targets, three top lanes, a left loop and a plastic ramp. Knock down the drop targets to light the ramp lock, lock three balls to start a three-ball multiball with ramp jackpots, light all three top lanes to raise the bonus multiplier, and hit the skill shot on launch. Three balls per game, ball save after each launch, an extra ball at 150,000, and a nudge with a tilt warning. Plays with the keyboard or touch (hold the left or right half of the screen to flip), with synthesized sound, a self-playing demo and a top 10 high-score list kept on each device.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=Press+Start+2P&display=swap" rel="stylesheet">
@@ -97,7 +97,7 @@ kbd{font:inherit;font-weight:700;color:var(--ink);border:1px solid rgba(232,246,
 
 <section id="menu" class="ov"><div class="card">
   <h1>Neon <b>Flip</b></h1>
-  <p>A late-70s and 80s style pinball table with neon trim. Knock down the drop targets to light the ramp, lock three balls for multiball, and shoot the ramp for jackpots. Score to level up: every second level brings a new table design.</p>
+  <p>A late-70s and 80s style pinball table with neon trim. Knock down the drop targets to light the ramp, lock three balls for multiball, and shoot the ramp for jackpots. Score to level up: every level brings a new bumper layout, with more bumpers and then moving ones, and every second level brings a new table design.</p>
   <div class="foes" aria-label="What to shoot for">
     <span style="--k:#c04dff">Ramp: lock and jackpot</span><span style="--k:#ffc94a">Drop targets light the lock</span><span style="--k:#2ef2ff">Top lanes raise the multiplier</span><span style="--k:#3dff9e">Left loop</span>
   </div>
@@ -332,8 +332,26 @@ seg(-9, 14.6, -8.1, 13.4, { color: 0x3dff9e }); circ(-8.1, 13.4, .16, { color: 0
 const laneX = [-3.5, -1.15, 1.15, 3.5];
 for (const x of laneX) { seg(x, 27.6, x, 29.3, { color: 0x2ef2ff, h: .6 }); circ(x, 27.6, .16, { show: false }); circ(x, 29.3, .16, { show: false }); }
 const lanes = [-2.33, 0, 2.33].map(x => ({ x, y: 28.45, lit: false }));
-/* pop bumpers */
-const bumpers = [[-2.3, 24.4], [2.3, 24.4], [0, 21.1]].map(([x, y], i) => ({ c: circ(x, y, .95, { kind: 'bumper', e: .4, show: false }), flash: 0, i }));
+/* pop bumpers: each level has its own layout, with more bumpers and then moving ones as you climb.
+   A spot is [x, y] for a fixed bumper, or a function of time and speed for a moving one. Layouts stay clear of
+   the top lanes, the drop targets, the ramp mouth and the shots to the ramp and the loop. */
+const slideX = (x0, x1, y, w, ph = 0) => (tt, k) => [(x0 + x1) / 2 + (x1 - x0) / 2 * Math.sin(tt * w * k + ph), y];
+const slideY = (x, y0, y1, w, ph = 0) => (tt, k) => [x, (y0 + y1) / 2 + (y1 - y0) / 2 * Math.sin(tt * w * k + ph)];
+const orbit = (cx, cy, r, w, ph) => (tt, k) => [cx + Math.cos(tt * w * k + ph) * r, cy + Math.sin(tt * w * k + ph) * r];
+const LAYOUTS = [
+  /* 1 */ [[-2.3, 24.4], [2.3, 24.4], [0, 21.1]],
+  /* 2 */ [[-3.2, 21.4], [3.2, 21.4], [0, 24.8]],
+  /* 3 */ [[0, 25.2], [-2.9, 22.6], [2.9, 22.6], [0, 19.9]],
+  /* 4 */ [[-2.3, 24.8], [2.3, 24.8], [0, 21.6], [-5, 19.6]],
+  /* 5 */ [[-4.2, 24.8], [0, 25.2], [4, 24.6], [-2.1, 21.6], [2.1, 21.6]],
+  /* 6 */ [[-3.4, 25], [0, 25.4], [3.4, 25], [0, 22.2], slideX(-4.2, 3.4, 19.2, .55)],
+  /* 7 */ [[-2.4, 25.2], [2.4, 25.2], [0, 22.6], [3.8, 21.6], slideX(-3.2, 2.4, 19.2, .55), slideY(-5, 20.8, 25.6, .7, 1.3)],
+  /* 8 */ [orbit(-.4, 23, 2.3, .6, 0), orbit(-.4, 23, 2.3, .6, TAU / 3), orbit(-.4, 23, 2.3, .6, TAU * 2 / 3), [-5, 20.2], [4.2, 20], [-5, 25.6]]
+];
+const layoutFor = l => LAYOUTS[Math.min(l, LAYOUTS.length) - 1];
+const layoutSpeed = l => l <= LAYOUTS.length ? 1 : Math.min(2, 1 + .15 * (l - LAYOUTS.length));
+const bumpers = Array.from({ length: 6 }, (_, i) => ({ c: circ(0, -50, .95, { kind: 'bumper', e: .4, show: false }), flash: 0, i, cur: null, want: null, z: -1.4 }));
+let layoutK = 1;
 /* drop targets */
 const drops = [-1.7, 0, 1.7].map((x, i) => ({ s: seg(x - .62, 15.2, x + .62, 15.2, { kind: 'drop', e: .35, id: i, show: false }), x, down: false, z: 0 }));
 /* ramp mouth on the right */
@@ -352,6 +370,32 @@ const rampCurve = new THREE.CatmullRomCurve3([
 ].map(p => new THREE.Vector3(...p)));
 const RAMP_LEN = rampCurve.getLength(), RAMP_EXIT = { x: -6.85, y: 13.6, vx: .7, vy: -6 };
 const LOCK_U = [.5, .45, .4];
+const spotAt = (sp, tt) => typeof sp === 'function' ? sp(tt, layoutK) : sp;
+/* a new layout: every bumper sinks into the playfield, then rises in its new spot once no ball is sitting there */
+function setLayout(l, instant) {
+  const L = layoutFor(l); layoutK = layoutSpeed(l);
+  bumpers.forEach((b, i) => { b.want = L[i] || null; if (instant) { b.cur = b.want; b.z = b.cur ? 0 : -1.4; } });
+  if (instant) { placeBumpers(); if (theme >= 0 && THEMES[theme].rings) paintPlayfield(THEMES[theme], theme); }
+}
+function placeBumpers() {
+  for (const b of bumpers) {
+    const on = !!b.cur && b.cur === b.want && b.z > -.6;
+    if (b.cur) { const [x, y] = spotAt(b.cur, t); b.c.x = x; b.c.y = y; } else { b.c.x = 0; b.c.y = -50; }
+    b.c.on = on;
+  }
+}
+function stepBumpers(dt) {
+  let swapped = false;
+  for (const b of bumpers) {
+    if (b.cur !== b.want) { b.z = Math.max(-1.4, b.z - dt * 5); if (b.z <= -1.4) { b.cur = b.want; swapped = true; } }
+    else if (b.cur && b.z < 0) {
+      const [x, y] = spotAt(b.cur, t);
+      if (b.z > -1.4 || !balls.some(q => q.live && !q.ramp && (q.x - x) ** 2 + (q.y - y) ** 2 < (b.c.r + R + .3) ** 2)) b.z = Math.min(0, b.z + dt * 5);
+    }
+  }
+  if (swapped && theme >= 0 && THEMES[theme].rings) paintPlayfield(THEMES[theme], theme);
+  placeBumpers();
+}
 
 /* ---------- the table's look: a painted late-70s / 80s playfield with real-looking parts, and neon only as an accent.
    Three table designs share the same parts; a design is a palette plus its own playfield and apron artwork. ---------- */
@@ -376,7 +420,7 @@ const THEMES = [
     base: ['#16121e', '#0d0b12', '#120c18'], lane: '#07060a', ink: '#ffffff', inkSoft: 'rgba(255,255,255,.6)', bezel: '#d8d8e0',
     ins: { lanes: 0xff4fb4, drops: 0xffffff, lock: 0xb04dff, ramp: 0xff4fb4, mult: 0xff4fb4, loop: 0x18d6e8, again: 0xff4fb4, save: 0xffffff },
     post: 0xff4fb4, plastic: 0x23202c, plasticArt: '#ff4fb4', cap: 0xff4fb4, capTop: '#16121e', skirt: 0x18d6e8, body: 0x1b1a22,
-    nameInk: '#ffffff', nameShadow: '#ff4fb4', nameStroke: '#16121e', nameStyle: '',
+    nameInk: '#ffffff', nameShadow: '#ff4fb4', nameStroke: '#16121e', nameStyle: '', rings: true,
     flipRub: 0x141414, drop: 0xf2f2f6, dropFace: '#ff4fb4', side: 0x101014, cab: 'paint', cabA: '#0c0b10', cabB: '#ff4fb4',
     apron: '#121018', apronInk: '#ff4fb4', apronCard: '#f2f0f6', accent: 0x2ef2ff, rampTint: 0xff7ad0,
     amb: [0xf0e6ff, .42], key: [0xffffff, .55], hemi: [0xf4ecff, 0x18101e, .2] }
@@ -532,7 +576,8 @@ const ART = [
   g => { /* Night Circuit: hot pink and purple diagonals, chrome circles and a checker band */
     for (let i = -6; i < 14; i++) { g.fillStyle = i % 3 === 0 ? '#e0288c' : i % 3 === 1 ? '#5a1f8a' : '#16121e'; g.globalAlpha = i % 3 === 2 ? 1 : .55; g.save(); g.translate(px(-9), py(-2)); g.rotate(-.9); g.fillRect(i * 2.2 * PX, -60 * PX, 1.4 * PX, 120 * PX); g.restore(); }
     g.globalAlpha = 1;
-    for (const [x, y, r] of [[-2.3, 24.4, 2], [2.3, 24.4, 2], [0, 21.1, 2]]) {
+    for (const b of bumpers) {
+      const sp = b.want || b.cur; if (!sp || typeof sp === 'function') continue; const [x, y] = sp, r = 1.5;
       const cg = g.createLinearGradient(px(x - r), py(y + r), px(x + r), py(y - r)); cg.addColorStop(0, '#f4f4fa'); cg.addColorStop(.5, '#5c5c6a'); cg.addColorStop(1, '#e6e6ee');
       g.strokeStyle = cg; g.lineWidth = .3 * PX; g.beginPath(); g.arc(px(x), py(y), r * PX, 0, TAU); g.stroke();
     }
@@ -814,7 +859,7 @@ let phase = 'serve', phaseT = 0, demo = true, paused = false, t = 0, msgT = 0;
 let score = 0, ballNo = 1, mult = 1, bonus = 0, extraLit = false, extraGiven = false, saveT = 0, tilt = 0, tilted = false, warned = 0;
 let locks = 0, lockLit = false, multiball = false, releaseQ = [], skillLane = -1, skillT = 0, power = 0, charging = false, nudgeT = 0, shake = 0;
 let stats = { ramps: 0, loops: 0, jackpots: 0, bestMult: 1 };
-let level = 1, demoTableT = 0;
+let level = 1, demoTableT = 0, demoLevel = 1;
 const input = { left: false, right: false, plunge: false };
 const keys = {};
 
@@ -842,7 +887,7 @@ function noise(dur, vol, f = 1800) {
 }
 const sfx = {
   flip: () => { noise(.05, .08, 3000); tone(160, .05, 'square', .04, .6); },
-  bumper: i => { tone([523, 659, 784][i], .09, 'square', .07, 1.4); noise(.06, .06, 4000); },
+  bumper: i => { tone([523, 659, 784, 880, 988, 1047][i], .09, 'square', .07, 1.4); noise(.06, .06, 4000); },
   sling: () => { tone(330, .07, 'sawtooth', .05, 1.6); noise(.05, .07, 3000); },
   drop: () => tone(880, .06, 'square', .05, .5),
   bank: () => [659, 784, 988, 1319].forEach((f, i) => tone(f, .1, 'square', .05, 0, i * .06)),
@@ -882,7 +927,7 @@ function launch() {
   if (phase === 'serve') { saveT = SAVE_T; skillT = SKILL_T; phase = 'play'; }
   power = 0; charging = false; sfx.launch(p);
 }
-/* levels: 100,000, 250,000, 500,000, 1 million, 2 million, then doubling; every second level brings the next table design */
+/* levels: 100,000, 250,000, 500,000, 1 million, 2 million, then doubling; every level brings the next bumper layout and every second level the next table design */
 const levelAt = n => n <= 1 ? 0 : n === 2 ? 1e5 : n === 3 ? 2.5e5 : n === 4 ? 5e5 : 1e6 * 2 ** (n - 5);
 const tableFor = l => Math.floor((l - 1) / 2) % THEMES.length;
 function checkLevel() {
@@ -890,8 +935,9 @@ function checkLevel() {
     level++;
     const tb = tableFor(level), fresh = tb !== tableFor(level - 1), lb = 5000 * level;
     score += lb;
-    msg(`Level ${level}`, fresh ? `New table: ${THEMES[tb].name}` : `${lb.toLocaleString()} level bonus`, 2.2, THEMES[tb].accent); sfx.level();
+    msg(`Level ${level}`, fresh ? `New table: ${THEMES[tb].name}` : `${lb.toLocaleString()} bonus · new bumpers`, 2.2, THEMES[tb].accent); sfx.level();
     if (fresh) changeTable(tb);
+    setLayout(level);
   }
 }
 function ballsInPlay() { return balls.filter(b => b.live).length; }
@@ -1098,7 +1144,8 @@ function demoThink(dt) {
 function update(dt) {
   t += dt; phaseT += dt;
   if (!demo) { if (phase !== 'over') checkLevel(); }
-  else if ((demoTableT += dt) > 16) { demoTableT = 0; changeTable((theme + 1) % THEMES.length); }
+  else if ((demoTableT += dt) > 12) { demoTableT = 0; demoLevel = demoLevel % LAYOUTS.length + 1; changeTable(tableFor(demoLevel)); setLayout(demoLevel); }
+  stepBumpers(dt);
   if (msgT > 0 && (msgT -= dt) <= 0) $('#msg').classList.remove('on');
   tilt = Math.max(0, tilt - dt * .35); nudgeT = Math.max(0, nudgeT - dt);
   if (saveT > 0 && phase === 'play') saveT = Math.max(0, saveT - dt);
@@ -1139,6 +1186,7 @@ function render(dt) {
   stepSwap(dt);
   for (const f of flippers) f.g.rotation.z = f.side < 0 ? f.a : -f.a;
   for (const b of bumpers) {
+    b.g.visible = b.z > -1.39; b.g.position.set(b.c.x, b.c.y, b.z);
     const k = b.flash > 0 ? 1 : 0;
     b.cap.material.emissiveIntensity = (.12 + k * .9) * giK; b.halo.material.opacity = k * .55; b.ring.position.z = .62 - k * .22;
   }
@@ -1237,7 +1285,7 @@ function resetTable() {
   for (const l of lanes) l.lit = false;
   for (const f of flippers) { f.held = false; f.a = f.rest; f.w = 0; }
   releaseQ = []; locks = 0; lockLit = false; multiball = false; mult = 1; bonus = 0; tilt = 0; tilted = false; saveT = 0; skillT = 0; power = 0; charging = false;
-  extraLit = false; extraGiven = false; ballNo = 1; level = 1;
+  extraLit = false; extraGiven = false; ballNo = 1; level = 1; demoLevel = 1; setLayout(1, true);
 }
 function start() {
   audio(); demo = false; paused = false; clearInput();
@@ -1250,7 +1298,7 @@ function toMenu() {
   demo = true; paused = false; clearInput();
   pauseOv.hidden = overOv.hidden = scoresOv.hidden = true; menu.hidden = false; showGameUI(false);
   $('#msg').classList.remove('on');
-  clearParts(); resetTable(); serve(); demoTableT = 0; $('#start').focus();
+  clearParts(); resetTable(); serve(); changeTable(0); demoTableT = 0; $('#start').focus();
 }
 function togglePause(force) {
   if (demo || phase === 'over') return;
