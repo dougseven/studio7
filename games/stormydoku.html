@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#04070d">
 <title>Stormydoku</title>
-<meta name="description" content="Stormydoku is a cozy 3D logic puzzle built with Three.js, starring Stormy, a brindle French Bulldog. Place one Stormy in every row, column and colored patch so that no two Stormys touch, even at the corners. Fresh puzzles every game on four sizes, with hints, undo and best times. Plays with a mouse, keyboard or touch on phones and tablets.">
+<meta name="description" content="Stormydoku is a cozy 3D logic puzzle built with Three.js, starring Stormy, a chocolate French Bulldog. Place one Stormy in every row, column and colored patch so that no two Stormys touch, even at the corners. Fresh puzzles every game on four sizes, with hints, undo and best times. Plays with a mouse, keyboard or touch on phones and tablets.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -22,7 +22,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;pa
 .back:hover{color:var(--warm)}
 .icon-btn{min-height:44px;padding:0 16px;border-radius:999px;border:1px solid rgba(232,246,255,.22);background:rgba(10,20,34,.7);font-size:14px;cursor:pointer}
 .title{display:flex;align-items:center;justify-content:center;gap:10px;margin:2px 0 4px}
-.title svg{width:52px;height:52px;flex:none;filter:drop-shadow(0 4px 10px rgba(255,207,158,.25))}
+.title svg,.title img{width:52px;height:52px;flex:none;filter:drop-shadow(0 4px 10px rgba(255,207,158,.25))}
 h1{margin:0;font-size:clamp(34px,8vw,48px);font-weight:700;line-height:1;letter-spacing:-.01em;color:#fff}
 h1 span{color:var(--warm)}
 .tag{margin:0 0 12px;text-align:center;color:var(--dim);font-size:15px}
@@ -82,7 +82,7 @@ footer{padding:14px 0 max(18px,env(safe-area-inset-bottom));text-align:center;co
 /* win */
 #win{position:fixed;inset:0;display:grid;place-items:center;padding:20px;background:rgba(4,7,13,.55);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);z-index:10}
 .card{max-width:400px;width:100%;text-align:center;padding:26px 22px;border-radius:24px;background:rgba(10,20,34,.94);border:1px solid rgba(255,207,158,.35);box-shadow:0 20px 60px rgba(0,0,0,.5)}
-.card svg.big{width:110px;height:110px;animation:bounce 1s ease infinite alternate}
+.card .big{width:110px;height:110px;animation:bounce 1s ease infinite alternate}
 .card h2{margin:4px 0 4px;font-size:34px;color:#fff;line-height:1.1}
 .card p{margin:0 0 12px;color:var(--dim)}
 .stats{display:grid;grid-template-columns:1fr auto;gap:2px 18px;max-width:260px;margin:0 auto 14px;text-align:left;color:var(--dim)}
@@ -92,39 +92,34 @@ footer{padding:14px 0 max(18px,env(safe-area-inset-bottom));text-align:center;co
 @keyframes bounce{from{transform:translateY(0) rotate(-3deg)}to{transform:translateY(-8px) rotate(3deg)}}
 .paw{position:fixed;top:-40px;width:28px;height:28px;pointer-events:none;z-index:11;animation:fall linear forwards}
 @keyframes fall{to{transform:translateY(calc(100vh + 80px)) rotate(var(--rot))}}
-@media (prefers-reduced-motion:reduce){.cell .dog.pop,.cell.bad .dog,.cell.wiggle .dog,.card svg.big,.cell.hint{animation:none}.paw{display:none}}
-@media (max-height:620px) and (orientation:landscape){.title svg{width:38px;height:38px}h1{font-size:30px}.tag{display:none}#board{width:min(94vw,560px,calc(100svh - 40px))}}
+@media (prefers-reduced-motion:reduce){.cell .dog.pop,.cell.bad .dog,.cell.wiggle .dog,.card .big,.cell.hint{animation:none}.paw{display:none}}
+@media (max-height:620px) and (orientation:landscape){.title svg,.title img{width:38px;height:38px}h1{font-size:30px}.tag{display:none}#board{width:min(94vw,560px,calc(100svh - 40px))}}
 </style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <defs>
-    <pattern id="brindle" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(-24)">
-      <rect width="12" height="12" fill="#7a5638"/>
-      <path d="M0 2.5 Q3 .6 6 2.5 T12 2.5" stroke="#3b2618" stroke-width="2.4" fill="none"/>
-      <path d="M0 8.5 Q3 6.8 6 8.5 T12 8.5" stroke="#2a190f" stroke-width="1.8" fill="none"/>
-      <path d="M1 5.6 Q4 4.6 7 5.8" stroke="#9a7048" stroke-width=".9" fill="none" opacity=".7"/>
-    </pattern>
-    <radialGradient id="cheek" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ff8fa3" stop-opacity=".55"/><stop offset="1" stop-color="#ff8fa3" stop-opacity="0"/></radialGradient>
+    <radialGradient id="coat" cx=".4" cy=".3" r=".75"><stop offset="0" stop-color="#4e4142"/><stop offset="1" stop-color="#2c2324"/></radialGradient>
   </defs>
   <symbol id="frenchie" viewBox="0 0 100 100">
-    <path d="M22 52 C11 42 5 22 10 10 C14 2 25 2 32 8 C41 16 45 28 46 39 Z" fill="url(#brindle)" stroke="#1b120d" stroke-width="3" stroke-linejoin="round"/>
-    <path d="M78 52 C89 42 95 22 90 10 C86 2 75 2 68 8 C59 16 55 28 54 39 Z" fill="url(#brindle)" stroke="#1b120d" stroke-width="3" stroke-linejoin="round"/>
-    <path d="M24 43 C16 34 12 21 15 13 C18 8 25 8 29 12 C35 18 38 27 39 35 Z" fill="#f4a9b0"/>
-    <path d="M76 43 C84 34 88 21 85 13 C82 8 75 8 71 12 C65 18 62 27 61 35 Z" fill="#f4a9b0"/>
-    <path d="M50 30 C74 30 91 42 91 62 C91 82 73 95 50 95 C27 95 9 82 9 62 C9 42 26 30 50 30 Z" fill="url(#brindle)" stroke="#1b120d" stroke-width="3"/>
-    <path d="M50 31 C46 41 45.5 52 47 60 L53 60 C54.5 52 54 41 50 31 Z" fill="#f6eee4"/>
-    <ellipse cx="22" cy="74" rx="8" ry="5" fill="url(#cheek)"/><ellipse cx="78" cy="74" rx="8" ry="5" fill="url(#cheek)"/>
-    <path d="M27 76 C27 63 38 60 50 60 C62 60 73 63 73 76 C73 86 64 92 50 92 C36 92 27 86 27 76 Z" fill="#2b1d16"/>
-    <path d="M35 66 Q50 58 65 66" stroke="#4a3528" stroke-width="2.2" fill="none" stroke-linecap="round"/>
-    <path d="M40 69 Q50 63.5 60 69 Q59 76 50 77 Q41 76 40 69 Z" fill="#0b0706"/>
-    <ellipse cx="45.5" cy="68" rx="3.6" ry="1.5" fill="#fff" opacity=".5"/>
-    <path d="M50 77 V80.5 M39 80 Q44.5 86.5 50 81.5 Q55.5 86.5 61 80" stroke="#0b0706" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-    <path d="M46.5 83.5 Q50 91 53.5 83.5 Q50 85 46.5 83.5 Z" fill="#ff7a93"/>
-    <circle cx="32" cy="54" r="8" fill="#0b0706"/><circle cx="68" cy="54" r="8" fill="#0b0706"/>
-    <circle cx="34.8" cy="51.2" r="2.9" fill="#fff"/><circle cx="70.8" cy="51.2" r="2.9" fill="#fff"/>
+    <path d="M22 52 C11 42 5 22 10 10 C14 2 25 2 32 8 C41 16 45 28 46 39 Z" fill="url(#coat)" stroke="#1b120d" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M78 52 C89 42 95 22 90 10 C86 2 75 2 68 8 C59 16 55 28 54 39 Z" fill="url(#coat)" stroke="#1b120d" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M24 43 C16 34 12 21 15 13 C18 8 25 8 29 12 C35 18 38 27 39 35 Z" fill="#8e7275"/>
+    <path d="M76 43 C84 34 88 21 85 13 C82 8 75 8 71 12 C65 18 62 27 61 35 Z" fill="#8e7275"/>
+    <path d="M50 30 C74 30 91 42 91 62 C91 82 73 95 50 95 C27 95 9 82 9 62 C9 42 26 30 50 30 Z" fill="url(#coat)" stroke="#1b120d" stroke-width="3"/>
+    <path d="M27 76 C27 63 38 60 50 60 C62 60 73 63 73 76 C73 86 64 92 50 92 C36 92 27 86 27 76 Z" fill="#282021"/>
+    <ellipse cx="50" cy="89" rx="6" ry="3.2" fill="#6f6562"/>
+    <path d="M35 66 Q50 58 65 66" stroke="#6a5048" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+    <path d="M39 69 Q50 63 61 69 Q60 77 50 78 Q40 77 39 69 Z" fill="#4a3a3d"/>
+    <ellipse cx="45.5" cy="67.6" rx="3.6" ry="1.3" fill="#fff" opacity=".35"/>
+    <circle cx="45.5" cy="72" r="1.6" fill="#0b0706"/><circle cx="54.5" cy="72" r="1.6" fill="#0b0706"/>
+    <path d="M50 78 V81 M39 81 Q44.5 86 50 82 Q55.5 86 61 81" stroke="#0b0706" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="32" cy="54" r="9.6" fill="#bc9e96"/><circle cx="68" cy="54" r="9.6" fill="#bc9e96"/>
+    <circle cx="32" cy="54" r="8" fill="#8e6838"/><circle cx="68" cy="54" r="8" fill="#8e6838"/>
+    <circle cx="32" cy="54.4" r="4.6" fill="#0b0706"/><circle cx="68" cy="54.4" r="4.6" fill="#0b0706"/>
+    <circle cx="34.8" cy="51.2" r="2.4" fill="#fff"/><circle cx="70.8" cy="51.2" r="2.4" fill="#fff"/>
     <circle cx="30" cy="56.5" r="1.2" fill="#fff" opacity=".7"/><circle cx="66" cy="56.5" r="1.2" fill="#fff" opacity=".7"/>
-    <path d="M37 41 Q41.5 37.5 45 41 M55 41 Q58.5 37.5 63 41 M41 46 Q45 44 47 46 M53 46 Q55 44 59 46" stroke="#1b120d" stroke-width="1.8" fill="none" stroke-linecap="round" opacity=".5"/>
+    <path d="M37 41 Q41.5 37.5 45 41 M55 41 Q58.5 37.5 63 41 M41 46 Q45 44 47 46 M53 46 Q55 44 59 46" stroke="#7a5d54" stroke-width="1.8" fill="none" stroke-linecap="round" opacity=".5"/>
   </symbol>
   <symbol id="paw" viewBox="0 0 40 40">
     <ellipse cx="20" cy="27" rx="10" ry="8.5"/>
@@ -183,7 +178,7 @@ footer{padding:14px 0 max(18px,env(safe-area-inset-bottom));text-align:center;co
       <p>Keyboard: arrow keys move, <kbd>Space</kbd> cycles a square, <kbd>X</kbd> marks, <kbd>S</kbd> places a Stormy, <kbd>Backspace</kbd> clears, <kbd>U</kbd> undoes, <kbd>H</kbd> gives a hint.</p>
     </div>
   </details>
-  <footer>Studio 7 Arcade &mdash; starring Stormy the brindle Frenchie.</footer>
+  <footer>Studio 7 Arcade &mdash; starring Stormy the chocolate Frenchie.</footer>
 </div>
 
 <div id="win" hidden>
@@ -715,60 +710,92 @@ function make3D() {
   }
   const SAME = .034, DIFF = .088;
 
-  /* brindle coat texture */
-  function brindleTex() {
-    const c = document.createElement('canvas'); c.width = c.height = 256;
+  /* Stormy's coat: dark chocolate with a soft sheen and a faint grain */
+  function coatTex(base, fleck) {
+    const c = document.createElement('canvas'); c.width = c.height = 128;
     const g = c.getContext('2d');
-    g.fillStyle = '#7d583a'; g.fillRect(0, 0, 256, 256);
-    for (let k = 0; k < 46; k++) {
-      const x = Math.random() * 256, w = 2 + Math.random() * 5;
-      g.strokeStyle = Math.random() < .7 ? 'rgba(38,23,14,.85)' : 'rgba(160,118,78,.6)'; g.lineWidth = w;
-      g.beginPath(); g.moveTo(x, -10);
-      for (let y = 0; y <= 266; y += 16) g.lineTo(x + Math.sin(y * .05 + k) * 7 + y * .12, y);
-      g.stroke();
+    g.fillStyle = base; g.fillRect(0, 0, 128, 128);
+    for (let k = 0; k < 400; k++) {
+      g.fillStyle = Math.random() < .5 ? fleck : 'rgba(0,0,0,.06)';
+      g.fillRect(Math.random() * 128, Math.random() * 128, 1, 2 + Math.random() * 3);
     }
     const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; return t;
   }
   const M = {
-    coat: new T.MeshStandardMaterial({ map: brindleTex(), roughness: .85 }),
-    mask: new T.MeshStandardMaterial({ color: 0x2b1d16, roughness: .75 }),
-    black: new T.MeshStandardMaterial({ color: 0x0b0706, roughness: .18, metalness: .1 }),
-    pink: new T.MeshStandardMaterial({ color: 0xf4a9b0, roughness: .7 }),
-    tongue: new T.MeshStandardMaterial({ color: 0xff7a93, roughness: .5 }),
-    white: new T.MeshStandardMaterial({ color: 0xf6eee4, roughness: .6 }),
+    coat: new T.MeshStandardMaterial({ map: coatTex('#302829', 'rgba(170,165,175,.06)'), roughness: .42, metalness: .05 }),
+    brow: new T.MeshStandardMaterial({ color: 0x4c3f3f, roughness: .5 }),
+    jowl: new T.MeshStandardMaterial({ map: coatTex('#2e2425', 'rgba(160,150,160,.05)'), roughness: .48 }),
+    earIn: new T.MeshStandardMaterial({ color: 0x8e7275, roughness: .7 }),
+    rim: new T.MeshStandardMaterial({ color: 0xbc9e96, roughness: .55 }),
+    iris: new T.MeshStandardMaterial({ color: 0x8e6838, roughness: .2, emissive: 0x140c04 }),
+    black: new T.MeshStandardMaterial({ color: 0x0b0706, roughness: .15, metalness: .1 }),
+    nose: new T.MeshStandardMaterial({ color: 0x463639, roughness: .35 }),
+    chin: new T.MeshStandardMaterial({ color: 0x5e5553, roughness: .85 }),
+    lip: new T.MeshStandardMaterial({ color: 0x1d1412, roughness: .6 }),
+    chest: new T.MeshStandardMaterial({ color: 0xefe6dc, roughness: .7 }),
     shine: new T.MeshBasicMaterial({ color: 0xffffff }),
     ink: new T.MeshStandardMaterial({ color: 0x1a1220, roughness: .6, transparent: true, opacity: .55 }),
     dot: new T.MeshBasicMaterial({ color: 0x1a1220, transparent: true, opacity: .25 }),
     ring: new T.MeshBasicMaterial({ color: 0xffffff }),
     base: new T.MeshStandardMaterial({ color: 0x0e1828, roughness: .6, metalness: .2 })
   };
-  const sph = new T.SphereGeometry(1, 24, 16);
+  const sph = new T.SphereGeometry(1, 28, 20);
   function part(mat, s, p, rot) {
     const m = new T.Mesh(sph, mat); m.scale.set(s[0], s[1], s[2]); m.position.set(p[0], p[1], p[2]);
     if (rot) m.rotation.set(rot[0], rot[1], rot[2]);
     m.castShadow = true; return m;
   }
-  /* Stormy: a round brindle head with bat ears, dark mask, white blaze, shiny eyes and a little tongue */
-  function makeHead() {
+  /* Stormy, modeled on a photo of Stormy: a broad chocolate head with tall bat ears, mauve inner ears,
+     round amber eyes with pale rims, a wrinkle over a short grey-pink nose, heavy jowls and a grey chin */
+  function buildHead() {
     const head = new T.Group();
-    head.add(part(M.coat, [.34, .29, .3], [0, 0, 0]));
+    head.add(part(M.coat, [.35, .27, .28], [0, .03, 0]));
+    head.add(part(M.coat, [.32, .18, .22], [0, .13, .03]));
     for (const s of [-1, 1]) {
-      head.add(part(M.coat, [.12, .19, .055], [s * .22, .27, -.04], [0, 0, -s * .38]));
-      head.add(part(M.pink, [.085, .145, .03], [s * .215, .26, .005], [0, 0, -s * .38]));
-      head.add(part(M.mask, [.1, .085, .1], [s * .075, -.13, .21]));
-      head.add(part(M.black, [.06, .06, .05], [s * .125, .055, .245]));
-      head.add(part(M.shine, [.019, .019, .015], [s * .125 + .022, .078, .287]));
+      head.add(part(M.coat, [.135, .25, .05], [s * .22, .37, -.06], [-.15, 0, -s * .36]));
+      head.add(part(M.coat, [.11, .08, .05], [s * .19, .27, -.07], [-.15, 0, -s * .36]));
+      head.add(part(M.earIn, [.092, .185, .03], [s * .217, .365, -.025], [-.15, 0, -s * .36]));
+      head.add(part(M.jowl, [.13, .09, .11], [s * .11, -.14, .155]));
+      head.add(part(M.brow, [.055, .018, .03], [s * .13, .135, .232], [0, 0, -s * .2]));
+      head.add(part(M.rim, [.075, .073, .05], [s * .14, .055, .215]));
+      head.add(part(M.iris, [.062, .062, .045], [s * .14, .055, .232]));
+      head.add(part(M.black, [.034, .036, .02], [s * .14, .057, .268]));
+      head.add(part(M.shine, [.015, .015, .01], [s * .14 + .022, .077, .284]));
+      head.add(part(M.black, [.019, .014, .012], [s * .028, -.055, .328]));
     }
-    head.add(part(M.mask, [.17, .12, .13], [0, -.08, .19]));
-    head.add(part(M.white, [.035, .11, .03], [0, .16, .245], [-.5, 0, 0]));
-    head.add(part(M.black, [.075, .045, .045], [0, -.02, .315]));
-    head.add(part(M.shine, [.025, .01, .01], [-.02, -.002, .355]));
-    head.add(part(M.tongue, [.038, .045, .025], [0, -.2, .27]));
+    head.add(part(M.coat, [.17, .1, .11], [0, -.07, .2]));
+    head.add(part(M.brow, [.13, .03, .045], [0, .01, .262], [.2, 0, 0]));
+    head.add(part(M.nose, [.085, .048, .045], [0, -.045, .29]));
+    head.add(part(M.shine, [.02, .006, .006], [-.018, -.012, .33]));
+    head.add(part(M.lip, [.1, .012, .04], [0, -.15, .215]));
+    head.add(part(M.chin, [.05, .03, .045], [0, -.2, .17]));
+    return head;
+  }
+  function makeHead() {
+    const head = buildHead();
     head.rotation.x = -.85;           /* face looks up toward the camera */
     head.scale.setScalar(1.15);
     const g = new T.Group(); g.add(head);
     g.userData.head = head;
     return g;
+  }
+  /* a front-on portrait of the same head, used for the title, the win card and anywhere else Stormy shows up */
+  function portrait(px) {
+    const ps = new T.Scene(), cam = new T.PerspectiveCamera(26, 1, .1, 20);
+    ps.add(new T.HemisphereLight(0xffffff, 0x3a3048, .75));
+    const key = new T.DirectionalLight(0xffffff, .85); key.position.set(-1.5, 2, 3); ps.add(key);
+    const rim = new T.DirectionalLight(0xdfe6ff, .55); rim.position.set(2, 1.5, -2); ps.add(rim);
+    const h = buildHead(); h.rotation.set(-.12, .22, 0); ps.add(h);
+    cam.position.set(0, .17, 2.15); cam.lookAt(0, .17, 0);
+    const keepW = canvas.width, keepH = canvas.height, keepR = renderer.getPixelRatio();
+    renderer.setPixelRatio(1); renderer.setSize(px, px, false);
+    renderer.shadowMap.autoUpdate = false;
+    renderer.render(ps, cam);
+    const url = canvas.toDataURL('image/png');
+    renderer.shadowMap.autoUpdate = true;
+    renderer.setPixelRatio(keepR); renderer.setSize(keepW / keepR, keepH / keepR, false);
+    ps.traverse(o => { if (o.isLight && o.dispose) o.dispose(); });
+    return url;
   }
   function makeX() {
     const g = new T.Group(), bar = new T.BoxGeometry(.46, .05, .075);
@@ -951,14 +978,24 @@ function make3D() {
   }
   if (window.ResizeObserver) new ResizeObserver(() => fit()).observe(stage);
   addEventListener('resize', fit);
-  return { canvas, build, sync, hint, win, focus, pick, fit };
+  return { canvas, build, sync, hint, win, focus, pick, fit, portrait };
 }
 
 V3 = make3D();
+/* with 3D on, the title and win card show a rendered portrait of the same Stormy as the board */
+if (V3) {
+  try {
+    const url = V3.portrait(256);
+    for (const svg of document.querySelectorAll('.title > svg, #win svg.big')) {
+      const img = new Image(); img.src = url; img.alt = ''; img.className = svg.getAttribute('class') || 'portrait';
+      img.setAttribute('aria-hidden', 'true'); img.draggable = false; svg.replaceWith(img);
+    }
+  } catch (e) { /* keep the drawn Stormy */ }
+}
 wirePointer(padEl());
 
 /* testing hook */
-window.__stormy = { get is3d() { return !!V3; }, pick: (x, y) => cellAt(x, y), get P() { return P; }, get cells() { return cells; }, get solved() { return solved; } };
+window.__stormy = { get is3d() { return !!V3; }, portrait: px => V3 && V3.portrait(px), pick: (x, y) => cellAt(x, y), get P() { return P; }, get cells() { return cells; }, get solved() { return solved; } };
 
 const saved = loadGame();
 if (saved) begin(saved, saved.cells, saved.hints || 0, saved.elapsed || 0);
