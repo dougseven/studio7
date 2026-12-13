@@ -1,0 +1,872 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#04070d">
+<title>Neon Descent</title>
+<meta name="claude:search" content="Neon Descent is a 3D neon gravity lander arcade game built with Three.js. Fight gravity and momentum to set a small lander down softly on glowing landing pads across a jagged neon mountain range. Turn left and right and fire the thruster; come down slowly, upright and without sliding sideways. Narrow pads are worth more (x2, x3, x5), soft touchdowns earn a bonus, and every landing refuels the shared tank a little and moves you to a new range where gravity is stronger and pads are narrower. Wind gusts push you from level 3 and drifting mines appear from level 5. Three landers and one fuel tank per game. The camera zooms in near the ground. Plays with the keyboard or on-screen touch buttons, with synthesized sound, a self-flying demo and a top 10 high-score list kept on each device.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--c1:#2ef2ff;--c2:#ff3d7f;--gold:#fff3c4;--ink:#e8f6ff;--dim:rgba(232,246,255,.62);--bg:#04070d}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.5 "Chakra Petch",system-ui,sans-serif;overflow:hidden;overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+#gl{display:block;position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
+.ov{position:fixed;inset:0;display:grid;overflow:auto;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));background:rgba(4,7,13,.45);touch-action:pan-y;z-index:5}
+[hidden]{display:none!important}
+.card{margin:auto;text-align:center;max-width:540px;padding:28px 24px;border-radius:20px;background:rgba(4,9,18,.74);border:1px solid rgba(95,184,255,.22);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+h1,h2{line-height:1.05;margin:0 0 8px;font-weight:700;color:#fff}
+h1{font-size:clamp(44px,10vw,64px);text-shadow:0 0 22px rgba(46,242,255,.8)}
+h1 b{color:var(--c2);text-shadow:0 0 22px rgba(255,61,127,.8)}
+h2{font-size:clamp(32px,7vw,46px)}
+p{margin:0 0 14px;color:var(--dim)}
+.go{display:block;margin:18px auto 6px;padding:12px 44px;min-height:50px;font:700 20px/1 "Chakra Petch",system-ui,sans-serif;color:#03151b;background:var(--c1);border:0;border-radius:999px;box-shadow:0 0 26px rgba(46,242,255,.5);cursor:pointer}
+.go.alt{background:none;color:var(--ink);box-shadow:none;border:1px solid rgba(232,246,255,.3);font-size:17px;padding:10px 32px}
+button:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:18px 0 6px}
+.row .go{margin:0}
+.sm{font-size:14px}
+.foes{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 14px;margin:4px 0 2px;font-size:14px;color:var(--dim)}
+.foes span::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;background:var(--k);box-shadow:0 0 8px var(--k)}
+.bd{display:grid;grid-template-columns:1fr auto;gap:2px 18px;max-width:300px;margin:4px auto 12px;text-align:left;font-size:15px;color:var(--dim)}
+.bd b{font-weight:500;color:var(--ink);text-align:right;font-variant-numeric:tabular-nums}
+.bd .tot{font-size:22px;font-weight:700;color:var(--gold);border-top:1px solid rgba(232,246,255,.2);padding-top:4px;margin-top:4px}
+.new{color:var(--c1);font-weight:700;margin:0 0 6px}
+.save{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;margin:0 0 6px}
+.save label{width:100%;font-size:14px;color:var(--dim)}
+input{font:inherit;font-size:16px;width:12em;max-width:100%;min-height:44px;padding:8px 14px;border-radius:12px;border:1px solid rgba(232,246,255,.3);background:rgba(255,255,255,.06);color:#fff;-webkit-user-select:text;user-select:text}
+input:focus-visible{outline:2px solid var(--c1);outline-offset:2px}
+.save button,.mini{min-height:44px;padding:0 18px;font:700 15px "Chakra Petch",system-ui,sans-serif;border-radius:999px;cursor:pointer}
+.save button{border:0;background:var(--c1);color:#03151b}
+.mini{background:none;border:1px solid rgba(232,246,255,.3);color:var(--ink);font-weight:500}
+.mini.warn{border-color:var(--c2);color:var(--c2)}
+.wide{max-width:600px;width:100%}
+.tbl{width:100%;border-collapse:collapse;font-size:14px;margin:6px 0 12px;text-align:left}
+.tbl th{font-weight:500;font-size:13px;color:var(--dim);padding:4px 6px;border-bottom:1px solid rgba(232,246,255,.18)}
+.tbl td{padding:7px 6px;border-bottom:1px solid rgba(232,246,255,.07);vertical-align:top}
+.tbl .n{text-align:right;font-variant-numeric:tabular-nums}
+.tbl .nm{max-width:8.5em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#fff}
+.tbl tr.me td{background:rgba(46,242,255,.13)}
+.tbl tr:first-child td.n:first-child{color:var(--gold);font-weight:700}
+.empty{padding:18px 0;color:var(--dim)}
+#resetBox{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;font-size:14px;color:var(--dim)}
+.keys{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:4px;font-size:14px;color:var(--dim)}
+kbd{font:inherit;font-weight:700;color:var(--ink);border:1px solid rgba(232,246,255,.3);border-radius:6px;padding:0 6px}
+#hud{position:fixed;top:max(12px,env(safe-area-inset-top));left:max(14px,env(safe-area-inset-left));pointer-events:none;line-height:1.1;z-index:2}
+#score{font-size:clamp(26px,5vw,34px);font-weight:700;color:#fff;font-variant-numeric:tabular-nums;text-shadow:0 0 14px rgba(46,242,255,.6)}
+#meta{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;font-size:14px;color:var(--dim);margin-top:4px}
+.top{position:fixed;top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));display:flex;gap:8px;z-index:2}
+.top button{min-height:44px;padding:0 16px;font:500 14px "Chakra Petch",system-ui,sans-serif;color:var(--ink);background:rgba(4,9,18,.6);border:1px solid rgba(232,246,255,.22);border-radius:999px;cursor:pointer}
+#msg{position:fixed;left:0;right:0;top:24%;text-align:center;pointer-events:none;opacity:0;transition:opacity .25s;z-index:1;padding:0 16px}
+#msg.on{opacity:1}
+#msg b{display:block;font-size:clamp(32px,7vw,50px);line-height:1.05;color:#fff;text-shadow:0 0 22px var(--mc,#2ef2ff)}
+#msg span{display:block;margin-top:6px;font-size:clamp(15px,3.4vw,19px);color:var(--gold)}
+@media (max-width:480px){.card{padding:20px 14px}.tbl{font-size:13px}.tbl td,.tbl th{padding:6px 4px}}
+@media (max-height:520px){.card{padding:14px 20px;max-width:780px}h1{font-size:38px}h2{font-size:30px}p{margin-bottom:6px}.go{margin:10px auto 4px;min-height:44px;padding:8px 36px;font-size:18px}.keys{margin-top:8px;font-size:13px}#msg{top:16%}}
+#row1{display:flex;align-items:center;gap:14px}
+#lives{display:flex;gap:6px;align-items:center}
+#lives i{width:14px;height:14px;background:var(--c1);box-shadow:0 0 6px var(--c1);clip-path:polygon(50% 0,100% 70%,82% 100%,18% 100%,0 70%)}
+#fuel{display:inline-block;width:110px;height:8px;border-radius:4px;background:rgba(232,246,255,.14);overflow:hidden}
+#fuel i{display:block;height:100%;width:100%;background:var(--gold);box-shadow:0 0 8px var(--gold);border-radius:4px;transform-origin:left center}
+#fuel.low i{background:var(--c2);box-shadow:0 0 8px var(--c2)}
+#flight{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:6px;font-size:14px;color:var(--dim);font-variant-numeric:tabular-nums}
+#flight span b{font-weight:700;color:var(--ink)}
+#wind:empty{display:none}
+#flight span.ok b{color:#3dff9e;text-shadow:0 0 8px rgba(61,255,158,.6)}
+#flight span.bad b{color:var(--c2)}
+#tc{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:space-between;align-items:flex-end;padding:0 max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));pointer-events:none;z-index:2}
+#tc .pair{display:flex;gap:12px}
+#tc button{pointer-events:auto;touch-action:none;width:76px;height:76px;border-radius:50%;font:700 26px/1 "Chakra Petch",system-ui,sans-serif;color:var(--ink);background:rgba(4,9,18,.66);border:1px solid rgba(232,246,255,.32);-webkit-tap-highlight-color:transparent}
+#tc #thrBtn{width:104px;height:104px;font-size:18px;color:#03151b;background:rgba(46,242,255,.78);border-color:rgba(46,242,255,.9);box-shadow:0 0 18px rgba(46,242,255,.45)}
+#tc button.down{background:rgba(46,242,255,.32)}
+#tc #thrBtn.down{background:#fff3c4;box-shadow:0 0 26px rgba(255,243,196,.8)}
+</style>
+</head>
+<body>
+<canvas id="gl" aria-label="The landing zone"></canvas>
+<div id="msg" aria-live="polite"><b id="msgT"></b><span id="msgS"></span></div>
+<div id="hud" hidden>
+  <div id="row1"><div id="score">0</div><span id="lives" aria-label="Landers"></span></div>
+  <div id="meta"><span id="level">Level 1</span><span id="fuel" aria-label="Fuel"><i></i></span></div>
+  <div id="flight"><span id="fAlt">Height <b>0</b></span><span id="fVy">Down <b>0.0</b></span><span id="fVx">Side <b>0.0</b></span><span id="fTilt">Tilt <b>0°</b></span><span id="wind"></span></div>
+</div>
+<div class="top"><button id="pauseBtn" type="button" hidden>Pause</button><button id="mute" type="button">Sound on</button></div>
+<div id="tc" hidden>
+  <div class="pair"><button id="lBtn" type="button" aria-label="Turn left">&#9664;</button><button id="rBtn" type="button" aria-label="Turn right">&#9654;</button></div>
+  <button id="thrBtn" type="button">Thrust</button>
+</div>
+
+<section id="menu" class="ov"><div class="card">
+  <h1>Neon <b>Descent</b></h1>
+  <p>Fight gravity and your own momentum to set the lander down on a glowing pad. Come down slowly, upright and without sliding sideways. Narrow pads score more, and every landing tops up your fuel.</p>
+  <div class="foes" aria-label="What to watch for">
+    <span style="--k:#fff3c4">Pads ×2 ×3 ×5</span><span style="--k:#3dff9e">Green readouts mean safe to land</span><span style="--k:#2ef2ff">Wind from level 3</span><span style="--k:#ff3d7f">Mines from level 5</span>
+  </div>
+  <div class="row"><button type="button" id="start" class="go">Start</button><button type="button" id="hs1" class="go alt">High scores</button></div>
+  <ul class="keys" id="tkeys" hidden>
+    <li>Hold <b>◀</b> or <b>▶</b> to turn and <b>Thrust</b> to fire the engine.</li>
+    <li>Three landers and one fuel tank. Land softly for a bonus.</li>
+    <li>Tap <b>Pause</b> at the top to stop</li>
+  </ul>
+  <ul class="keys" id="kkeys">
+    <li><kbd>←</kbd> <kbd>→</kbd> or <kbd>A</kbd> <kbd>D</kbd> turn · <kbd>↑</kbd>, <kbd>W</kbd> or <kbd>Space</kbd> thrust</li>
+    <li>Three landers and one fuel tank. Land softly for a bonus.</li>
+    <li><kbd>P</kbd> or <kbd>Esc</kbd> pause · <kbd>M</kbd> sound · <kbd>Enter</kbd> start</li>
+  </ul>
+</div></section>
+
+<section id="pause" class="ov" hidden><div class="card">
+  <h2>Paused</h2>
+  <button type="button" id="resume" class="go">Resume</button>
+  <button type="button" id="quit1" class="go alt">Quit to menu</button>
+</div></section>
+
+<section id="over" class="ov" hidden><div class="card">
+  <h2 id="overT">Game over</h2>
+  <p id="final"></p>
+  <div id="bd" class="bd"></div>
+  <form id="saveForm" class="save" hidden>
+    <p class="new" id="newRank">New high score</p>
+    <label for="nameIn">Your name for the leaderboard</label>
+    <input id="nameIn" maxlength="12" autocomplete="nickname" enterkeyhint="done" spellcheck="false" placeholder="Player">
+    <button type="submit">Save</button>
+  </form>
+  <p id="rankNote" class="sm" hidden></p>
+  <div class="row">
+    <button type="button" id="again" class="go">Play again</button>
+    <button type="button" id="hs2" class="go alt">High scores</button>
+    <button type="button" id="quit2" class="go alt">Menu</button>
+  </div>
+</div></section>
+
+<section id="scores" class="ov" hidden><div class="card wide">
+  <h2>High scores</h2>
+  <p class="sm">Top 10 games, saved on this device, with the level each one reached.</p>
+  <div id="board"></div>
+  <div id="resetBox">
+    <button type="button" id="reset" class="mini">Reset scores</button>
+    <span id="confirmReset" hidden>Clear every score on this device? <button type="button" id="yesReset" class="mini warn">Clear</button> <button type="button" id="noReset" class="mini">Keep</button></span>
+  </div>
+  <div class="row"><button type="button" id="back" class="go">Back</button></div>
+</div></section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const $ = s => document.querySelector(s);
+if (!window.THREE) {
+  $('#menu p').textContent = 'The 3D engine could not load. Check your connection and reload.';
+  $('#start').hidden = true;
+} else {
+
+/* ---------- the field: x from 0 to WW, ground below, open sky up to SKY ---------- */
+const WW = 100, SKY = 76, TAU = Math.PI * 2, LIFE_EVERY = 5000;
+const TANK = 1000, BURN = 32, THRUST = 5.2, TURN = 2.4, MAX_TILT = 1.6;
+const SAFE_VY = 2.6, SAFE_VX = 1.6, SAFE_TILT = .2, SOFT_VY = 1.2;
+const FOOT_X = .75, FOOT_Y = -.75, HULL_R = .62, HULL_Y = .12;
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const touchUI = matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const rnd = (a, b) => a + Math.random() * (b - a);
+const gravityFor = n => Math.min(3.2, 2 * (1 + .05 * (n - 1)));
+const padScaleFor = n => Math.max(.7, 1 - .035 * (n - 1));
+
+/* ---------- prefs ---------- */
+const S = { name: '' };
+try { const p = JSON.parse(localStorage.getItem('neonDescent') || '{}'); if (typeof p.name === 'string') S.name = p.name.slice(0, 12); } catch (e) {}
+const savePrefs = () => { try { localStorage.setItem('neonDescent', JSON.stringify({ name: S.name || '' })); } catch (e) {} };
+
+/* ---------- renderer / scene ---------- */
+const canvas = $('#gl');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x04070d);
+const FOV = 40, TANF = Math.tan(FOV / 2 * Math.PI / 180);
+const camera = new THREE.PerspectiveCamera(FOV, 1, .5, 600);
+scene.add(new THREE.AmbientLight(0xffffff, .45));
+const sun = new THREE.DirectionalLight(0xffffff, .8); sun.position.set(-20, 40, 30); scene.add(sun);
+const V = new THREE.Vector3(), tc = new THREE.Color();
+
+function glowTexture() {
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  const g = c.getContext('2d'), r = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(.22, 'rgba(255,255,255,.5)'); r.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = r; g.fillRect(0, 0, 128, 128);
+  return new THREE.CanvasTexture(c);
+}
+const glow = glowTexture();
+const haloMat = (color, opacity = .6) => new THREE.SpriteMaterial({ map: glow, color, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false });
+const solid = (emissive, k = .8) => new THREE.MeshStandardMaterial({ color: 0x0e1420, emissive, emissiveIntensity: k, roughness: .35, metalness: .4, flatShading: true });
+function edged(geo, mat, line) {
+  const m = new THREE.Mesh(geo, mat);
+  m.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo), new THREE.LineBasicMaterial({ color: line })));
+  return m;
+}
+const addMat = (color, opacity) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+/* a flat neon ribbon along a polyline */
+function ribbonGeo(pts, width, z) {
+  const pos = [], idx = [];
+  for (let i = 0; i < pts.length - 1; i++) {
+    const [x0, y0] = pts[i], [x1, y1] = pts[i + 1], dx = x1 - x0, dy = y1 - y0, l = Math.hypot(dx, dy) || 1;
+    const nx = -dy / l * width / 2, ny = dx / l * width / 2, b = pos.length / 3;
+    pos.push(x0 - nx, y0 - ny, z, x0 + nx, y0 + ny, z, x1 - nx, y1 - ny, z, x1 + nx, y1 + ny, z);
+    idx.push(b, b + 2, b + 1, b + 1, b + 2, b + 3);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx);
+  return g;
+}
+function labelSprite(text, color) {
+  const c = document.createElement('canvas'); c.width = 128; c.height = 64;
+  const tex = new THREE.CanvasTexture(c);
+  const draw = () => { const g = c.getContext('2d'); g.clearRect(0, 0, 128, 64); g.font = '700 44px "Chakra Petch", system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.shadowColor = color; g.shadowBlur = 14; g.fillStyle = '#fff'; g.fillText(text, 64, 34); tex.needsUpdate = true; };
+  draw(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(draw);
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false })); s.scale.set(3.2, 1.6, 1); return s;
+}
+
+/* ---------- backdrop: stars, a far planet and two ridges of distant mountains ---------- */
+{
+  const n = 900, p = new Float32Array(n * 3), col = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) {
+    p.set([rnd(-220, 320), rnd(-60, 260), rnd(-200, -140)], i * 3);
+    tc.setHSL(rnd(.5, .75), .6, rnd(.5, .95)); col.set([tc.r, tc.g, tc.b], i * 3);
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  scene.add(new THREE.Points(g, new THREE.PointsMaterial({ size: 1.1, map: glow, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })));
+  const planet = new THREE.Mesh(new THREE.SphereGeometry(16, 40, 28), new THREE.MeshStandardMaterial({ color: 0x1a0f2e, emissive: 0x2a0d3d, emissiveIntensity: .6, roughness: .9 }));
+  planet.position.set(WW * 1.05, SKY + 38, -150); scene.add(planet);
+  const ph = new THREE.Sprite(haloMat(0xc04dff, .35)); ph.scale.setScalar(64); ph.position.copy(planet.position); ph.position.z += 2; scene.add(ph);
+  const ring = new THREE.Mesh(new THREE.RingGeometry(21, 23.5, 64), addMat(0xc04dff, .35)); ring.position.copy(planet.position); ring.rotation.set(1.2, .3, .2); scene.add(ring);
+}
+const ridges = new THREE.Group(); scene.add(ridges);
+function buildRidges() {
+  while (ridges.children.length) { const o = ridges.children.pop(); o.geometry.dispose(); }
+  [[-40, 0x2e6bff, .3, 34, 0x060a18], [-90, 0xc04dff, .26, 48, 0x05060f]].forEach(([z, line, op, amp, fill]) => {
+    const pts = []; const ph = rnd(0, 9);
+    for (let x = -160; x <= 260; x += 6) pts.push([x, amp * .45 + Math.sin(x * .045 + ph) * amp * .25 + Math.sin(x * .13 + ph * 2) * amp * .12 + rnd(-2, 2)]);
+    const sh = new THREE.Shape(); sh.moveTo(pts[0][0], -80); for (const [x, y] of pts) sh.lineTo(x, y); sh.lineTo(pts[pts.length - 1][0], -80);
+    const f = new THREE.Mesh(new THREE.ShapeGeometry(sh), new THREE.MeshBasicMaterial({ color: fill })); f.position.z = z - .1; ridges.add(f);
+    const r = new THREE.Mesh(ribbonGeo(pts, .4, z), addMat(line, op)); ridges.add(r);
+  });
+}
+
+/* ---------- the ground and its pads ---------- */
+let ground = [], pads = [];
+const terrain = new THREE.Group(); scene.add(terrain);
+function groundY(x) {
+  if (x <= ground[0][0]) return ground[0][1];
+  let lo = 0, hi = ground.length - 1;
+  while (hi - lo > 1) { const m = (lo + hi) >> 1; if (ground[m][0] <= x) lo = m; else hi = m; }
+  const [x0, y0] = ground[lo], [x1, y1] = ground[hi];
+  return x1 === x0 ? Math.max(y0, y1) : y0 + (y1 - y0) * (x - x0) / (x1 - x0);
+}
+function maxGround(x0, x1) {
+  let m = Math.max(groundY(x0), groundY(x1));
+  for (const [x, y] of ground) if (x > x0 && x < x1) m = Math.max(m, y);
+  return m;
+}
+function buildTerrain(n) {
+  const ph = [rnd(0, 9), rnd(0, 9), rnd(0, 9)], pts = [];
+  for (let x = -60; x <= WW + 60; x += 2) {
+    let y = 15 + Math.sin(x * .06 + ph[0]) * 8 + Math.sin(x * .17 + ph[1]) * 5 + Math.sin(x * .41 + ph[2]) * 2.2 + rnd(-1.6, 1.6);
+    const e = Math.min(x, WW - x);
+    if (e < 10) y += (10 - e) ** 1.6 * 1.25;
+    /* beyond the walls the range carries on as tall peaks */
+    pts.push([x, e < 0 ? 44 + Math.sin(x * .19 + ph[0]) * 7 + Math.sin(x * .53) * 3 + rnd(-1, 1) : clamp(y, 2, 60)]);
+  }
+  /* pads: wide and easy to narrow and rich; they get narrower each level */
+  const kinds = n < 3 ? [2, 2, 3, 5] : n < 6 ? [2, 3, 3, 5] : [2, 3, 5, 5];
+  const W0 = { 2: 7.2, 3: 5, 5: 3.4 }, k = padScaleFor(n);
+  pads = [];
+  for (const m of kinds.sort(() => Math.random() - .5)) {
+    const w = W0[m] * k;
+    for (let tries = 0; tries < 60; tries++) {
+      const cx = rnd(14 + w / 2, WW - 14 - w / 2);
+      if (pads.some(p => Math.abs(p.cx - cx) < (p.w + w) / 2 + 9)) continue;
+      pads.push({ cx, w, x0: cx - w / 2, x1: cx + w / 2, m, y: 0 });
+      break;
+    }
+  }
+  pads.sort((a, b) => a.cx - b.cx);
+  ground = pts;
+  for (const p of pads) {
+    const inside = ground.filter(([x]) => x >= p.x0 - 1 && x <= p.x1 + 1).map(([, y]) => y);
+    p.y = clamp(inside.reduce((a, b) => a + b, 0) / (inside.length || 1), 4, 30);
+    if (p.m === 5) p.y = clamp(p.y + rnd(0, 6), 4, 34);
+    ground = ground.filter(([x]) => x < p.x0 - .3 || x > p.x1 + .3);
+    ground.push([p.x0, p.y], [p.x1, p.y]);
+    ground.sort((a, b) => a[0] - b[0]);
+  }
+  drawTerrain();
+}
+const padMeshes = [];
+function drawTerrain() {
+  while (terrain.children.length) { const o = terrain.children.pop(); o.traverse(c => { if (c.geometry) c.geometry.dispose(); }); }
+  padMeshes.length = 0;
+  /* filled body with a deep side, darker the lower it goes */
+  const sh = new THREE.Shape(); sh.moveTo(ground[0][0], -40); for (const [x, y] of ground) sh.lineTo(x, y); sh.lineTo(ground[ground.length - 1][0], -40);
+  const body = new THREE.ExtrudeGeometry(sh, { depth: 8, bevelEnabled: false, curveSegments: 1 });
+  body.translate(0, 0, -8);
+  const pos = body.attributes.position, col = new Float32Array(pos.count * 3);
+  for (let i = 0; i < pos.count; i++) { const y = pos.getY(i), z = pos.getZ(i), f = clamp((y + 10) / 50, 0, 1) * (z > -.01 ? 1 : .6); tc.setRGB(.02 + f * .06, .03 + f * .08, .07 + f * .16); col.set([tc.r, tc.g, tc.b], i * 3); }
+  body.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  terrain.add(new THREE.Mesh(body, new THREE.MeshBasicMaterial({ vertexColors: true })));
+  terrain.add(new THREE.Mesh(ribbonGeo(ground, .7, .02), addMat(0x2e6bff, .2)));
+  terrain.add(new THREE.Mesh(ribbonGeo(ground, .13, .04), addMat(0x6fd8ff, .95)));
+  /* a few faint strata lines inside the rock */
+  for (const d of [3, 7]) terrain.add(new THREE.Mesh(ribbonGeo(ground.map(([x, y]) => [x, y - d]), .12, .01), addMat(0x2e6bff, .12 - d * .008)));
+  for (const p of pads) {
+    const grp = new THREE.Group();
+    const strip = new THREE.Mesh(ribbonGeo([[p.x0, p.y], [p.x1, p.y]], .26, .06), addMat(0xfff3c4, 1));
+    const halo = new THREE.Mesh(ribbonGeo([[p.x0 - .3, p.y], [p.x1 + .3, p.y]], 1.1, .05), addMat(0xffc94a, .3));
+    grp.add(halo, strip);
+    const lamps = [];
+    for (const x of [p.x0, p.x1]) {
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(.06, .06, .7, 6), solid(0xffc94a, .9)); post.position.set(x, p.y + .35, 0);
+      const lamp = new THREE.Sprite(haloMat(0xffc94a, .9)); lamp.scale.setScalar(1.3); lamp.position.set(x, p.y + .75, .1);
+      grp.add(post, lamp); lamps.push(lamp);
+    }
+    const lbl = labelSprite('×' + p.m, '#ffc94a'); lbl.position.set(p.cx, p.y - 1.6, .3); grp.add(lbl);
+    terrain.add(grp);
+    padMeshes.push({ p, strip, halo, lamps, lbl });
+  }
+}
+
+/* ---------- the lander ---------- */
+const lander = (() => {
+  const g = new THREE.Group();
+  const cab = edged(new THREE.IcosahedronGeometry(.42, 0), solid(0x2ef2ff, .55), 0x9ff8ff); cab.position.y = .34; g.add(cab);
+  const win = new THREE.Mesh(new THREE.CircleGeometry(.15, 16), new THREE.MeshBasicMaterial({ color: 0xdffeff })); win.position.set(.1, .42, .4); g.add(win);
+  const stage = edged(new THREE.BoxGeometry(1.0, .36, .8), solid(0xffb02e, .5), 0xffd27a); stage.position.y = -.12; g.add(stage);
+  for (const s of [-1, 1]) {
+    const leg = new THREE.Mesh(new THREE.BoxGeometry(.07, .62, .07), solid(0xffd27a, .7)); leg.position.set(s * .6, -.45, 0); leg.rotation.z = s * .5; g.add(leg);
+    const foot = new THREE.Mesh(new THREE.CylinderGeometry(.16, .18, .06, 10), solid(0xffd27a, .9)); foot.position.set(s * FOOT_X, FOOT_Y + .03, 0); g.add(foot);
+  }
+  const noz = new THREE.Mesh(new THREE.CylinderGeometry(.1, .22, .22, 10), solid(0x9ff8ff, .6)); noz.position.y = -.4; g.add(noz);
+  const flame = new THREE.Mesh(new THREE.ConeGeometry(.2, 1, 12, 1, true), addMat(0xffb02e, .9)); flame.rotation.x = Math.PI; flame.position.y = -.51; flame.geometry.translate(0, -.5, 0); g.add(flame);
+  const core = new THREE.Mesh(new THREE.ConeGeometry(.09, 1, 10, 1, true), addMat(0xffffff, .95)); core.rotation.x = Math.PI; core.position.y = -.51; core.geometry.translate(0, -.5, 0); g.add(core);
+  const fhalo = new THREE.Sprite(haloMat(0xffb02e, 0)); fhalo.scale.setScalar(2.4); fhalo.position.y = -.9; g.add(fhalo);
+  const halo = new THREE.Sprite(haloMat(0x2ef2ff, .3)); halo.scale.setScalar(3.4); g.add(halo);
+  scene.add(g);
+  return { g, flame, core, fhalo, halo };
+})();
+
+/* ---------- mines ---------- */
+const mines = [];
+const mineGeo = new THREE.IcosahedronGeometry(.5, 0), spikeGeo = new THREE.ConeGeometry(.12, .5, 6);
+function makeMine() {
+  const g = new THREE.Group(), body = edged(mineGeo, solid(0xff3d7f, .8), 0xffb0c8);
+  const spikes = new THREE.Group();
+  const dirs = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1], [.7, .7, 0], [-.7, -.7, 0], [.7, -.7, 0], [-.7, .7, 0]];
+  for (const d of dirs) { const s = new THREE.Mesh(spikeGeo, solid(0xff3d7f, .9)); V.set(...d).normalize(); s.position.copy(V).multiplyScalar(.6); s.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), V); spikes.add(s); }
+  body.add(spikes);
+  const halo = new THREE.Sprite(haloMat(0xff3d7f, .55)); halo.scale.setScalar(3.2);
+  g.add(body, halo); scene.add(g);
+  return { g, body, halo, x: 0, y: 0, vx: 0, by: 0, ph: 0 };
+}
+function placeMines(n) {
+  const count = n >= 5 ? Math.min(6, n - 3) : 0;
+  while (mines.length < count) mines.push(makeMine());
+  mines.forEach((m, i) => {
+    m.g.visible = i < count; m.on = i < count;
+    if (!m.on) return;
+    for (let tries = 0; tries < 40; tries++) {
+      m.x = rnd(8, WW - 8);
+      const floor = maxGround(m.x - 4, m.x + 4) + 5;
+      m.by = rnd(floor, Math.max(floor + 2, SKY - 22));
+      if (Math.abs(m.x - spawnX) > 14 && !pads.some(p => Math.abs(p.cx - m.x) < p.w / 2 + 2 && m.by - p.y < 6)) break;
+    }
+    m.vx = rnd(.8, 1.8) * (Math.random() < .5 ? -1 : 1) * (1 + (n - 5) * .06); m.ph = rnd(0, TAU); m.y = m.by;
+  });
+}
+
+/* particles */
+const PN = 2500, pPos = new Float32Array(PN * 3).fill(9999), pCol = new Float32Array(PN * 3), pBase = new Float32Array(PN * 3), pVel = new Float32Array(PN * 3), pLife = new Float32Array(PN), pMax = new Float32Array(PN);
+const pGeo = new THREE.BufferGeometry();
+pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+pGeo.setAttribute('color', new THREE.BufferAttribute(pCol, 3));
+const parts = new THREE.Points(pGeo, new THREE.PointsMaterial({ size: .5, map: glow, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+parts.frustumCulled = false; scene.add(parts);
+let pNext = 0;
+function emit(x, y, z, vx, vy, vz, color, life) {
+  const i = pNext; pNext = (pNext + 1) % PN; tc.set(color);
+  pPos.set([x, y, z], i * 3); pVel.set([vx, vy, vz], i * 3); pBase.set([tc.r, tc.g, tc.b], i * 3);
+  pLife[i] = pMax[i] = life;
+}
+function spray(x, y, color, n, spd) {
+  for (let k = 0; k < n; k++) { const a = Math.random() * TAU, u = rnd(-.4, 1), v = spd * rnd(.2, 1), q = Math.sqrt(1 - u * u); emit(x, y, 0, Math.cos(a) * q * v, u * v, Math.sin(a) * q * v * .4, color, rnd(.4, 1.1)); }
+}
+function updateParts(dt) {
+  const damp = Math.exp(-dt * 2.2);
+  for (let i = 0; i < PN; i++) {
+    if (pLife[i] <= 0) continue;
+    pLife[i] -= dt; const j = i * 3;
+    if (pLife[i] <= 0) { pPos[j] = 9999; continue; }
+    pVel[j] *= damp; pVel[j + 1] = pVel[j + 1] * damp - 3 * dt; pVel[j + 2] *= damp;
+    pPos[j] += pVel[j] * dt; pPos[j + 1] += pVel[j + 1] * dt; pPos[j + 2] += pVel[j + 2] * dt;
+    const f = Math.min(1, pLife[i] / pMax[i] * 1.6);
+    pCol[j] = pBase[j] * f; pCol[j + 1] = pBase[j + 1] * f; pCol[j + 2] = pBase[j + 2] * f;
+  }
+  pGeo.attributes.position.needsUpdate = true; pGeo.attributes.color.needsUpdate = true;
+}
+
+/* ---------- game state ---------- */
+let phase = 'ready', phaseT = 0, demo = true, paused = false, t = 0;
+let level = 1, score = 0, lives = 3, nextLife = LIFE_EVERY, fuel = TANK, shake = 0, msgT = 0;
+let landings = 0, softs = 0, bestPad = 0, spawnX = 10, gravity = 2, wind = 0, windAmp = 0, windPh = 0, endReason = '';
+const L = { x: 10, y: 64, vx: 4, vy: 0, a: 0, thrust: false, alt: 99, over: null };
+const input = { left: false, right: false, thrust: false };
+const keys = {};
+
+/* ---------- audio ---------- */
+let ac = null, muted = false, noiseBuf = null, engine = null;
+function audio() {
+  if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; } }
+  if (ac.state === 'suspended') ac.resume().catch(() => {});
+}
+function tone(f, dur, type = 'square', vol = .1, slide = 0, delay = 0) {
+  if (!ac || muted || demo) return;
+  const t0 = ac.currentTime + delay, o = ac.createOscillator(), g = ac.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, t0);
+  if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, f * slide), t0 + dur);
+  g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(.0001, t0 + dur);
+  o.connect(g).connect(ac.destination); o.start(t0); o.stop(t0 + dur + .02);
+}
+function makeNoise() {
+  if (!noiseBuf) { noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+  return noiseBuf;
+}
+function noise(dur, vol, f = 1800) {
+  if (!ac || muted || demo) return;
+  const t0 = ac.currentTime, s = ac.createBufferSource(), fl = ac.createBiquadFilter(), g = ac.createGain();
+  s.buffer = makeNoise(); fl.type = 'lowpass'; fl.frequency.setValueAtTime(f, t0); fl.frequency.exponentialRampToValueAtTime(60, t0 + dur);
+  g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(.0001, t0 + dur);
+  s.connect(fl).connect(g).connect(ac.destination); s.start(t0); s.stop(t0 + dur + .02);
+}
+/* the engine is a looping filtered noise whose volume follows the thrust */
+function setEngine(on) {
+  if (!ac) return;
+  if (!engine) {
+    const s = ac.createBufferSource(), fl = ac.createBiquadFilter(), g = ac.createGain();
+    s.buffer = makeNoise(); s.loop = true; fl.type = 'lowpass'; fl.frequency.value = 520; g.gain.value = 0;
+    s.connect(fl).connect(g).connect(ac.destination); s.start();
+    engine = { g, fl };
+  }
+  const v = on && !muted && !demo && !paused ? .16 : 0;
+  engine.g.gain.setTargetAtTime(v, ac.currentTime, .04);
+}
+const sfx = {
+  land: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, .14, 'square', .05, 0, i * .07)),
+  soft: () => [1047, 1319, 1568, 2093].forEach((f, i) => tone(f, .1, 'triangle', .06, 0, .3 + i * .05)),
+  crash: () => { noise(1, .3, 2600); [330, 247, 165].forEach((f, i) => tone(f, .22, 'sawtooth', .07, .6, i * .1)); },
+  ready: () => [392, 523, 659].forEach((f, i) => tone(f, .12, 'square', .05, 0, i * .1)),
+  life: () => [784, 988, 1175, 1568].forEach((f, i) => tone(f, .14, 'triangle', .08, 0, i * .07)),
+  low: () => tone(880, .08, 'square', .04),
+  empty: () => [440, 330].forEach((f, i) => tone(f, .18, 'square', .06, 0, i * .14)),
+  end: () => [392, 330, 262, 196].forEach((f, i) => tone(f, .3, 'triangle', .1, 0, i * .18))
+};
+
+/* ---------- flow ---------- */
+function spawn() {
+  const fromLeft = Math.random() < .5;
+  spawnX = fromLeft ? 9 : WW - 9;
+  L.alt = 99; L.x = spawnX; L.y = SKY - 10; L.vx = (fromLeft ? 1 : -1) * rnd(3, 5); L.vy = 0; L.a = 0; L.thrust = false; L.over = null;
+  near = false; view.cx = L.x; view.cy = (SKY - 3) / 2; view.span = SKY + 3;
+  demoPad = null;
+}
+function startLevel(n, fresh = true) {
+  level = n; gravity = gravityFor(n);
+  if (fresh) { buildTerrain(n); buildRidges(); }
+  windAmp = n >= 3 ? Math.min(1.7, .55 + .12 * (n - 3)) : 0; windPh = rnd(0, TAU);
+  spawn(); placeMines(n);
+  phase = 'ready'; phaseT = 0;
+  if (!demo) { msg(`Level ${n}`, fresh ? (n === 3 ? 'Watch the wind' : n === 5 ? 'Mines ahead' : 'Land on a pad') : 'Next lander', 1.6, 0x2ef2ff); sfx.ready(); }
+}
+function addScore(n) {
+  if (demo) return;
+  score += n;
+  if (score >= nextLife) { nextLife += LIFE_EVERY; lives++; msg('Extra lander', '', 1.3, 0x2ef2ff); sfx.life(); }
+}
+function touchdown(p) {
+  const vy = -L.vy, soft = clamp(1 - vy / SAFE_VY, 0, 1);
+  const pts = p.m * (100 + Math.round(soft * 100)), refuel = 80 + 40 * p.m;
+  L.y = p.y - FOOT_Y; L.vx = L.vy = 0; L.a = 0; L.thrust = false;
+  phase = 'landed'; phaseT = 0;
+  if (demo) return;
+  landings++; bestPad = Math.max(bestPad, p.m);
+  const isSoft = vy <= SOFT_VY; if (isSoft) softs++;
+  addScore(pts);
+  fuel = Math.min(TANK, fuel + refuel);
+  msg(isSoft ? `Soft landing ×${p.m}` : `Landed ×${p.m}`, `+${pts.toLocaleString()} · Fuel +${refuel}`, 2.2, 0xfff3c4);
+  sfx.land(); if (isSoft) sfx.soft();
+  spray(L.x, p.y + .2, 0xfff3c4, 30, 4);
+}
+function crash(why) {
+  phase = 'crash'; phaseT = 0; shake = 1.2; L.thrust = false; endReason = why;
+  spray(L.x, L.y, 0xffb02e, 70, 10); spray(L.x, L.y, 0x2ef2ff, 40, 8); spray(L.x, L.y, 0xffffff, 20, 6);
+  if (demo) return;
+  lives--;
+  msg(why === 'mine' ? 'Hit a mine' : 'Crashed', why === 'fast' ? 'Too fast' : why === 'tilt' ? 'Not upright' : why === 'side' ? 'Sliding sideways' : why === 'edge' ? 'Missed the pad' : '', 1.6, 0xff3d7f);
+  sfx.crash();
+}
+
+/* ---------- demo pilot: pick a pad, clear the peaks on the way, then ease down ---------- */
+let demoPad = null;
+function demoThink() {
+  if (!demoPad) {
+    const order = pads.slice().sort((a, b) => (Math.abs(a.cx - L.x) / a.m) - (Math.abs(b.cx - L.x) / b.m));
+    demoPad = order[Math.random() < .7 ? 0 : Math.min(1, order.length - 1)];
+  }
+  const p = demoPad, dx = p.cx - L.x, alt = L.y + FOOT_Y - p.y;
+  const over = Math.abs(dx) < p.w / 2 - FOOT_X - .25;
+  const peak = maxGround(Math.min(L.x, p.cx) - 3, Math.max(L.x, p.cx) + 3);
+  const clear = L.y + FOOT_Y - peak;
+  let vxDes = clamp(dx * .3, -5, 5), vyDes;
+  if (over) { vxDes = clamp(dx * .8, -.8, .8); vyDes = -clamp(alt * .25 + .5, .7, 5); }
+  else if (clear < 6) { vyDes = 2.2; vxDes = clamp(vxDes, -1.5, 1.5); }
+  else vyDes = -clamp((clear - 6) * .2, 0, 3);
+  const ax = (vxDes - L.vx) * 1.2 - wind, ay = (vyDes - L.vy) * 1.6 + gravity;
+  const lim = alt < 3 ? .12 : over ? .35 : .7;
+  const want = clamp(Math.atan2(-ax, Math.max(.5, ay)), -lim, lim);
+  input.left = want > L.a + .04; input.right = want < L.a - .04;
+  const along = -ax * Math.sin(L.a) + ay * Math.cos(L.a);
+  input.thrust = along > THRUST * .45 || (alt < 1.2 && L.vy < -1.4);
+}
+
+/* ---------- update ---------- */
+function footWorld(s) { const c = Math.cos(L.a), si = Math.sin(L.a); return [L.x + s * FOOT_X * c - FOOT_Y * si, L.y + s * FOOT_X * si + FOOT_Y * c]; }
+function update(dt) {
+  t += dt; phaseT += dt;
+  if (msgT > 0 && (msgT -= dt) <= 0) $('#msg').classList.remove('on');
+  for (const m of mines) if (m.on) {
+    m.x += m.vx * dt; if (m.x < 4 || m.x > WW - 4) { m.vx *= -1; m.x = clamp(m.x, 4, WW - 4); }
+    m.y = m.by + Math.sin(t * .9 + m.ph) * 1.6;
+    const floor = groundY(m.x) + 2.5; if (m.y < floor) { m.by += floor - m.y; m.y = floor; }
+  }
+  wind = windAmp ? windAmp * (Math.sin(t * .21 + windPh) * .75 + Math.sin(t * .67 + windPh * 2) * .35) : 0;
+  if (phase === 'ready') { if (phaseT > (demo ? .3 : 1.2)) { phase = 'fly'; phaseT = 0; } else { L.thrust = false; return; } }
+  if (phase === 'landed') {
+    L.thrust = false;
+    if (phaseT > (demo ? 1.4 : 2.4)) {
+      if (!demo && fuel <= 0) return gameOver('fuel');
+      startLevel(demo ? (level % 6) + 1 : level + 1);
+    }
+    return;
+  }
+  if (phase === 'crash') {
+    if (phaseT > 1.8) {
+      if (!demo && (lives <= 0 || fuel <= 0)) return gameOver(lives <= 0 ? 'landers' : 'fuel');
+      startLevel(level, false);
+    }
+    return;
+  }
+  if (phase !== 'fly') return;
+  if (demo) demoThink();
+  const turn = (input.left ? 1 : 0) - (input.right ? 1 : 0);
+  L.a = clamp(L.a + turn * TURN * dt, -MAX_TILT, MAX_TILT);
+  const wasEmpty = fuel <= 0;
+  L.thrust = input.thrust && (fuel > 0 || demo);
+  let ax = wind, ay = -gravity;
+  if (L.thrust) {
+    ax += -Math.sin(L.a) * THRUST; ay += Math.cos(L.a) * THRUST;
+    if (!demo) { const f0 = fuel; fuel = Math.max(0, fuel - BURN * dt); if (f0 > TANK * .15 && fuel <= TANK * .15) { sfx.low(); msg('Fuel low', '', 1, 0xff3d7f); } }
+  }
+  if (!demo && !wasEmpty && fuel <= 0) { msg('Out of fuel', '', 1.6, 0xff3d7f); sfx.empty(); }
+  L.vx += ax * dt; L.vy += ay * dt;
+  L.x += L.vx * dt; L.y += L.vy * dt;
+  if (L.x < 1.5) { L.x = 1.5; L.vx = Math.abs(L.vx) * .3; }
+  if (L.x > WW - 1.5) { L.x = WW - 1.5; L.vx = -Math.abs(L.vx) * .3; }
+  if (L.y > SKY + 2) { L.y = SKY + 2; L.vy = Math.min(0, L.vy); }
+  /* exhaust */
+  if (L.thrust && !reduce) {
+    const dx = Math.sin(L.a), dy = -Math.cos(L.a);
+    for (let k = 0; k < 2; k++) emit(L.x + dx * .9, L.y + dy * .9, rnd(-.2, .2), L.vx + dx * 9 + rnd(-1.2, 1.2), L.vy + dy * 9 + rnd(-1.2, 1.2), rnd(-.6, .6), Math.random() < .5 ? 0xffb02e : 0xfff3c4, rnd(.25, .5));
+  }
+  if (windAmp && Math.abs(wind) > .25 && Math.random() < Math.abs(wind) * dt * 22) {
+    emit(view.cx - Math.sign(wind) * view.span * .9 + rnd(-2, 2), view.cy + rnd(-.5, .5) * view.span, rnd(-3, 3), wind * 9, 2.5, 0, 0x2ef2ff, rnd(1, 1.8));
+  }
+  /* mines */
+  for (const m of mines) if (m.on && Math.hypot(m.x - L.x, m.y - L.y) < 1.45) { spray(m.x, m.y, 0xff3d7f, 50, 9); m.on = false; m.g.visible = false; return crash('mine'); }
+  /* ground contact: both feet on one pad, slow and upright, is a landing; anything else is a crash */
+  const fl = footWorld(-1), fr = footWorld(1);
+  const gl = groundY(fl[0]), gr = groundY(fr[0]);
+  L.alt = Math.min(fl[1], fr[1]) - maxGround(L.x - 1, L.x + 1);
+  L.over = pads.find(p => fl[0] >= p.x0 && fr[0] <= p.x1) || null;
+  let hullHit = false;
+  for (let k = 0; k < 10; k++) {
+    const a = k / 10 * TAU, hx = L.x - Math.sin(L.a) * HULL_Y + Math.cos(a) * HULL_R, hy = L.y + Math.cos(L.a) * HULL_Y + Math.sin(a) * HULL_R;
+    if (hy < groundY(hx)) { hullHit = true; break; }
+  }
+  if (!hullHit) for (const [x, y] of ground) if (Math.abs(x - L.x) < 1.2 && Math.hypot(x - (L.x - Math.sin(L.a) * HULL_Y), y - (L.y + Math.cos(L.a) * HULL_Y)) < HULL_R) { hullHit = true; break; }
+  const footHit = fl[1] <= gl || fr[1] <= gr;
+  if (hullHit && !footHit) return crash('ground');
+  if (footHit) {
+    const p = L.over, vy = -L.vy;
+    if (!p) return crash(pads.some(q => fl[0] < q.x1 && fr[0] > q.x0) ? 'edge' : 'ground');
+    if (Math.abs(L.a) > SAFE_TILT) return crash('tilt');
+    if (vy > SAFE_VY) return crash('fast');
+    if (Math.abs(L.vx) > SAFE_VX) return crash('side');
+    return touchdown(p);
+  }
+}
+
+/* ---------- camera: the whole field from afar, zooming in near the ground ---------- */
+let near = false, vw = 1, vh = 1, top = 76, bottom = 16;
+const view = { cx: WW / 2, cy: SKY / 2, span: SKY + 3 };
+function targetView() {
+  const alt = phase === 'fly' || phase === 'ready' ? L.alt : near ? 0 : 99;
+  if (phase === 'fly') { if (near && alt > 15) near = false; else if (!near && alt < 11) near = true; }
+  const playH = vh - top - bottom, ap = vw / playH;
+  let span, cy;
+  if (near) {
+    span = clamp(30 / ap, 16, 30);
+    const gy = groundY(L.x);
+    cy = clamp((L.y + gy) / 2 + 1, L.y + 2.5 - span / 2, gy - 1.5 + span / 2);
+  } else { span = SKY + 3; cy = (SKY - 3) / 2; }
+  const ws = span * ap;
+  const cx = ws >= WW + 6 ? WW / 2 : clamp(L.x, ws / 2 - 3, WW + 3 - ws / 2);
+  return { cx, cy, span };
+}
+function placeCamera() {
+  const playH = Math.max(80, vh - top - bottom), Hs = view.span * vh / playH, d = Hs / 2 / TANF, ppu = vh / Hs;
+  camera.position.set(view.cx, view.cy + (top - bottom) / 2 / ppu, d);
+  camera.lookAt(view.cx, view.cy + (top - bottom) / 2 / ppu, 0);
+}
+function fit() {
+  vw = innerWidth; vh = innerHeight;
+  renderer.setSize(vw, vh, false);
+  camera.aspect = vw / vh; camera.updateProjectionMatrix();
+  top = Math.min(touchUI ? 120 : 110, vh * .2); bottom = touchUI ? Math.min(140, vh * .2) : 16;
+  Object.assign(view, targetView());
+}
+addEventListener('resize', fit);
+
+/* ---------- render ---------- */
+function render(dt) {
+  const tv = targetView(), k = 1 - Math.exp(-dt * 3);
+  view.span += (tv.span - view.span) * k; view.cy += (tv.cy - view.cy) * k; view.cx += (tv.cx - view.cx) * (1 - Math.exp(-dt * 5));
+  /* lander */
+  const dead = phase === 'crash';
+  lander.g.visible = !dead && phase !== 'over';
+  lander.g.position.set(L.x, L.y, 0); lander.g.rotation.z = L.a;
+  const on = L.thrust && phase === 'fly' && !paused, fl = on ? .75 + Math.random() * .5 : 0;
+  lander.flame.scale.set(1, fl * 1.2 + .001, 1); lander.core.scale.set(1, fl * .8 + .001, 1);
+  lander.flame.visible = lander.core.visible = on;
+  lander.fhalo.material.opacity = on ? .55 + Math.random() * .2 : 0;
+  setEngine(on);
+  /* pads glow green when you are lined up over one and safe to land */
+  const ok = safeNow();
+  for (const pm of padMeshes) {
+    const lined = L.over === pm.p && phase === 'fly' && L.alt < 14;
+    const c = lined ? (ok ? 0x3dff9e : 0xff3d7f) : 0xffc94a;
+    pm.halo.material.color.setHex(c); pm.strip.material.color.setHex(lined ? c : 0xfff3c4);
+    for (const l of pm.lamps) { l.material.color.setHex(c); l.material.opacity = .6 + Math.sin(t * 5 + pm.p.cx) * .3; }
+    const ls = Math.max(3, view.span * .07); pm.lbl.scale.set(ls, ls / 2, 1); pm.lbl.position.y = pm.p.y - ls * .45;
+  }
+  for (const m of mines) if (m.on) { m.g.position.set(m.x, m.y, 0); m.body.rotation.y += dt * 1.5; m.body.rotation.z += dt * .9; m.halo.scale.setScalar(Math.max(3.2, view.span * .085)); }
+  /* keep the lander easy to spot from afar */
+  lander.halo.scale.setScalar(Math.max(3.4, view.span * .1)); lander.halo.material.opacity = clamp(.22 + view.span * .004, .3, .55);
+  updateParts(dt);
+  shake *= Math.exp(-dt * 4);
+  placeCamera();
+  if (!reduce && shake > .003) { camera.position.x += (Math.random() - .5) * shake; camera.position.y += (Math.random() - .5) * shake; }
+  hud();
+  renderer.render(scene, camera);
+}
+function safeNow() { return Math.abs(L.a) <= SAFE_TILT && -L.vy <= SAFE_VY && Math.abs(L.vx) <= SAFE_VX; }
+const hudC = {};
+function setText(id, v) { if (hudC[id] !== v) { hudC[id] = v; $(id).textContent = v; } }
+function setStat(id, label, val, good) {
+  const key = id + val + good;
+  if (hudC[id] === key) return; hudC[id] = key;
+  const el = $(id); el.innerHTML = `${label} <b>${val}</b>`; el.className = good === null ? '' : good ? 'ok' : 'bad';
+}
+function hud() {
+  if (demo) return;
+  setText('#score', score.toLocaleString());
+  setText('#level', `Level ${level}`);
+  const f = clamp(fuel / TANK, 0, 1).toFixed(3);
+  if (hudC.fuel !== f) { hudC.fuel = f; $('#fuel i').style.transform = `scaleX(${f})`; $('#fuel').classList.toggle('low', fuel < TANK * .15); $('#fuel').setAttribute('aria-label', `Fuel ${Math.round(f * 100)}%`); }
+  if (hudC.lives !== lives) { hudC.lives = lives; $('#lives').innerHTML = '<i></i>'.repeat(Math.max(0, lives)); $('#lives').setAttribute('aria-label', `${lives} lander${lives === 1 ? '' : 's'} left`); }
+  setText('#wind', windAmp ? `Wind ${Math.abs(wind) < .15 ? 'calm' : (wind < 0 ? '◀ ' : '') + Math.abs(wind).toFixed(1) + (wind > 0 ? ' ▶' : '')}` : '');
+  const flying = phase === 'fly';
+  const alt = Math.max(0, Math.round(L.alt)), vy = Math.max(0, -L.vy), vx = Math.abs(L.vx), tilt = Math.round(Math.abs(L.a) * 180 / Math.PI);
+  setStat('#fAlt', 'Height', flying ? alt : '–', null);
+  setStat('#fVy', 'Down', flying ? vy.toFixed(1) : '–', flying ? vy <= SAFE_VY : null);
+  setStat('#fVx', 'Side', flying ? vx.toFixed(1) : '–', flying ? vx <= SAFE_VX : null);
+  setStat('#fTilt', 'Tilt', flying ? tilt + '°' : '–', flying ? Math.abs(L.a) <= SAFE_TILT : null);
+}
+function msg(title, sub, dur, color) {
+  $('#msgT').textContent = title; $('#msgS').textContent = sub || '';
+  $('#msg').style.setProperty('--mc', '#' + new THREE.Color(color || 0x2ef2ff).getHexString());
+  $('#msg').classList.add('on'); msgT = dur;
+}
+
+/* ---------- flow ---------- */
+const menu = $('#menu'), pauseOv = $('#pause'), overOv = $('#over'), scoresOv = $('#scores'), pauseBtn = $('#pauseBtn'), tcEl = $('#tc');
+$('#tkeys').hidden = !touchUI; $('#kkeys').hidden = touchUI;
+function showGameUI(on) { pauseBtn.hidden = $('#hud').hidden = !on; tcEl.hidden = !(on && touchUI); for (const k in hudC) delete hudC[k]; }
+function clearParts() { pLife.fill(0); pPos.fill(9999); pGeo.attributes.position.needsUpdate = true; }
+function clearInput() { input.left = input.right = input.thrust = false; clearTouch(); for (const k in keys) keys[k] = false; for (const b of tcEl.querySelectorAll('button')) b.classList.remove('down'); }
+function start() {
+  audio(); demo = false; paused = false; clearInput();
+  score = 0; lives = 3; nextLife = LIFE_EVERY; fuel = TANK; lastId = null; landings = 0; softs = 0; bestPad = 0;
+  menu.hidden = pauseOv.hidden = overOv.hidden = scoresOv.hidden = true; showGameUI(true);
+  clearParts(); startLevel(1);
+}
+function toMenu() {
+  demo = true; paused = false; lives = 3; clearInput();
+  pauseOv.hidden = overOv.hidden = scoresOv.hidden = true; menu.hidden = false; showGameUI(false);
+  $('#msg').classList.remove('on');
+  clearParts(); startLevel(1); $('#start').focus();
+}
+function togglePause(force) {
+  if (demo || phase === 'over') return;
+  paused = force != null ? force : !paused;
+  pauseOv.hidden = !paused;
+  if (paused) { clearInput(); $('#resume').focus(); }
+}
+function gameOver(why) {
+  phase = 'over'; L.thrust = false; setEngine(false);
+  $('#overT').textContent = why === 'fuel' ? 'Out of fuel' : 'Game over';
+  $('#final').textContent = `You reached level ${level}.`;
+  $('#bd').innerHTML = `<span>Landings</span><b>${esc(fmt(landings))}</b><span>Soft landings</span><b>${esc(fmt(softs))}</b><span>Best pad</span><b>${bestPad ? '×' + bestPad : '–'}</b><span class="tot">Score</span><b class="tot">${esc(fmt(score))}</b>`;
+  scoreGame();
+  overOv.hidden = false; showGameUI(false);
+  if (!$('#saveForm').hidden && !touchUI) $('#nameIn').focus(); else $('#again').focus();
+  sfx.end();
+}
+
+/* ---------- leaderboard (kept in this browser; falls back to memory if storage is blocked) ---------- */
+const HS_KEY = 'neonDescentScores', HS_MAX = 10;
+let memScores = [], lastId = null, scoresFrom = 'menu', saved = false;
+const fmt = n => n.toLocaleString();
+const esc = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+function loadScores() {
+  try {
+    const a = JSON.parse(localStorage.getItem(HS_KEY) || '[]');
+    if (Array.isArray(a)) return a.filter(e => e && Number.isFinite(e.s)).slice(0, HS_MAX);
+  } catch (e) {}
+  return memScores.slice();
+}
+function storeScores(a) { memScores = a.slice(); try { localStorage.setItem(HS_KEY, JSON.stringify(a)); } catch (e) {} }
+function rankFor(total) {
+  if (total <= 0) return 0;
+  const a = loadScores(), i = a.findIndex(e => total > e.s), r = (i < 0 ? a.length : i) + 1;
+  return r <= HS_MAX ? r : 0;
+}
+function renderBoard() {
+  const a = loadScores();
+  $('#reset').hidden = !a.length; $('#confirmReset').hidden = true;
+  $('#board').innerHTML = a.length ? `<table class="tbl"><thead><tr><th class="n">#</th><th>Name</th><th class="n">Score</th><th>Reached</th><th>Date</th></tr></thead><tbody>${
+    a.map((e, i) => `<tr class="${e.id === lastId ? 'me' : ''}"><td class="n">${i + 1}</td><td class="nm">${esc(e.n)}</td><td class="n">${esc(fmt(e.s))}</td><td>Level ${esc(Math.max(1, e.w | 0))}</td><td>${esc(new Date(e.t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }))}</td></tr>`).join('')
+  }</tbody></table>` : '<p class="empty">No scores yet. Play a game to get on the board.</p>';
+}
+function showScores(from) {
+  scoresFrom = from; renderBoard();
+  menu.hidden = overOv.hidden = true; scoresOv.hidden = false; scoresOv.scrollTop = 0; $('#back').focus({ preventScroll: true });
+}
+function hideScores() { scoresOv.hidden = true; (scoresFrom === 'over' ? overOv : menu).hidden = false; }
+function saveScore(e) {
+  e.preventDefault();
+  if (saved || !score) return;
+  const name = $('#nameIn').value.trim().slice(0, 12) || 'Player';
+  S.name = name; savePrefs();
+  const entry = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), n: name, s: score, w: level, t: Date.now() };
+  const a = loadScores(), i = a.findIndex(x => entry.s > x.s);
+  a.splice(i < 0 ? a.length : i, 0, entry);
+  storeScores(a.slice(0, HS_MAX));
+  saved = true; lastId = entry.id;
+  $('#saveForm').hidden = true;
+  const note = $('#rankNote'); note.hidden = false;
+  note.textContent = `Saved as ${name}, #${(i < 0 ? a.length - 1 : i) + 1} on this device.`;
+  $('#nameIn').blur();
+  showScores('over');
+}
+function scoreGame() {
+  const form = $('#saveForm'), note = $('#rankNote');
+  form.hidden = note.hidden = true; saved = false;
+  const r = rankFor(score);
+  if (r) {
+    $('#newRank').textContent = r === 1 ? 'New best score on this device' : `New high score: #${r}`;
+    $('#nameIn').value = S.name || '';
+    form.hidden = false;
+  } else {
+    const a = loadScores();
+    note.textContent = score > 0 && a.length >= HS_MAX ? `Not in the top 10 this time. 10th place is ${fmt(a[HS_MAX - 1].s)}.` : 'Land on a pad to get on the board.';
+    note.hidden = false;
+  }
+}
+
+$('#start').addEventListener('click', start);
+$('#again').addEventListener('click', start);
+$('#resume').addEventListener('click', () => togglePause(false));
+$('#quit1').addEventListener('click', toMenu);
+$('#quit2').addEventListener('click', toMenu);
+$('#hs1').addEventListener('click', () => { audio(); showScores('menu'); });
+$('#hs2').addEventListener('click', () => showScores('over'));
+$('#back').addEventListener('click', hideScores);
+$('#saveForm').addEventListener('submit', saveScore);
+$('#reset').addEventListener('click', () => { $('#reset').hidden = true; $('#confirmReset').hidden = false; $('#noReset').focus(); });
+$('#noReset').addEventListener('click', () => { $('#confirmReset').hidden = true; $('#reset').hidden = false; $('#reset').focus(); });
+$('#yesReset').addEventListener('click', () => { storeScores([]); lastId = null; renderBoard(); $('#back').focus(); });
+const muteBtn = $('#mute');
+function toggleMute() { muted = !muted; muteBtn.textContent = muted ? 'Sound off' : 'Sound on'; }
+muteBtn.addEventListener('click', () => { audio(); toggleMute(); muteBtn.blur(); });
+pauseBtn.addEventListener('click', () => togglePause(true));
+
+const playing = () => !demo && !paused && phase !== 'over';
+const KEYMAP = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'thrust', KeyW: 'thrust', Space: 'thrust' };
+function syncKeys() {
+  if (demo) return;
+  input.left = !!(keys.ArrowLeft || keys.KeyA || touch.left);
+  input.right = !!(keys.ArrowRight || keys.KeyD || touch.right);
+  input.thrust = !!(keys.ArrowUp || keys.KeyW || keys.Space || touch.thrust);
+}
+addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT') return;
+  if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space'].includes(e.code) && (playing() || e.code !== 'Space' || document.activeElement?.tagName !== 'BUTTON')) e.preventDefault();
+  audio();
+  if (KEYMAP[e.code]) { keys[e.code] = playing(); syncKeys(); return; }
+  if (e.repeat) return;
+  if (e.code === 'Escape' && !scoresOv.hidden) hideScores();
+  else if (e.code === 'KeyP' || e.code === 'Escape') togglePause();
+  else if (e.code === 'KeyM') toggleMute();
+  else if (e.code === 'Enter' && document.activeElement?.tagName !== 'BUTTON' && (!menu.hidden || !overOv.hidden)) start();
+});
+addEventListener('keyup', e => { keys[e.code] = false; syncKeys(); });
+addEventListener('blur', () => { clearInput(); togglePause(true); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) togglePause(true); });
+
+/* touch: hold the buttons; each one follows its own finger so you can turn and thrust together */
+const touch = { left: false, right: false, thrust: false };
+for (const [id, k] of [['#lBtn', 'left'], ['#rBtn', 'right'], ['#thrBtn', 'thrust']]) {
+  const b = $(id); let pid = null;
+  const down = e => { e.preventDefault(); audio(); if (!playing()) return; pid = e.pointerId; try { b.setPointerCapture(pid); } catch (_) {} touch[k] = true; b.classList.add('down'); syncKeys(); };
+  const up = e => { if (pid !== null && e.pointerId !== pid) return; pid = null; touch[k] = false; b.classList.remove('down'); syncKeys(); };
+  b.addEventListener('pointerdown', down);
+  b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('lostpointercapture', up);
+  b.addEventListener('contextmenu', e => e.preventDefault());
+}
+function clearTouch() { touch.left = touch.right = touch.thrust = false; }
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+document.addEventListener('gesturestart', e => e.preventDefault());
+
+/* ---------- loop ---------- */
+fit(); startLevel(1);
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(.033, (now - last) / 1000); last = now;
+  if (!paused) update(dt);
+  render(paused ? 0 : dt);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+}
+}
+</script>
+</body>
+</html>
