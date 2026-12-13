@@ -8,9 +8,9 @@
 <meta name="claude:search" content="Neon Swarm is a 3D formation shooter arcade game built with Three.js. A swarm of glowing alien ships flies in and settles into a swaying formation, then breaks off to dive at your ship in loops. Drones, Stingers, two-hit Wardens with escorts and Splitters join the swarm, hits mid-dive score double, every fourth wave is a no-fire flyby bonus round, and a clean wave earns a wingman that doubles your fire. It plays with keyboard, mouse or touch drag with auto-fire, with synthesized sound and a top 10 high-score list kept on each device.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=Press+Start+2P&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--c1:#2ef2ff;--c2:#ff3d7f;--gold:#fff3c4;--ink:#e8f6ff;--dim:rgba(232,246,255,.62);--bg:#04070d}
+:root{color-scheme:dark;--arcade:"Press Start 2P","Chakra Petch",monospace;--c1:#2ef2ff;--c2:#ff3d7f;--gold:#fff3c4;--ink:#e8f6ff;--dim:rgba(232,246,255,.62);--bg:#04070d}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.5 "Chakra Petch",system-ui,sans-serif;overflow:hidden;overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 #gl{display:block;position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
@@ -55,7 +55,7 @@ input:focus-visible{outline:2px solid var(--c1);outline-offset:2px}
 .keys{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:4px;font-size:14px;color:var(--dim)}
 kbd{font:inherit;font-weight:700;color:var(--ink);border:1px solid rgba(232,246,255,.3);border-radius:6px;padding:0 6px}
 #hud{position:fixed;top:max(12px,env(safe-area-inset-top));left:max(14px,env(safe-area-inset-left));pointer-events:none;line-height:1.1;z-index:2}
-#score{font-size:clamp(26px,5vw,34px);font-weight:700;color:#fff;font-variant-numeric:tabular-nums;text-shadow:0 0 14px rgba(46,242,255,.6)}
+#score{font:400 clamp(20px,4.2vw,26px)/1.2 var(--arcade);letter-spacing:.02em;color:#fff;font-variant-numeric:tabular-nums;text-shadow:0 0 14px rgba(46,242,255,.6)}
 #meta{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;font-size:14px;color:var(--dim);margin-top:4px}
 .top{position:fixed;top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));display:flex;gap:8px;z-index:2}
 .top button{min-height:44px;padding:0 16px;font:500 14px "Chakra Petch",system-ui,sans-serif;color:var(--ink);background:rgba(4,9,18,.6);border:1px solid rgba(232,246,255,.22);border-radius:999px;cursor:pointer}
@@ -68,6 +68,14 @@ kbd{font:inherit;font-weight:700;color:var(--ink);border:1px solid rgba(232,246,
 #lives{display:flex;gap:5px}
 #lives i{width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-bottom:12px solid var(--c1);filter:drop-shadow(0 0 4px var(--c1))}
 #wing{color:var(--gold);font-weight:700}
+#wave{font:400 11px/1.4 var(--arcade);letter-spacing:.04em;color:var(--ink)}
+.blink{font:400 13px/1.4 var(--arcade);letter-spacing:.08em;color:var(--gold);text-shadow:0 0 10px rgba(255,201,74,.6);margin:14px 0 0;animation:blink 1.1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.blink{animation:none}}
+.retroRow{margin:14px 0 0}
+#nameIn{width:5.2em;text-align:center;text-transform:uppercase;font:400 18px/1 var(--arcade);letter-spacing:.12em;padding:8px 6px}
+#nameIn::placeholder{color:rgba(232,246,255,.35)}
+.tbl .nm{font:400 12px/1.6 var(--arcade);letter-spacing:.08em}
 </style>
 </head>
 <body>
@@ -82,7 +90,9 @@ kbd{font:inherit;font-weight:700;color:var(--ink);border:1px solid rgba(232,246,
   <div class="foes" aria-label="The swarm">
     <span style="--k:#ff3d7f">Drone</span><span style="--k:#ffe14a">Stinger</span><span style="--k:#c04dff">Warden</span><span style="--k:#ff8a3d">Splitter</span>
   </div>
+  <p class="blink" aria-hidden="true">PRESS START</p>
   <div class="row"><button type="button" id="start" class="go">Start</button><button type="button" id="hs1" class="go alt">High scores</button></div>
+  <div class="retroRow"><button type="button" class="mini retroBtn" aria-pressed="true">Retro screen: on</button></div>
   <ul class="keys" id="tkeys" hidden>
     <li>Drag anywhere to slide your ship. It fires while your finger is down.</li>
     <li>Every 4th wave is a flyby: the swarm won't shoot, so hit all you can.</li>
@@ -91,7 +101,7 @@ kbd{font:inherit;font-weight:700;color:var(--ink);border:1px solid rgba(232,246,
   <ul class="keys" id="kkeys">
     <li><kbd>A</kbd> <kbd>D</kbd> or <kbd>&larr;</kbd> <kbd>&rarr;</kbd> move · hold <kbd>Space</kbd> to fire</li>
     <li>Or steer with the mouse and hold the left button to fire</li>
-    <li><kbd>P</kbd> or <kbd>Esc</kbd> pause · <kbd>M</kbd> sound · <kbd>Enter</kbd> start</li>
+    <li><kbd>P</kbd> or <kbd>Esc</kbd> pause · <kbd>M</kbd> sound · <kbd>R</kbd> retro screen · <kbd>Enter</kbd> start</li>
   </ul>
 </div></section>
 
@@ -99,6 +109,7 @@ kbd{font:inherit;font-weight:700;color:var(--ink);border:1px solid rgba(232,246,
   <h2>Paused</h2>
   <button type="button" id="resume" class="go">Resume</button>
   <button type="button" id="quit1" class="go alt">Quit to menu</button>
+  <div class="retroRow"><button type="button" class="mini retroBtn" aria-pressed="true">Retro screen: on</button></div>
 </div></section>
 
 <section id="over" class="ov" hidden><div class="card">
@@ -107,8 +118,8 @@ kbd{font:inherit;font-weight:700;color:var(--ink);border:1px solid rgba(232,246,
   <div id="bd" class="bd"></div>
   <form id="saveForm" class="save" hidden>
     <p class="new" id="newRank">New high score</p>
-    <label for="nameIn">Your name for the leaderboard</label>
-    <input id="nameIn" maxlength="12" autocomplete="nickname" enterkeyhint="done" spellcheck="false" placeholder="Player">
+    <label for="nameIn">Your initials for the leaderboard</label>
+    <input id="nameIn" maxlength="3" autocomplete="off" autocapitalize="characters" autocorrect="off" enterkeyhint="done" spellcheck="false" placeholder="AAA">
     <button type="submit">Save</button>
   </form>
   <p id="rankNote" class="sm" hidden></p>
@@ -156,9 +167,9 @@ const rnd = (a, b) => a + Math.random() * (b - a);
 const pick = a => a[Math.floor(Math.random() * a.length)];
 
 /* ---------- prefs ---------- */
-const S = { name: '' };
-try { const p = JSON.parse(localStorage.getItem('neonSwarm') || '{}'); if (typeof p.name === 'string') S.name = p.name.slice(0, 12); } catch (e) {}
-const savePrefs = () => { try { localStorage.setItem('neonSwarm', JSON.stringify({ name: S.name || '' })); } catch (e) {} };
+const S = { name: '', retro: true };
+try { const p = JSON.parse(localStorage.getItem('neonSwarm') || '{}'); if (typeof p.name === 'string') S.name = p.name.slice(0, 12); if (p.retro === false) S.retro = false; } catch (e) {}
+const savePrefs = () => { try { localStorage.setItem('neonSwarm', JSON.stringify({ name: S.name || '', retro: S.retro })); } catch (e) {} };
 
 /* ---------- renderer / scene ---------- */
 const canvas = $('#gl');
@@ -332,41 +343,72 @@ let shockNext = 0;
 function shock(x, y, color, size = 3, dur = .4) { if (reduce) return; const s = shocks[shockNext]; shockNext = (shockNext + 1) % shocks.length; s.t = 0; s.d = dur; s.s = size; s.m.position.set(x, y, .2); s.m.material.color.set(color); s.m.visible = true; }
 function updateShocks(dt) { for (const s of shocks) { if (!s.m.visible) continue; s.t += dt; const k = s.t / s.d; if (k >= 1) { s.m.visible = false; continue; } s.m.scale.setScalar(.3 + s.s * (1 - (1 - k) ** 3)); s.m.material.opacity = (1 - k) * .9; } }
 
-/* ---------- glow: the scene renders to a texture, its bright parts are blurred at several sizes and added back ---------- */
+/* ---------- glow: the scene renders to a texture, its bright parts are blurred at several sizes and added back.
+   The retro screen adds a short phosphor afterglow to that glow, then scanlines, a faint dot mask, colour fringing and grain ---------- */
 let post = (() => {
   try {
     const lite = touchUI, gl2 = renderer.capabilities.isWebGL2;
     const opts = { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, format: THREE.RGBAFormat };
     const sceneRT = gl2 && THREE.WebGLMultisampleRenderTarget ? new THREE.WebGLMultisampleRenderTarget(4, 4, opts) : new THREE.WebGLRenderTarget(4, 4, opts);
-    const LV = lite ? 3 : 4, A = [], B = [];
+    const LV = lite ? 3 : 4, A = [], B = [], Hs = [new THREE.WebGLRenderTarget(4, 4, opts), new THREE.WebGLRenderTarget(4, 4, opts)];
     for (let i = 0; i < LV; i++) { A.push(new THREE.WebGLRenderTarget(4, 4, opts)); B.push(new THREE.WebGLRenderTarget(4, 4, opts)); }
     const vs = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }';
     const bright = new THREE.ShaderMaterial({ uniforms: { tex: { value: null }, th: { value: .36 } }, vertexShader: vs, depthTest: false, depthWrite: false,
       fragmentShader: 'uniform sampler2D tex; uniform float th; varying vec2 vUv; void main(){ vec3 c = texture2D(tex, vUv).rgb; float l = max(c.r, max(c.g, c.b)); gl_FragColor = vec4(c * smoothstep(th, th + .4, l), 1.); }' });
+    const persist = new THREE.ShaderMaterial({ uniforms: { tex: { value: null }, prev: { value: null }, keep: { value: 0 } }, vertexShader: vs, depthTest: false, depthWrite: false,
+      fragmentShader: 'uniform sampler2D tex, prev; uniform float keep; varying vec2 vUv; void main(){ gl_FragColor = vec4(max(texture2D(tex, vUv).rgb, texture2D(prev, vUv).rgb * keep), 1.); }' });
     const blur = new THREE.ShaderMaterial({ uniforms: { tex: { value: null }, dir: { value: new THREE.Vector2() } }, vertexShader: vs, depthTest: false, depthWrite: false,
       fragmentShader: 'uniform sampler2D tex; uniform vec2 dir; varying vec2 vUv; void main(){ vec3 c = texture2D(tex, vUv).rgb * .227027; c += (texture2D(tex, vUv + dir * 1.3846).rgb + texture2D(tex, vUv - dir * 1.3846).rgb) * .316216; c += (texture2D(tex, vUv + dir * 3.2308).rgb + texture2D(tex, vUv - dir * 3.2308).rgb) * .070270; gl_FragColor = vec4(c, 1.); }' });
-    const comp = new THREE.ShaderMaterial({ uniforms: { tex: { value: null }, b0: { value: null }, b1: { value: null }, b2: { value: null }, b3: { value: null }, k: { value: new THREE.Vector4(1.05, 1, .9, .8) }, n: { value: LV } }, vertexShader: vs, depthTest: false, depthWrite: false,
-      fragmentShader: 'uniform sampler2D tex, b0, b1, b2, b3; uniform vec4 k; uniform float n; varying vec2 vUv; void main(){ vec3 c = texture2D(tex, vUv).rgb; vec3 g = texture2D(b0, vUv).rgb * k.x + texture2D(b1, vUv).rgb * k.y + texture2D(b2, vUv).rgb * k.z; if (n > 3.5) g += texture2D(b3, vUv).rgb * k.w; c += g; vec2 v = vUv - .5; c *= 1. - dot(v, v) * .55; gl_FragColor = vec4(c, 1.); }' });
+    const comp = new THREE.ShaderMaterial({ uniforms: { tex: { value: null }, b0: { value: null }, b1: { value: null }, b2: { value: null }, b3: { value: null }, k: { value: new THREE.Vector4(1.05, 1, .9, .8) }, n: { value: LV },
+        retro: { value: 0 }, px: { value: 1 }, time: { value: 0 }, grain: { value: 0 } }, vertexShader: vs, depthTest: false, depthWrite: false,
+      fragmentShader: `uniform sampler2D tex, b0, b1, b2, b3; uniform vec4 k; uniform float n, retro, px, time, grain; varying vec2 vUv;
+        float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+        void main(){
+          vec2 f = (vUv - .5) * retro * .004;
+          vec3 c = vec3(texture2D(tex, vUv + f).r, texture2D(tex, vUv).g, texture2D(tex, vUv - f).b);
+          vec3 g = texture2D(b0, vUv).rgb * k.x + texture2D(b1, vUv).rgb * k.y + texture2D(b2, vUv).rgb * k.z; if (n > 3.5) g += texture2D(b3, vUv).rgb * k.w;
+          c += g;
+          vec2 v = vUv - .5;
+          if (retro > .5) {
+            float row = mod(floor(gl_FragCoord.y / px), 3.), col = mod(floor(gl_FragCoord.x / px), 3.);
+            c *= row > 1.5 ? .6 : 1.;
+            vec3 m = col < .5 ? vec3(1., .8, .8) : col < 1.5 ? vec3(.8, 1., .8) : vec3(.8, .8, 1.);
+            c *= mix(vec3(1.), m, .55) * 1.22;
+            c *= 1. + grain * .8 * sin(vUv.y * 4. - time * 1.4);
+            c += (hash(gl_FragCoord.xy + fract(time) * 91.7) - .5) * grain;
+            c *= 1. - dot(v, v) * .8;
+          } else c *= 1. - dot(v, v) * .55;
+          gl_FragColor = vec4(c, 1.);
+        }` });
     const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), bright), qs = new THREE.Scene(), qc = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
     quad.frustumCulled = false; qs.add(quad);
     const pass = (mat, target) => { quad.material = mat; renderer.setRenderTarget(target); renderer.render(qs, qc); };
+    let hi = 0, lastT = performance.now();
     return {
+      retro: true,
       size(w, h) {
         const pr = renderer.getPixelRatio(), W = Math.max(4, Math.round(w * pr)), H = Math.max(4, Math.round(h * pr));
-        sceneRT.setSize(W, H);
+        sceneRT.setSize(W, H); comp.uniforms.px.value = pr;
         let bw = Math.max(4, Math.round(W / (lite ? 4 : 2))), bh = Math.max(4, Math.round(H / (lite ? 4 : 2)));
+        for (const T of Hs) T.setSize(bw, bh);
         for (let i = 0; i < LV; i++) { A[i].setSize(bw, bh); B[i].setSize(bw, bh); bw = Math.max(4, bw >> 1); bh = Math.max(4, bh >> 1); }
       },
       render() {
+        const now = performance.now(), dt = Math.min(.1, (now - lastT) / 1000); lastT = now;
         renderer.setRenderTarget(sceneRT); renderer.render(scene, camera);
         bright.uniforms.tex.value = sceneRT.texture; pass(bright, A[0]);
+        /* phosphor afterglow: the bright parts fade out over a few frames instead of vanishing */
+        hi ^= 1;
+        persist.uniforms.tex.value = A[0].texture; persist.uniforms.prev.value = Hs[hi ^ 1].texture;
+        persist.uniforms.keep.value = this.retro ? Math.pow(.5, dt * 60) : 0; pass(persist, Hs[hi]);
         for (let i = 0; i < LV; i++) {
-          const src = i ? A[i - 1] : A[0], T = B[i];
+          const src = i ? A[i - 1] : Hs[hi], T = B[i];
           blur.uniforms.tex.value = src.texture; blur.uniforms.dir.value.set(1 / src.width, 0); pass(blur, T);
           blur.uniforms.tex.value = T.texture; blur.uniforms.dir.value.set(0, 1 / T.height); pass(blur, A[i]);
         }
         comp.uniforms.tex.value = sceneRT.texture;
         ['b0', 'b1', 'b2', 'b3'].forEach((k, i) => comp.uniforms[k].value = A[Math.min(i, LV - 1)].texture);
+        comp.uniforms.retro.value = this.retro ? 1 : 0; comp.uniforms.time.value = now / 1000 % 1000; comp.uniforms.grain.value = this.retro && !reduce ? .045 : 0;
         pass(comp, null);
       }
     };
@@ -818,6 +860,8 @@ function gameOver() {
 const HS_KEY = 'neonSwarmScores', HS_MAX = 10;
 let memScores = [], lastId = null, scoresFrom = 'menu', saved = false;
 const fmt = n => n.toLocaleString();
+/* scores keep whatever name was saved; the board shows three arcade initials */
+const initials = v => String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 3);
 const esc = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 function loadScores() {
   try {
@@ -835,8 +879,8 @@ function rankFor(total) {
 function renderBoard() {
   const a = loadScores();
   $('#reset').hidden = !a.length; $('#confirmReset').hidden = true;
-  $('#board').innerHTML = a.length ? `<table class="tbl"><thead><tr><th class="n">#</th><th>Name</th><th class="n">Score</th><th>Reached</th><th>Date</th></tr></thead><tbody>${
-    a.map((e, i) => `<tr class="${e.id === lastId ? 'me' : ''}"><td class="n">${i + 1}</td><td class="nm">${esc(e.n)}</td><td class="n">${esc(fmt(e.s))}</td><td>Wave ${esc(Math.max(1, e.w | 0))}</td><td>${esc(new Date(e.t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }))}</td></tr>`).join('')
+  $('#board').innerHTML = a.length ? `<table class="tbl"><thead><tr><th class="n">#</th><th>Initials</th><th class="n">Score</th><th>Reached</th><th>Date</th></tr></thead><tbody>${
+    a.map((e, i) => `<tr class="${e.id === lastId ? 'me' : ''}"><td class="n">${i + 1}</td><td class="nm">${esc(initials(e.n) || '---')}</td><td class="n">${esc(fmt(e.s))}</td><td>Wave ${esc(Math.max(1, e.w | 0))}</td><td>${esc(new Date(e.t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }))}</td></tr>`).join('')
   }</tbody></table>` : '<p class="empty">No scores yet. Play a game to get on the board.</p>';
 }
 function showScores(from) {
@@ -847,7 +891,7 @@ function hideScores() { scoresOv.hidden = true; (scoresFrom === 'over' ? overOv 
 function saveScore(e) {
   e.preventDefault();
   if (saved || !score) return;
-  const name = $('#nameIn').value.trim().slice(0, 12) || 'Player';
+  const name = initials($('#nameIn').value) || 'AAA';
   S.name = name; savePrefs();
   const entry = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), n: name, s: score, w: wave, t: Date.now() };
   const a = loadScores(), i = a.findIndex(x => entry.s > x.s);
@@ -866,7 +910,7 @@ function scoreGame() {
   const r = rankFor(score);
   if (r) {
     $('#newRank').textContent = r === 1 ? 'New best score on this device' : `New high score: #${r}`;
-    $('#nameIn').value = S.name || '';
+    $('#nameIn').value = initials(S.name);
     form.hidden = false;
   } else {
     const a = loadScores();
@@ -884,6 +928,7 @@ $('#hs1').addEventListener('click', () => { audio(); showScores('menu'); });
 $('#hs2').addEventListener('click', () => showScores('over'));
 $('#back').addEventListener('click', hideScores);
 $('#saveForm').addEventListener('submit', saveScore);
+$('#nameIn').addEventListener('input', e => { const v = initials(e.target.value); if (v !== e.target.value) e.target.value = v; });
 $('#reset').addEventListener('click', () => { $('#reset').hidden = true; $('#confirmReset').hidden = false; $('#noReset').focus(); });
 $('#noReset').addEventListener('click', () => { $('#confirmReset').hidden = true; $('#reset').hidden = false; $('#reset').focus(); });
 $('#yesReset').addEventListener('click', () => { storeScores([]); lastId = null; renderBoard(); $('#back').focus(); });
@@ -891,6 +936,15 @@ const muteBtn = $('#mute');
 function toggleMute() { muted = !muted; muteBtn.textContent = muted ? 'Sound off' : 'Sound on'; }
 muteBtn.addEventListener('click', () => { audio(); toggleMute(); muteBtn.blur(); });
 pauseBtn.addEventListener('click', () => togglePause(true));
+/* retro screen: scanlines and afterglow, remembered on this device */
+const retroBtns = document.querySelectorAll('.retroBtn');
+function applyRetro() {
+  if (post) post.retro = S.retro;
+  for (const b of retroBtns) { b.hidden = !post; b.textContent = `Retro screen: ${S.retro ? 'on' : 'off'}`; b.setAttribute('aria-pressed', S.retro); }
+}
+function toggleRetro() { S.retro = !S.retro; savePrefs(); applyRetro(); }
+for (const b of retroBtns) b.addEventListener('click', toggleRetro);
+applyRetro();
 
 const playing = () => !demo && !paused && phase !== 'over';
 addEventListener('keydown', e => {
@@ -902,6 +956,7 @@ addEventListener('keydown', e => {
   if (e.code === 'Escape' && !scoresOv.hidden) hideScores();
   else if (e.code === 'KeyP' || e.code === 'Escape') togglePause();
   else if (e.code === 'KeyM') toggleMute();
+  else if (e.code === 'KeyR') toggleRetro();
   else if (e.code === 'Enter' && document.activeElement?.tagName !== 'BUTTON' && (!menu.hidden || !overOv.hidden)) start();
 });
 addEventListener('keyup', e => { keys[e.code] = false; });
