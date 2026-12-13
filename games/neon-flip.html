@@ -1,0 +1,1012 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#04070d">
+<title>Neon Flip</title>
+<meta name="claude:search" content="Neon Flip is an original 3D neon pinball table built with Three.js. Launch a chrome ball, keep it alive with two flippers and score off pop bumpers, slingshots, a bank of drop targets, three top lanes, a left loop and a glowing ramp. Knock down the drop targets to light the ramp lock, lock three balls to start a three-ball multiball with ramp jackpots, light all three top lanes to raise the bonus multiplier, and hit the skill shot on launch. Three balls per game, ball save after each launch, an extra ball at 150,000, and a nudge with a tilt warning. Plays with the keyboard or touch (hold the left or right half of the screen to flip), with synthesized sound, a self-playing demo and a top 10 high-score list kept on each device.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--c1:#2ef2ff;--c2:#ff3d7f;--gold:#fff3c4;--ink:#e8f6ff;--dim:rgba(232,246,255,.62);--bg:#04070d}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.5 "Chakra Petch",system-ui,sans-serif;overflow:hidden;overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+#gl{display:block;position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
+.ov{position:fixed;inset:0;display:grid;overflow:auto;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));background:rgba(4,7,13,.45);touch-action:pan-y;z-index:5}
+[hidden]{display:none!important}
+.card{margin:auto;text-align:center;max-width:540px;padding:28px 24px;border-radius:20px;background:rgba(4,9,18,.74);border:1px solid rgba(95,184,255,.22);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+h1,h2{line-height:1.05;margin:0 0 8px;font-weight:700;color:#fff}
+h1{font-size:clamp(44px,10vw,64px);text-shadow:0 0 22px rgba(46,242,255,.8)}
+h1 b{color:var(--c2);text-shadow:0 0 22px rgba(255,61,127,.8)}
+h2{font-size:clamp(32px,7vw,46px)}
+p{margin:0 0 14px;color:var(--dim)}
+.go{display:block;margin:18px auto 6px;padding:12px 44px;min-height:50px;font:700 20px/1 "Chakra Petch",system-ui,sans-serif;color:#03151b;background:var(--c1);border:0;border-radius:999px;box-shadow:0 0 26px rgba(46,242,255,.5);cursor:pointer}
+.go.alt{background:none;color:var(--ink);box-shadow:none;border:1px solid rgba(232,246,255,.3);font-size:17px;padding:10px 32px}
+button:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:18px 0 6px}
+.row .go{margin:0}
+.sm{font-size:14px}
+.foes{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 14px;margin:4px 0 2px;font-size:14px;color:var(--dim)}
+.foes span::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;background:var(--k);box-shadow:0 0 8px var(--k)}
+.bd{display:grid;grid-template-columns:1fr auto;gap:2px 18px;max-width:300px;margin:4px auto 12px;text-align:left;font-size:15px;color:var(--dim)}
+.bd b{font-weight:500;color:var(--ink);text-align:right;font-variant-numeric:tabular-nums}
+.bd .tot{font-size:22px;font-weight:700;color:var(--gold);border-top:1px solid rgba(232,246,255,.2);padding-top:4px;margin-top:4px}
+.new{color:var(--c1);font-weight:700;margin:0 0 6px}
+.save{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;margin:0 0 6px}
+.save label{width:100%;font-size:14px;color:var(--dim)}
+input{font:inherit;font-size:16px;width:12em;max-width:100%;min-height:44px;padding:8px 14px;border-radius:12px;border:1px solid rgba(232,246,255,.3);background:rgba(255,255,255,.06);color:#fff;-webkit-user-select:text;user-select:text}
+input:focus-visible{outline:2px solid var(--c1);outline-offset:2px}
+.save button,.mini{min-height:44px;padding:0 18px;font:700 15px "Chakra Petch",system-ui,sans-serif;border-radius:999px;cursor:pointer}
+.save button{border:0;background:var(--c1);color:#03151b}
+.mini{background:none;border:1px solid rgba(232,246,255,.3);color:var(--ink);font-weight:500}
+.mini.warn{border-color:var(--c2);color:var(--c2)}
+.wide{max-width:600px;width:100%}
+.tbl{width:100%;border-collapse:collapse;font-size:14px;margin:6px 0 12px;text-align:left}
+.tbl th{font-weight:500;font-size:13px;color:var(--dim);padding:4px 6px;border-bottom:1px solid rgba(232,246,255,.18)}
+.tbl td{padding:7px 6px;border-bottom:1px solid rgba(232,246,255,.07);vertical-align:top}
+.tbl .n{text-align:right;font-variant-numeric:tabular-nums}
+.tbl .nm{max-width:8.5em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#fff}
+.tbl tr.me td{background:rgba(46,242,255,.13)}
+.tbl tr:first-child td.n:first-child{color:var(--gold);font-weight:700}
+.empty{padding:18px 0;color:var(--dim)}
+#resetBox{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;font-size:14px;color:var(--dim)}
+.keys{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:4px;font-size:14px;color:var(--dim)}
+kbd{font:inherit;font-weight:700;color:var(--ink);border:1px solid rgba(232,246,255,.3);border-radius:6px;padding:0 6px}
+#hud{position:fixed;top:max(12px,env(safe-area-inset-top));left:max(14px,env(safe-area-inset-left));pointer-events:none;line-height:1.1;z-index:2}
+#score{font-size:clamp(26px,5vw,34px);font-weight:700;color:#fff;font-variant-numeric:tabular-nums;text-shadow:0 0 14px rgba(46,242,255,.6)}
+#meta{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;font-size:14px;color:var(--dim);margin-top:4px}
+.top{position:fixed;top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));display:flex;gap:8px;z-index:2}
+.top button{min-height:44px;padding:0 16px;font:500 14px "Chakra Petch",system-ui,sans-serif;color:var(--ink);background:rgba(4,9,18,.6);border:1px solid rgba(232,246,255,.22);border-radius:999px;cursor:pointer}
+#msg{position:fixed;left:0;right:0;top:24%;text-align:center;pointer-events:none;opacity:0;transition:opacity .25s;z-index:1;padding:0 16px}
+#msg.on{opacity:1}
+#msg b{display:block;font-size:clamp(32px,7vw,50px);line-height:1.05;color:#fff;text-shadow:0 0 22px var(--mc,#2ef2ff)}
+#msg span{display:block;margin-top:6px;font-size:clamp(15px,3.4vw,19px);color:var(--gold)}
+@media (max-width:480px){.card{padding:20px 14px}.tbl{font-size:13px}.tbl td,.tbl th{padding:6px 4px}}
+@media (max-height:520px){.card{padding:14px 20px;max-width:780px}h1{font-size:38px}h2{font-size:30px}p{margin-bottom:6px}.go{margin:10px auto 4px;min-height:44px;padding:8px 36px;font-size:18px}.keys{margin-top:8px;font-size:13px}#msg{top:16%}}
+#locks{display:flex;gap:5px;align-items:center}
+#locks i{width:11px;height:11px;border-radius:50%;border:1.5px solid var(--c2)}
+#locks i.on{background:var(--c2);box-shadow:0 0 8px var(--c2)}
+#meta{max-width:calc(100vw - 230px)}
+#save{color:#3dff9e;font-weight:700}
+#tiltW{color:var(--c2);font-weight:700}
+#power{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));width:12px;height:120px;border-radius:6px;background:rgba(232,246,255,.14);overflow:hidden;z-index:2;pointer-events:none}
+#power i{position:absolute;left:0;right:0;bottom:0;height:100%;background:linear-gradient(#ff3d7f,#fff3c4 60%,#2ef2ff);transform-origin:bottom;border-radius:6px}
+#touchHint{position:fixed;left:0;right:0;bottom:max(18px,env(safe-area-inset-bottom));text-align:center;font-size:14px;color:var(--dim);pointer-events:none;z-index:1}
+</style>
+</head>
+<body>
+<canvas id="gl" aria-label="The pinball table"></canvas>
+<div id="msg" aria-live="polite"><b id="msgT"></b><span id="msgS"></span></div>
+<div id="hud" hidden>
+  <div id="score">0</div>
+  <div id="meta"><span id="ball">Ball 1 of 3</span><span id="mult">×1</span><span id="locks" aria-label="Locked balls"><i></i><i></i><i></i></span><span id="save"></span><span id="tiltW"></span></div>
+</div>
+<div id="power" hidden><i></i></div>
+<div id="touchHint" hidden>Hold, then let go to launch</div>
+<div class="top"><button id="pauseBtn" type="button" hidden>Pause</button><button id="mute" type="button">Sound on</button></div>
+
+<section id="menu" class="ov"><div class="card">
+  <h1>Neon <b>Flip</b></h1>
+  <p>Launch the chrome ball and keep it alive with the flippers. Knock down the drop targets to light the ramp, lock three balls for multiball, and shoot the ramp for jackpots.</p>
+  <div class="foes" aria-label="What to shoot for">
+    <span style="--k:#c04dff">Ramp: lock and jackpot</span><span style="--k:#ffc94a">Drop targets light the lock</span><span style="--k:#2ef2ff">Top lanes raise the multiplier</span><span style="--k:#3dff9e">Left loop</span>
+  </div>
+  <div class="row"><button type="button" id="start" class="go">Start</button><button type="button" id="hs1" class="go alt">High scores</button></div>
+  <ul class="keys" id="tkeys" hidden>
+    <li>Hold the <b>left</b> or <b>right</b> half of the screen to flip.</li>
+    <li>To launch, hold anywhere and let go. Hold longer for a stronger shot.</li>
+    <li>Tap <b>Pause</b> at the top to stop</li>
+  </ul>
+  <ul class="keys" id="kkeys">
+    <li><kbd>←</kbd> or <kbd>Z</kbd> left flipper · <kbd>→</kbd> or <kbd>/</kbd> right flipper</li>
+    <li>Hold <kbd>↓</kbd> or <kbd>Space</kbd> to pull the launcher, let go to fire · <kbd>Space</kbd> or <kbd>N</kbd> nudges in play (too much tilts)</li>
+    <li><kbd>P</kbd> or <kbd>Esc</kbd> pause · <kbd>M</kbd> sound · <kbd>Enter</kbd> start</li>
+  </ul>
+</div></section>
+
+<section id="pause" class="ov" hidden><div class="card">
+  <h2>Paused</h2>
+  <button type="button" id="resume" class="go">Resume</button>
+  <button type="button" id="quit1" class="go alt">Quit to menu</button>
+</div></section>
+
+<section id="over" class="ov" hidden><div class="card">
+  <h2>Game over</h2>
+  <p id="final"></p>
+  <div id="bd" class="bd"></div>
+  <form id="saveForm" class="save" hidden>
+    <p class="new" id="newRank">New high score</p>
+    <label for="nameIn">Your name for the leaderboard</label>
+    <input id="nameIn" maxlength="12" autocomplete="nickname" enterkeyhint="done" spellcheck="false" placeholder="Player">
+    <button type="submit">Save</button>
+  </form>
+  <p id="rankNote" class="sm" hidden></p>
+  <div class="row">
+    <button type="button" id="again" class="go">Play again</button>
+    <button type="button" id="hs2" class="go alt">High scores</button>
+    <button type="button" id="quit2" class="go alt">Menu</button>
+  </div>
+</div></section>
+
+<section id="scores" class="ov" hidden><div class="card wide">
+  <h2>High scores</h2>
+  <p class="sm">Top 10 games, saved on this device, with the jackpots each one scored.</p>
+  <div id="board"></div>
+  <div id="resetBox">
+    <button type="button" id="reset" class="mini">Reset scores</button>
+    <span id="confirmReset" hidden>Clear every score on this device? <button type="button" id="yesReset" class="mini warn">Clear</button> <button type="button" id="noReset" class="mini">Keep</button></span>
+  </div>
+  <div class="row"><button type="button" id="back" class="go">Back</button></div>
+</div></section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const $ = s => document.querySelector(s);
+if (!window.THREE) {
+  $('#menu p').textContent = 'The 3D engine could not load. Check your connection and reload.';
+  $('#start').hidden = true;
+} else {
+
+/* ---------- the table: x across, y up the table, all in table units; the ball has radius .5 ---------- */
+const R = .5, G = 24, MAXV = 56, SUB = 1 / 720, TAU = Math.PI * 2;
+const LANE_X = 9.95, LANE_Y = 1.75, ARCH = { x: .9, y: 30, r: 9.9 };
+const BALLS = 3, EXTRA_AT = 150000, SAVE_T = 8, SKILL_T = 4;
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const touchUI = matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const rnd = (a, b) => a + Math.random() * (b - a);
+
+/* ---------- prefs ---------- */
+const S = { name: '' };
+try { const p = JSON.parse(localStorage.getItem('neonFlip') || '{}'); if (typeof p.name === 'string') S.name = p.name.slice(0, 12); } catch (e) {}
+const savePrefs = () => { try { localStorage.setItem('neonFlip', JSON.stringify({ name: S.name || '' })); } catch (e) {} };
+
+/* ---------- renderer / scene ---------- */
+const canvas = $('#gl');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x04070d);
+const camera = new THREE.PerspectiveCamera(36, 1, .5, 400);
+scene.add(new THREE.AmbientLight(0xffffff, .35));
+const key = new THREE.DirectionalLight(0xffffff, .7); key.position.set(-8, -6, 30); scene.add(key);
+const V = new THREE.Vector3(), tc = new THREE.Color();
+
+function glowTexture() {
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  const g = c.getContext('2d'), r = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(.22, 'rgba(255,255,255,.5)'); r.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = r; g.fillRect(0, 0, 128, 128);
+  return new THREE.CanvasTexture(c);
+}
+const glow = glowTexture();
+const haloMat = (color, opacity = .6) => new THREE.SpriteMaterial({ map: glow, color, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false });
+const solid = (emissive, k = .7) => new THREE.MeshStandardMaterial({ color: 0x0e1420, emissive, emissiveIntensity: k, roughness: .35, metalness: .4 });
+const addMat = (color, opacity) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+/* a chrome look for the ball, from a small glowing room */
+const envMap = (() => {
+  const es = new THREE.Scene();
+  const c = document.createElement('canvas'); c.width = 256; c.height = 128;
+  const g = c.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, 128);
+  gr.addColorStop(0, '#9ff8ff'); gr.addColorStop(.45, '#1a2440'); gr.addColorStop(.55, '#0b0f1c'); gr.addColorStop(1, '#3a1450');
+  g.fillStyle = gr; g.fillRect(0, 0, 256, 128);
+  for (const [x, col] of [[40, '#ff3d7f'], [120, '#2ef2ff'], [200, '#ffc94a']]) { g.fillStyle = col; g.fillRect(x, 30, 22, 40); }
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(10, 32, 16), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), side: THREE.BackSide }));
+  es.add(sky);
+  const pm = new THREE.PMREMGenerator(renderer); const rt = pm.fromScene(es, .02); pm.dispose();
+  return rt.texture;
+})();
+
+/* ---------- colliders: segments (one-way ones only block from their front) and circles ---------- */
+const segs = [], circles = [];
+function seg(ax, ay, bx, by, o = {}) {
+  const dx = bx - ax, dy = by - ay, l = Math.hypot(dx, dy);
+  const s = { ax, ay, bx, by, dx, dy, l2: dx * dx + dy * dy, nx: -dy / l, ny: dx / l, e: o.e ?? .45, kind: o.kind || 'wall', on: true, oneWay: !!o.oneWay, id: o.id, color: o.color ?? 0x2ef2ff, show: o.show !== false, h: o.h ?? .9 };
+  segs.push(s); return s;
+}
+function chain(pts, o) { const out = []; for (let i = 0; i < pts.length - 1; i++) out.push(seg(pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1], o)); return out; }
+function circ(x, y, r, o = {}) { const c = { x, y, r, e: o.e ?? .5, kind: o.kind || 'post', id: o.id, on: true, color: o.color ?? 0x2ef2ff, show: o.show !== false }; circles.push(c); return c; }
+function mirror(pts) { return pts.map(([x, y]) => [-x, y]); }
+
+/* outer walls and the arch */
+seg(-9, -2, -9, 30, { color: 0x2e6bff, h: 1.4 });
+const arch = []; for (let i = 0; i <= 32; i++) { const a = Math.PI - i / 32 * Math.PI; arch.push([ARCH.x + Math.cos(a) * ARCH.r, ARCH.y + Math.sin(a) * ARCH.r]); }
+chain(arch, { color: 0x2e6bff, h: 1.4 });
+seg(10.8, 30, 10.8, -2, { color: 0x2e6bff, h: 1.4 });
+/* the launch lane: its divider, the plunger stop and a one-way gate at the top */
+seg(9.1, 0, 9.1, 27.6, { color: 0x2ef2ff }); circ(9.1, 27.6, .14);
+seg(9.1, 1.2, 10.8, 1.2, { show: false, e: .1, oneWay: true });
+seg(9.05, 27.9, 10.8, 30.9, { oneWay: true, color: 0x9ff8ff, h: .5 });
+/* lower left and right: lane dividers that guide into the flippers, and the slingshots */
+const divL = [[-7.5, 12], [-7.5, 7.6], [-4.35, 5.05]];
+chain(divL, { color: 0xff3d7f }); circ(-7.5, 12, .16, { color: 0xff3d7f });
+chain(mirror(divL), { color: 0xff3d7f }); circ(7.5, 12, .16, { color: 0xff3d7f });
+seg(7.5, 12, 9.1, 13.2, { show: false });
+const SL = { a: [-6.1, 11.2], b: [-6.1, 8.7], c: [-4.6, 7.3] };
+const slings = [];
+for (const m of [1, -1]) {
+  const A = [SL.a[0] * m, SL.a[1]], B = [SL.b[0] * m, SL.b[1]], C = [SL.c[0] * m, SL.c[1]];
+  const pts = m > 0 ? [A, B, C] : [C, B, A];
+  seg(pts[0][0], pts[0][1], pts[1][0], pts[1][1], { color: 0xff3d7f, show: false });
+  seg(pts[1][0], pts[1][1], pts[2][0], pts[2][1], { color: 0xff3d7f, show: false });
+  const kick = m > 0 ? seg(C[0], C[1], A[0], A[1], { kind: 'sling', e: .5, show: false }) : seg(A[0], A[1], C[0], C[1], { kind: 'sling', e: .5, show: false });
+  for (const p of [A, B, C]) circ(p[0], p[1], .16, { show: false });
+  slings.push({ A, B, C, kick, flash: 0, m });
+}
+/* the left loop and its wall */
+seg(-7.3, 18.6, -7.3, 27, { color: 0x3dff9e }); circ(-7.3, 18.6, .16, { color: 0x3dff9e }); circ(-7.3, 27, .16, { color: 0x3dff9e });
+seg(-9, 14.6, -8.1, 13.4, { color: 0x3dff9e }); circ(-8.1, 13.4, .16, { color: 0x3dff9e });
+/* top lanes */
+const laneX = [-3.5, -1.15, 1.15, 3.5];
+for (const x of laneX) { seg(x, 27.6, x, 29.3, { color: 0x2ef2ff, h: .6 }); circ(x, 27.6, .16, { show: false }); circ(x, 29.3, .16, { show: false }); }
+const lanes = [-2.33, 0, 2.33].map(x => ({ x, y: 28.45, lit: false }));
+/* pop bumpers */
+const bumpers = [[-2.3, 24.4], [2.3, 24.4], [0, 21.1]].map(([x, y], i) => ({ c: circ(x, y, .95, { kind: 'bumper', e: .4, show: false }), flash: 0, i }));
+/* drop targets */
+const drops = [-1.7, 0, 1.7].map((x, i) => ({ s: seg(x - .62, 15.2, x + .62, 15.2, { kind: 'drop', e: .35, id: i, show: false }), x, down: false, z: 0 }));
+/* ramp mouth on the right */
+seg(4.25, 15.1, 4.6, 17.3, { color: 0xc04dff }); circ(4.25, 15.1, .16, { show: false });
+seg(7.7, 16.0, 7.05, 18.6, { color: 0xc04dff }); circ(7.7, 16.0, .16, { show: false });
+const RAMP_GATE = { ax: 4.6, ay: 17.3, bx: 7.05, by: 18.6 };
+const ORBIT_GATE = { ax: -9, ay: 20, bx: -7.3, by: 20 };
+
+/* flippers */
+const flippers = [-1, 1].map(side => ({ side, px: side * 3.9, py: 4.2, len: 3.3, rp: .45, rt: .26, rest: -.5, up: .42, a: -.5, w: 0, held: false }));
+function tipOf(f) { const c = Math.cos(f.a), s = Math.sin(f.a); return f.side < 0 ? [f.px + c * f.len, f.py + s * f.len] : [f.px - c * f.len, f.py + s * f.len]; }
+
+/* the ramp: a glass tube that rises off the table and drops the ball into the left inlane */
+const rampCurve = new THREE.CatmullRomCurve3([
+  [5.85, 17.8, .3], [6.6, 22, 1.4], [5.6, 28.5, 2.6], [2.5, 32.2, 3.2], [-2.5, 32, 3.2], [-6.2, 27.5, 2.6], [-7.6, 21, 1.6], [-7.6, 16.5, .9], [-6.85, 13.6, .5]
+].map(p => new THREE.Vector3(...p)));
+const RAMP_LEN = rampCurve.getLength(), RAMP_EXIT = { x: -6.85, y: 13.6, vx: .7, vy: -6 };
+const LOCK_U = [.5, .45, .4];
+
+/* ---------- the table's look ---------- */
+const table = new THREE.Group(); scene.add(table);
+{
+  /* playfield art */
+  const c = document.createElement('canvas'); c.width = 512; c.height = 1024;
+  const g = c.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, 1024);
+  gr.addColorStop(0, '#0b0820'); gr.addColorStop(.5, '#070b18'); gr.addColorStop(1, '#0a0614');
+  g.fillStyle = gr; g.fillRect(0, 0, 512, 1024);
+  g.strokeStyle = 'rgba(46,107,255,.13)'; g.lineWidth = 1;
+  for (let x = 0; x <= 512; x += 26) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, 1024); g.stroke(); }
+  for (let y = 0; y <= 1024; y += 26) { g.beginPath(); g.moveTo(0, y); g.lineTo(512, y); g.stroke(); }
+  const ux = x => (x + 9) / 19.8 * 512, vy = y => 1024 - y / 40.5 * 1024;
+  g.lineWidth = 3;
+  for (const [r, col] of [[5.4, 'rgba(192,77,255,.28)'], [7.2, 'rgba(46,242,255,.18)']]) { g.strokeStyle = col; g.beginPath(); g.arc(ux(0), vy(23.3), r * 512 / 19.8, 0, TAU); g.stroke(); }
+  g.save(); g.translate(ux(0), vy(9.4)); g.font = '700 46px "Chakra Petch", system-ui, sans-serif'; g.textAlign = 'center';
+  g.fillStyle = 'rgba(46,242,255,.16)'; g.fillText('NEON FLIP', 0, 0); g.restore();
+  g.strokeStyle = 'rgba(255,61,127,.25)'; g.lineWidth = 2;
+  for (const s of [-1, 1]) { g.beginPath(); g.moveTo(ux(s * 2.2), vy(12.6)); g.lineTo(ux(0), vy(13.9)); g.stroke(); }
+  const tex = new THREE.CanvasTexture(c);
+  const sh = new THREE.Shape(); sh.moveTo(-9, -2); sh.lineTo(10.8, -2);
+  for (let i = 0; i <= 40; i++) { const a = i / 40 * Math.PI; sh.lineTo(ARCH.x + Math.cos(a) * ARCH.r, ARCH.y + Math.sin(a) * ARCH.r); }
+  sh.lineTo(-9, -2);
+  const geo = new THREE.ShapeGeometry(sh, 24), uv = geo.attributes.uv, pos = geo.attributes.position;
+  for (let i = 0; i < pos.count; i++) uv.setXY(i, (pos.getX(i) + 9) / 19.8, pos.getY(i) / 40.5);
+  const pf = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: tex, roughness: .55, metalness: .2 }));
+  table.add(pf);
+  /* the cabinet around it */
+  const cab = new THREE.Shape(); cab.moveTo(-10.6, -4); cab.lineTo(12.4, -4); cab.lineTo(12.4, 30);
+  for (let i = 0; i <= 40; i++) { const a = i / 40 * Math.PI; cab.lineTo(ARCH.x + Math.cos(a) * (ARCH.r + 1.6), ARCH.y + Math.sin(a) * (ARCH.r + 1.6)); }
+  cab.lineTo(-10.6, -4);
+  const hole = new THREE.Path(); hole.moveTo(-9, -2); hole.lineTo(-9, 30);
+  for (let i = 0; i <= 40; i++) { const a = Math.PI - i / 40 * Math.PI; hole.lineTo(ARCH.x + Math.cos(a) * ARCH.r, ARCH.y + Math.sin(a) * ARCH.r); }
+  hole.lineTo(10.8, -2); hole.lineTo(-9, -2); cab.holes.push(hole);
+  const cg = new THREE.ExtrudeGeometry(cab, { depth: 1.6, bevelEnabled: false, curveSegments: 4 });
+  table.add(new THREE.Mesh(cg, new THREE.MeshStandardMaterial({ color: 0x0b1020, roughness: .5, metalness: .5, emissive: 0x0a1030, emissiveIntensity: .5 })));
+  const rim = []; rim.push([-10.6, -4], [-10.6, 30]); for (let i = 0; i <= 40; i++) { const a = Math.PI - i / 40 * Math.PI; rim.push([ARCH.x + Math.cos(a) * (ARCH.r + 1.6), ARCH.y + Math.sin(a) * (ARCH.r + 1.6)]); } rim.push([12.4, 30], [12.4, -4]);
+  table.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(rim.map(([x, y]) => new THREE.Vector3(x, y, 1.62))), new THREE.LineBasicMaterial({ color: 0xc04dff })));
+}
+/* walls drawn as low neon rails */
+for (const s of segs) {
+  if (!s.show) continue;
+  const len = Math.sqrt(s.l2), h = s.h;
+  const m = new THREE.Mesh(new THREE.BoxGeometry(len + .2, .22, h), solid(s.color, .35));
+  m.position.set((s.ax + s.bx) / 2, (s.ay + s.by) / 2, h / 2); m.rotation.z = Math.atan2(s.dy, s.dx); table.add(m);
+  const top = new THREE.Mesh(new THREE.PlaneGeometry(len + .2, .5), addMat(s.color, .55));
+  top.position.set(m.position.x, m.position.y, h + .02); top.rotation.z = m.rotation.z; table.add(top);
+}
+for (const c of circles) if (c.show) { const m = new THREE.Mesh(new THREE.CylinderGeometry(c.r, c.r, .9, 12), solid(c.color, .6)); m.rotation.x = Math.PI / 2; m.position.set(c.x, c.y, .45); table.add(m); }
+/* slingshots */
+for (const s of slings) {
+  const sh = new THREE.Shape(); sh.moveTo(...s.A); sh.lineTo(...s.B); sh.lineTo(...s.C); sh.lineTo(...s.A);
+  const m = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: .7, bevelEnabled: false }), solid(0xff3d7f, .6)); table.add(m);
+  table.add(new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints([s.A, s.B, s.C].map(([x, y]) => new THREE.Vector3(x, y, .72))), new THREE.LineBasicMaterial({ color: 0xff9ec0 })));
+  const dx = s.A[0] - s.C[0], dy = s.A[1] - s.C[1], l = Math.hypot(dx, dy);
+  const band = new THREE.Mesh(new THREE.BoxGeometry(l, .16, .5), new THREE.MeshBasicMaterial({ color: 0xff3d7f }));
+  band.position.set((s.A[0] + s.C[0]) / 2 + s.kick.nx * .1, (s.A[1] + s.C[1]) / 2 + s.kick.ny * .1, .45); band.rotation.z = Math.atan2(dy, dx); table.add(band);
+  s.band = band;
+}
+/* bumpers */
+for (const b of bumpers) {
+  const g = new THREE.Group(); g.position.set(b.c.x, b.c.y, 0);
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(1, 1.05, .5, 28), solid(0xc04dff, .4)); base.rotation.x = Math.PI / 2; base.position.z = .25;
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(.82, .14, 10, 32), new THREE.MeshBasicMaterial({ color: 0xff3d7f })); ring.position.z = .62;
+  const cap = new THREE.Mesh(new THREE.CylinderGeometry(.7, .78, .4, 28), solid(0x2ef2ff, .5)); cap.rotation.x = Math.PI / 2; cap.position.z = .95;
+  const halo = new THREE.Sprite(haloMat(0xc04dff, .35)); halo.scale.setScalar(4); halo.position.z = .8;
+  g.add(base, ring, cap, halo); table.add(g);
+  Object.assign(b, { g, ring, cap, halo });
+}
+/* drop targets */
+for (const d of drops) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(1.2, .28, .9), solid(0xffc94a, .7)); m.position.set(d.x, 15.2, .45);
+  const face = new THREE.Mesh(new THREE.PlaneGeometry(1.1, .8), new THREE.MeshBasicMaterial({ color: 0xfff3c4 })); face.rotation.x = Math.PI / 2; face.position.set(0, -.15, 0); m.add(face);
+  table.add(m); d.m = m;
+}
+/* flippers */
+function flipperShape(f) {
+  const sh = new THREE.Shape(), steps = 10;
+  for (let i = 0; i <= steps; i++) { const a = Math.PI / 2 + i / steps * Math.PI; sh.lineTo(Math.cos(a) * f.rp, Math.sin(a) * f.rp); }
+  for (let i = 0; i <= steps; i++) { const a = -Math.PI / 2 + i / steps * Math.PI; sh.lineTo(f.len + Math.cos(a) * f.rt, Math.sin(a) * f.rt); }
+  return sh;
+}
+for (const f of flippers) {
+  const geo = new THREE.ExtrudeGeometry(flipperShape(f), { depth: .55, bevelEnabled: true, bevelThickness: .05, bevelSize: .05, bevelSegments: 2 });
+  const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0xdffeff, emissive: 0x2ef2ff, emissiveIntensity: .55, roughness: .3, metalness: .2 }));
+  const edge = new THREE.LineSegments(new THREE.EdgesGeometry(geo, 30), new THREE.LineBasicMaterial({ color: 0x2ef2ff }));
+  const g = new THREE.Group(); g.add(m, edge); g.position.set(f.px, f.py, .05);
+  if (f.side > 0) g.scale.x = -1;
+  table.add(g); f.g = g; f.mat = m.material;
+  const pin = new THREE.Mesh(new THREE.CylinderGeometry(.16, .16, .8, 10), solid(0xffffff, .8)); pin.rotation.x = Math.PI / 2; pin.position.set(f.px, f.py, .5); table.add(pin);
+}
+/* the ramp */
+{
+  const tube = new THREE.Mesh(new THREE.TubeGeometry(rampCurve, 90, .72, 14, false), new THREE.MeshStandardMaterial({ color: 0x401a66, emissive: 0xc04dff, emissiveIntensity: .25, transparent: true, opacity: .28, roughness: .1, metalness: .1, depthWrite: false, side: THREE.DoubleSide }));
+  table.add(tube);
+  const pts = rampCurve.getSpacedPoints(120);
+  for (const off of [-.62, .62]) {
+    const rail = pts.map((p, i) => { const tg = rampCurve.getTangentAt(i / 120); return new THREE.Vector3(p.x - tg.y * off, p.y + tg.x * off, p.z + .55); });
+    table.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(rail), 120, .07, 6, false), new THREE.MeshBasicMaterial({ color: 0xc04dff })));
+  }
+}
+/* the launch plunger */
+const plunger = new THREE.Group();
+{ const head = new THREE.Mesh(new THREE.BoxGeometry(1.4, .35, .6), solid(0x2ef2ff, .8)); head.position.z = .3; plunger.add(head);
+  const rod = new THREE.Mesh(new THREE.CylinderGeometry(.12, .12, 2, 8), solid(0x9ff8ff, .4)); rod.position.set(0, -1, .3); plunger.add(rod);
+  plunger.position.set(LANE_X, 1.05, 0); table.add(plunger); }
+/* lights painted into the table (inserts) */
+function insert(x, y, color, r = .32, label) {
+  const g = new THREE.Group(); g.position.set(x, y, .02);
+  const disk = new THREE.Mesh(new THREE.CircleGeometry(r, 20), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: .2 }));
+  const halo = new THREE.Sprite(haloMat(color, 0)); halo.scale.setScalar(r * 6); halo.position.z = .05;
+  g.add(disk, halo);
+  if (label) {
+    const c = document.createElement('canvas'); c.width = 128; c.height = 64; const tex = new THREE.CanvasTexture(c);
+    const draw = () => { const k = c.getContext('2d'); k.clearRect(0, 0, 128, 64); k.font = '700 40px "Chakra Petch", system-ui, sans-serif'; k.textAlign = 'center'; k.textBaseline = 'middle'; k.fillStyle = '#fff'; k.fillText(label, 64, 34); tex.needsUpdate = true; };
+    draw(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(draw);
+    const lab = new THREE.Mesh(new THREE.PlaneGeometry(r * 3.2, r * 1.6), new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: .5, depthWrite: false })); lab.position.set(0, -r * 1.9, .01); g.add(lab); g.lab = lab;
+  }
+  table.add(g);
+  const it = { g, disk, halo, on: false, blink: false, set(on, blink = false) { this.on = on; this.blink = blink; } };
+  return it;
+}
+const lights = {
+  lanes: lanes.map(l => insert(l.x, 30.2, 0x2ef2ff, .3)),
+  drops: drops.map(d => insert(d.x, 14.1, 0xffc94a, .26)),
+  lock: [0, 1, 2].map(i => insert(5.2 + i * .55, 14.2 - i * .5, 0xc04dff, .22)),
+  ramp: insert(5.85, 16.3, 0xc04dff, .42),
+  mult: [2, 3, 4, 5].map((m, i) => insert(-2.4 + i * 1.6, 11.6, 0xffc94a, .3, '×' + m)),
+  loop: insert(-8.15, 15.6, 0x3dff9e, .3),
+  again: insert(0, 2.7, 0xfff3c4, .36, 'AGAIN'),
+  save: insert(0, .9, 0x3dff9e, .3)
+};
+const allLights = [...lights.lanes, ...lights.drops, ...lights.lock, lights.ramp, ...lights.mult, lights.loop, lights.again, lights.save];
+
+/* balls */
+const ballGeo = new THREE.SphereGeometry(R, 32, 20), ballMat = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 1, roughness: .12, envMap, envMapIntensity: 2.2, emissive: 0x3a5060, emissiveIntensity: .5 });
+const shadowMat = new THREE.SpriteMaterial({ map: glow, color: 0x000000, transparent: true, opacity: .55, depthWrite: false });
+const balls = [];
+function makeBall() {
+  const m = new THREE.Mesh(ballGeo, ballMat); const sh = new THREE.Sprite(shadowMat); sh.scale.setScalar(1.6);
+  const halo = new THREE.Sprite(haloMat(0x9ff8ff, .45)); halo.scale.setScalar(2.6); m.add(halo);
+  table.add(m, sh);
+  return { m, sh, x: 0, y: 0, vx: 0, vy: 0, px: 0, py: 0, live: false, ramp: null, lane: false, inS: new Set(), lockSlot: -1, spin: new THREE.Quaternion() };
+}
+for (let i = 0; i < 4; i++) balls.push(makeBall());
+
+/* particles */
+const PN = 1500, pPos = new Float32Array(PN * 3).fill(9999), pCol = new Float32Array(PN * 3), pBase = new Float32Array(PN * 3), pVel = new Float32Array(PN * 3), pLife = new Float32Array(PN), pMax = new Float32Array(PN);
+const pGeo = new THREE.BufferGeometry();
+pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+pGeo.setAttribute('color', new THREE.BufferAttribute(pCol, 3));
+const parts = new THREE.Points(pGeo, new THREE.PointsMaterial({ size: .45, map: glow, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+parts.frustumCulled = false; table.add(parts);
+let pNext = 0;
+function emit(x, y, z, vx, vy, vz, color, life) {
+  const i = pNext; pNext = (pNext + 1) % PN; tc.set(color);
+  pPos.set([x, y, z], i * 3); pVel.set([vx, vy, vz], i * 3); pBase.set([tc.r, tc.g, tc.b], i * 3);
+  pLife[i] = pMax[i] = life;
+}
+function spray(x, y, color, n, spd, z = .6) {
+  if (reduce) n = Math.ceil(n / 3);
+  for (let k = 0; k < n; k++) { const a = Math.random() * TAU, v = spd * rnd(.3, 1); emit(x, y, z, Math.cos(a) * v, Math.sin(a) * v, rnd(1, 4), color, rnd(.3, .7)); }
+}
+function updateParts(dt) {
+  const damp = Math.exp(-dt * 3);
+  for (let i = 0; i < PN; i++) {
+    if (pLife[i] <= 0) continue;
+    pLife[i] -= dt; const j = i * 3;
+    if (pLife[i] <= 0) { pPos[j] = 9999; continue; }
+    pVel[j] *= damp; pVel[j + 1] *= damp; pVel[j + 2] = pVel[j + 2] * damp - 9 * dt;
+    pPos[j] += pVel[j] * dt; pPos[j + 1] += pVel[j + 1] * dt; pPos[j + 2] = Math.max(.05, pPos[j + 2] + pVel[j + 2] * dt);
+    const f = Math.min(1, pLife[i] / pMax[i] * 1.6);
+    pCol[j] = pBase[j] * f; pCol[j + 1] = pBase[j + 1] * f; pCol[j + 2] = pBase[j + 2] * f;
+  }
+  pGeo.attributes.position.needsUpdate = true; pGeo.attributes.color.needsUpdate = true;
+}
+
+/* ---------- game state ---------- */
+let phase = 'serve', phaseT = 0, demo = true, paused = false, t = 0, msgT = 0;
+let score = 0, ballNo = 1, mult = 1, bonus = 0, extraLit = false, extraGiven = false, saveT = 0, tilt = 0, tilted = false, warned = 0;
+let locks = 0, lockLit = false, multiball = false, releaseQ = [], skillLane = -1, skillT = 0, power = 0, charging = false, nudgeT = 0, shake = 0;
+let stats = { ramps: 0, loops: 0, jackpots: 0, bestMult: 1 };
+const input = { left: false, right: false, plunge: false };
+const keys = {};
+
+/* ---------- audio ---------- */
+let ac = null, muted = false, noiseBuf = null;
+function audio() {
+  if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; } }
+  if (ac.state === 'suspended') ac.resume().catch(() => {});
+}
+function tone(f, dur, type = 'square', vol = .1, slide = 0, delay = 0) {
+  if (!ac || muted || demo) return;
+  const t0 = ac.currentTime + delay, o = ac.createOscillator(), g = ac.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, t0);
+  if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, f * slide), t0 + dur);
+  g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(.0001, t0 + dur);
+  o.connect(g).connect(ac.destination); o.start(t0); o.stop(t0 + dur + .02);
+}
+function noise(dur, vol, f = 1800) {
+  if (!ac || muted || demo) return;
+  if (!noiseBuf) { noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+  const t0 = ac.currentTime, s = ac.createBufferSource(), fl = ac.createBiquadFilter(), g = ac.createGain();
+  s.buffer = noiseBuf; fl.type = 'lowpass'; fl.frequency.setValueAtTime(f, t0); fl.frequency.exponentialRampToValueAtTime(60, t0 + dur);
+  g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(.0001, t0 + dur);
+  s.connect(fl).connect(g).connect(ac.destination); s.start(t0); s.stop(t0 + dur + .02);
+}
+const sfx = {
+  flip: () => { noise(.05, .08, 3000); tone(160, .05, 'square', .04, .6); },
+  bumper: i => { tone([523, 659, 784][i], .09, 'square', .07, 1.4); noise(.06, .06, 4000); },
+  sling: () => { tone(330, .07, 'sawtooth', .05, 1.6); noise(.05, .07, 3000); },
+  drop: () => tone(880, .06, 'square', .05, .5),
+  bank: () => [659, 784, 988, 1319].forEach((f, i) => tone(f, .1, 'square', .05, 0, i * .06)),
+  lane: () => tone(1175, .06, 'triangle', .06),
+  ramp: () => tone(220, .5, 'sawtooth', .05, 4),
+  lock: () => [392, 523, 659, 784, 1047].forEach((f, i) => tone(f, .12, 'square', .06, 0, i * .07)),
+  jackpot: () => [523, 659, 784, 1047, 784, 1047, 1319, 1568].forEach((f, i) => tone(f, .12, 'square', .07, 0, i * .07)),
+  loop: () => [784, 1175, 1568].forEach((f, i) => tone(f, .08, 'triangle', .06, 0, i * .05)),
+  launch: p => { noise(.25, .12 + p * .1, 1500); tone(110, .2, 'sine', .1, 3); },
+  drain: () => [392, 330, 262].forEach((f, i) => tone(f, .25, 'triangle', .08, 0, i * .15)),
+  save: () => [784, 988, 1175].forEach((f, i) => tone(f, .1, 'triangle', .07, 0, i * .06)),
+  nudge: () => noise(.12, .12, 400),
+  warn: () => [880, 880].forEach((f, i) => tone(f, .1, 'square', .08, 0, i * .16)),
+  tilt: () => tone(110, .9, 'sawtooth', .12, .5),
+  extra: () => [784, 988, 1175, 1568].forEach((f, i) => tone(f, .14, 'triangle', .08, 0, i * .07)),
+  end: () => [392, 330, 262, 196].forEach((f, i) => tone(f, .3, 'triangle', .1, 0, i * .18))
+};
+
+/* ---------- rules ---------- */
+function addScore(n, withBonus = 0) {
+  if (demo || tilted) return;
+  score += n * (multiball ? 2 : 1); bonus += withBonus;
+  if (!extraGiven && score >= EXTRA_AT) { extraGiven = true; extraLit = true; msg('Extra ball', 'Shoot again lit', 1.6, 0xfff3c4); sfx.extra(); }
+}
+function serve() {
+  const b = balls.find(b => !b.live && b.lockSlot < 0) || balls[0];
+  Object.assign(b, { x: LANE_X, y: LANE_Y, vx: 0, vy: 0, live: true, ramp: null, lane: true }); b.inS.clear();
+  phase = 'serve'; phaseT = 0; power = 0; charging = false;
+  skillLane = Math.floor(Math.random() * 3);
+}
+function launch() {
+  const b = balls.find(b => b.live && b.lane && b.x > 9.1 && b.y < 3);
+  if (!b) return;
+  const p = clamp(power, .08, 1);
+  b.vy = 17 + 36 * p + rnd(-.4, .4); b.vx = 0; b.lane = false;
+  if (phase === 'serve') { saveT = SAVE_T; skillT = SKILL_T; phase = 'play'; }
+  power = 0; charging = false; sfx.launch(p);
+}
+function ballsInPlay() { return balls.filter(b => b.live).length; }
+function startMultiball() {
+  multiball = true; locks = 0; lockLit = false;
+  for (const b of balls) if (b.lockSlot >= 0) { releaseQ.push({ b, at: t + .6 + releaseQ.length * .9 }); }
+  saveT = Math.max(saveT, 10);
+  msg('Multiball', 'Jackpots on the ramp', 2.2, 0xc04dff); sfx.jackpot();
+}
+function rampDone(b) {
+  b.ramp = null;
+  if (demo) { b.x = RAMP_EXIT.x; b.y = RAMP_EXIT.y; b.vx = RAMP_EXIT.vx; b.vy = RAMP_EXIT.vy; return; }
+  stats.ramps++;
+  if (multiball) { stats.jackpots++; addScore(25000, 2000); msg('Jackpot', '25,000 ×2', 1.4, 0xfff3c4); sfx.jackpot(); spray(-6.8, 14, 0xfff3c4, 40, 8); }
+  else if (lockLit && !tilted) {
+    locks++; lockLit = false; addScore(5000, 1000);
+    b.lockSlot = locks - 1; b.live = false;
+    if (locks >= 3) { startMultiball(); return; }
+    msg(`Ball ${locks} locked`, locks === 2 ? 'One more for multiball' : 'Knock down the targets again', 1.6, 0xc04dff); sfx.lock();
+    serve(); return;
+  } else { addScore(1000, 1000); msg('Ramp', '', .7, 0xc04dff); }
+  sfx.ramp();
+  b.x = RAMP_EXIT.x; b.y = RAMP_EXIT.y; b.vx = RAMP_EXIT.vx; b.vy = RAMP_EXIT.vy;
+}
+function hitDrop(d) {
+  if (d.down) return;
+  d.down = true; d.s.on = false; addScore(500, 250); sfx.drop();
+  spray(d.x, 15.2, 0xffc94a, 14, 4);
+  if (drops.every(x => x.down)) {
+    addScore(2500, 500); sfx.bank();
+    if (!multiball) { lockLit = true; msg('Lock is lit', 'Shoot the ramp', 1.4, 0xc04dff); }
+    setTimeout(() => { for (const x of drops) { x.down = false; x.s.on = true; } }, 1500);
+  }
+}
+function hitLane(i) {
+  if (skillT > 0 && i === skillLane && !demo) { addScore(5000, 1000); msg('Skill shot', '5,000', 1.4, 0x2ef2ff); sfx.jackpot(); }
+  skillT = 0;
+  if (!lanes[i].lit) { lanes[i].lit = true; addScore(300, 100); sfx.lane(); } else addScore(100);
+  if (lanes.every(l => l.lit)) {
+    for (const l of lanes) l.lit = false;
+    if (mult < 5) { mult++; stats.bestMult = Math.max(stats.bestMult, mult); msg(`Bonus ×${mult}`, '', 1.2, 0xffc94a); }
+    addScore(2000); sfx.bank();
+  }
+}
+function rotateLanes(dir) { const l = lanes.map(x => x.lit); for (let i = 0; i < 3; i++) lanes[i].lit = l[(i - dir + 3) % 3]; }
+function loopShot() { stats.loops++; addScore(750, 500); msg('Loop', '', .7, 0x3dff9e); sfx.loop(); lights.loop.flash = .6; }
+function nudge() {
+  if (phase !== 'play' || tilted) return;
+  for (const b of balls) if (b.live && !b.ramp && !b.lane) { b.vx += rnd(-2.2, 2.2); b.vy += rnd(1.2, 2.6); }
+  shake = .6; nudgeT = .25; tilt += 1; sfx.nudge();
+  if (tilt > 4.2) { tilted = true; msg('Tilt', 'Flippers are off until the next ball', 2.2, 0xff3d7f); sfx.tilt(); for (const f of flippers) f.held = false; }
+  else if (tilt > 2.6 && t - warned > 1) { warned = t; msg('Danger', 'One more nudge could tilt', 1.1, 0xff3d7f); sfx.warn(); }
+}
+function autoLaunch(b) {
+  Object.assign(b, { x: LANE_X, y: LANE_Y + .1, vx: 0, vy: 50 + rnd(-1, 1), live: true, lane: false, ramp: null }); b.inS.clear(); sfx.launch(1);
+}
+function lose(b) {
+  b.live = false; b.ramp = null;
+  if (multiball && saveT > 0 && !tilted) { autoLaunch(b); if (!demo) { msg('Ball saved', '', .9, 0x3dff9e); sfx.save(); } return; }
+  if (ballsInPlay() > 0 || releaseQ.length) { if (multiball && ballsInPlay() <= 1 && !releaseQ.length) { multiball = false; msg('Multiball over', '', 1.2, 0xc04dff); } return; }
+  multiball = false;
+  if (saveT > 0 && !tilted && !demo) { msg('Ball saved', '', 1.2, 0x3dff9e); sfx.save(); saveT = 0; serve(); return; }
+  if (demo) { serve(); return; }
+  phase = 'drain'; phaseT = 0; sfx.drain();
+  const total = tilted ? 0 : bonus * mult;
+  if (total) score += total;
+  msg(tilted ? 'Tilted' : `Bonus ${total.toLocaleString()}`, tilted ? 'No bonus this ball' : `${bonus.toLocaleString()} × ${mult}`, 2, 0xffc94a);
+}
+function nextBall() {
+  if (extraLit) { extraLit = false; msg('Shoot again', `Ball ${ballNo}`, 1.4, 0xfff3c4); }
+  else if (ballNo >= BALLS) return gameOver();
+  else { ballNo++; msg(`Ball ${ballNo}`, '', 1.2, 0x2ef2ff); }
+  bonus = 0; mult = 1; tilt = 0; tilted = false; for (const l of lanes) l.lit = false;
+  serve();
+}
+
+/* ---------- physics ---------- */
+function hitSeg(b, s) {
+  let u = ((b.x - s.ax) * s.dx + (b.y - s.ay) * s.dy) / s.l2; u = u < 0 ? 0 : u > 1 ? 1 : u;
+  const px = s.ax + s.dx * u, py = s.ay + s.dy * u, ex = b.x - px, ey = b.y - py, d2 = ex * ex + ey * ey;
+  if (d2 >= R * R) return;
+  if (s.oneWay && (b.x - s.ax) * s.nx + (b.y - s.ay) * s.ny < 0) return;
+  const d = Math.sqrt(d2) || 1e-6, nx = ex / d, ny = ey / d;
+  b.x += nx * (R - d); b.y += ny * (R - d);
+  const vn = b.vx * nx + b.vy * ny;
+  if (vn >= 0) return;
+  b.vx -= (1 + s.e) * vn * nx; b.vy -= (1 + s.e) * vn * ny;
+  if (s.kind === 'sling' && vn < -2) {
+    const sl = slings.find(q => q.kick === s);
+    if (!tilted) { b.vx += s.nx * 13; b.vy += s.ny * 13; }
+    sl.flash = .15; addScore(10); sfx.sling(); spray(px, py, 0xff3d7f, 8, 4);
+  } else if (s.kind === 'drop' && vn < -1) hitDrop(drops[s.id]);
+}
+function hitCirc(b, c) {
+  const ex = b.x - c.x, ey = b.y - c.y, rr = R + c.r, d2 = ex * ex + ey * ey;
+  if (d2 >= rr * rr) return;
+  const d = Math.sqrt(d2) || 1e-6, nx = ex / d, ny = ey / d;
+  b.x = c.x + nx * rr; b.y = c.y + ny * rr;
+  const vn = b.vx * nx + b.vy * ny;
+  if (vn >= 0 && c.kind !== 'bumper') return;
+  if (vn < 0) { b.vx -= (1 + c.e) * vn * nx; b.vy -= (1 + c.e) * vn * ny; }
+  if (c.kind === 'bumper' && !tilted) {
+    const out = b.vx * nx + b.vy * ny;
+    if (out < 17) { b.vx += nx * (17 - out); b.vy += ny * (17 - out); }
+    const bm = bumpers.find(q => q.c === c);
+    if (bm.flash <= 0) { addScore(100, 50); sfx.bumper(bm.i); spray(c.x + nx, c.y + ny, 0xc04dff, 10, 5); }
+    bm.flash = .12;
+  }
+}
+function hitFlipper(b, f) {
+  const [tx, ty] = tipOf(f), dx = tx - f.px, dy = ty - f.py, l2 = dx * dx + dy * dy;
+  let u = ((b.x - f.px) * dx + (b.y - f.py) * dy) / l2; u = u < 0 ? 0 : u > 1 ? 1 : u;
+  const cx = f.px + dx * u, cy = f.py + dy * u, rad = f.rp + (f.rt - f.rp) * u;
+  const ex = b.x - cx, ey = b.y - cy, d2 = ex * ex + ey * ey, rr = R + rad;
+  if (d2 >= rr * rr) return;
+  const d = Math.sqrt(d2) || 1e-6, nx = ex / d, ny = ey / d;
+  b.x = cx + nx * rr; b.y = cy + ny * rr;
+  /* the flipper's surface moves: carry its speed into the bounce */
+  const om = f.side < 0 ? f.w : -f.w, rx = cx - f.px, ry = cy - f.py;
+  const fvx = -om * ry, fvy = om * rx;
+  const rvx = b.vx - fvx, rvy = b.vy - fvy, vn = rvx * nx + rvy * ny;
+  if (vn >= 0) return;
+  const e = Math.abs(f.w) > 1 ? .45 : .2;
+  b.vx -= (1 + e) * vn * nx; b.vy -= (1 + e) * vn * ny;
+}
+function crossed(b, gte) {
+  /* did the ball's centre cross this gate line between its last two steps, going toward the gate's left? */
+  const sx = gte.bx - gte.ax, sy = gte.by - gte.ay;
+  const s0 = (b.px - gte.ax) * sy - (b.py - gte.ay) * sx, s1 = (b.x - gte.ax) * sy - (b.y - gte.ay) * sx;
+  if (!(s0 > 0 && s1 <= 0)) return false;
+  const u = ((b.x - gte.ax) * sx + (b.y - gte.ay) * sy) / (sx * sx + sy * sy);
+  return u >= -.05 && u <= 1.05;
+}
+function stepFlippers(h) {
+  for (const f of flippers) {
+    const target = f.held ? f.up : f.rest, sp = f.held ? 17 : 11, a0 = f.a;
+    if (f.a < target) f.a = Math.min(target, f.a + sp * h); else if (f.a > target) f.a = Math.max(target, f.a - sp * h);
+    f.w = (f.a - a0) / h;
+  }
+}
+function physics(h) {
+  stepFlippers(h);
+  const live = balls.filter(b => b.live && !b.ramp);
+  for (const b of live) {
+    b.px = b.x; b.py = b.y;
+    if (b.lane && phase === 'serve') { b.x = LANE_X; b.y = LANE_Y - power * .9; b.vx = b.vy = 0; continue; }
+    b.vy -= G * h;
+    const sp = Math.hypot(b.vx, b.vy); if (sp > MAXV) { b.vx *= MAXV / sp; b.vy *= MAXV / sp; }
+    b.vx *= 1 - .03 * h; b.vy *= 1 - .03 * h;
+    b.x += b.vx * h; b.y += b.vy * h;
+    for (const s of segs) if (s.on) hitSeg(b, s);
+    for (const c of circles) if (c.on) hitCirc(b, c);
+    for (const f of flippers) hitFlipper(b, f);
+    /* a launched ball that rolls back down rests on the plunger and can be launched again */
+    if (b.x > 9.1 && b.y < 3 && Math.abs(b.vy) < .6 && !b.lane) { b.lane = true; }
+    if (b.lane && b.y > 4) b.lane = false;
+    /* gates and rollovers */
+    if (crossed(b, RAMP_GATE)) {
+      if (b.vy > 7) { b.ramp = { s: 0, v: clamp(Math.hypot(b.vx, b.vy) * .7, 16, 26) }; sfx.ramp(); }
+      else { b.vx = -Math.abs(b.vx) * .4 - 1; b.vy = -Math.abs(b.vy) * .4; b.x = b.px; b.y = b.py; }
+    }
+    if (crossed(b, ORBIT_GATE) && b.vy > 4) loopShot();
+    lanes.forEach((l, i) => {
+      const k = 'lane' + i, inside = Math.abs(b.x - l.x) < .7 && Math.abs(b.y - l.y) < .5;
+      if (inside && !b.inS.has(k)) { b.inS.add(k); if (b.vy < 0) hitLane(i); } else if (!inside) b.inS.delete(k);
+    });
+    if (b.y < -1.5) lose(b);
+  }
+  /* balls knock into each other in multiball */
+  for (let i = 0; i < live.length; i++) for (let j = i + 1; j < live.length; j++) {
+    const a = live[i], c = live[j]; if (!a.live || !c.live) continue;
+    const ex = c.x - a.x, ey = c.y - a.y, d2 = ex * ex + ey * ey;
+    if (d2 >= 4 * R * R || d2 === 0) continue;
+    const d = Math.sqrt(d2), nx = ex / d, ny = ey / d, o = (2 * R - d) / 2;
+    a.x -= nx * o; a.y -= ny * o; c.x += nx * o; c.y += ny * o;
+    const vn = (c.vx - a.vx) * nx + (c.vy - a.vy) * ny;
+    if (vn < 0) { a.vx += vn * nx * .95; a.vy += vn * ny * .95; c.vx -= vn * nx * .95; c.vy -= vn * ny * .95; }
+  }
+}
+
+/* ---------- demo player: flip when a ball comes down onto a flipper ---------- */
+let demoHold = [0, 0], demoPull = 0;
+function demoThink(dt) {
+  for (let k = 0; k < 2; k++) {
+    const f = flippers[k];
+    if (demoHold[k] > 0) { demoHold[k] -= dt; f.held = demoHold[k] > .12; continue; }
+    f.held = false;
+    for (const b of balls) {
+      if (!b.live || b.ramp || b.lane) continue;
+      const onSide = f.side < 0 ? b.x < .2 && b.x > -5.6 : b.x > -.2 && b.x < 5.6;
+      if (onSide && b.y < 6.4 && b.y > 1.2 && b.vy < 4) { demoHold[k] = .3 + Math.random() * .1; f.held = true; break; }
+    }
+  }
+  if (phase === 'serve' || balls.some(b => b.live && b.lane && b.y < 3 && Math.abs(b.vy) < .5)) { demoPull += dt; power = Math.min(1, demoPull / 1.2); if (demoPull > .85 + Math.random() * .35) { launch(); demoPull = 0; } }
+}
+
+/* ---------- update ---------- */
+function update(dt) {
+  t += dt; phaseT += dt;
+  if (msgT > 0 && (msgT -= dt) <= 0) $('#msg').classList.remove('on');
+  tilt = Math.max(0, tilt - dt * .35); nudgeT = Math.max(0, nudgeT - dt);
+  if (saveT > 0 && phase === 'play') saveT = Math.max(0, saveT - dt);
+  if (skillT > 0) skillT = Math.max(0, skillT - dt);
+  for (const b of bumpers) b.flash = Math.max(0, b.flash - dt);
+  for (const s of slings) s.flash = Math.max(0, s.flash - dt);
+  if (phase === 'drain') { if (phaseT > 2.2) nextBall(); return; }
+  if (phase === 'over') return;
+  if (demo) demoThink(dt);
+  else {
+    const was = flippers.map(f => f.held);
+    flippers[0].held = input.left && !tilted; flippers[1].held = input.right && !tilted;
+    flippers.forEach((f, i) => { if (f.held && !was[i]) { sfx.flip(); if (phase === 'play') rotateLanes(i ? 1 : -1); } });
+    if (phase === 'serve' || balls.some(b => b.live && b.lane)) {
+      if (input.plunge) { charging = true; power = Math.min(1, power + dt / 1.1); }
+      else if (charging) launch();
+    }
+  }
+  /* locked balls come back out one by one when multiball starts */
+  for (let i = releaseQ.length - 1; i >= 0; i--) {
+    const q = releaseQ[i];
+    if (t >= q.at) { releaseQ.splice(i, 1); Object.assign(q.b, { live: true, lockSlot: -1, x: RAMP_EXIT.x, y: RAMP_EXIT.y, vx: RAMP_EXIT.vx, vy: RAMP_EXIT.vy, ramp: null, lane: false }); if (phase === 'serve') phase = 'play'; }
+  }
+  /* balls riding the ramp */
+  for (const b of balls) if (b.live && b.ramp) { b.ramp.s += b.ramp.v * dt; if (b.ramp.s >= RAMP_LEN) rampDone(b); }
+  const n = Math.ceil(dt / SUB), h = dt / n;
+  for (let i = 0; i < n; i++) physics(h);
+  if (phase === 'play' && ballsInPlay() === 0 && !releaseQ.length && phase !== 'drain') { /* handled in lose() */ }
+}
+
+/* ---------- render ---------- */
+function render(dt) {
+  for (const f of flippers) { f.g.rotation.z = f.side < 0 ? f.a : -f.a; f.mat.emissiveIntensity = f.held ? 1 : .5; }
+  for (const b of bumpers) {
+    const k = b.flash > 0 ? 1 : 0;
+    b.ring.material.color.setHex(k ? 0xffffff : 0xff3d7f); b.cap.material.emissiveIntensity = .5 + k * 1.2;
+    b.halo.material.opacity = .3 + k * .6; b.g.position.z = -k * .12;
+  }
+  for (const s of slings) s.band.material.color.setHex(s.flash > 0 ? 0xffffff : 0xff3d7f);
+  for (const d of drops) { d.z += ((d.down ? -1 : 0) - d.z) * Math.min(1, dt * 18); d.m.position.z = .45 + d.z; d.m.visible = d.z > -.95; }
+  plunger.position.y = 1.05 - power * .9;
+  /* lights */
+  lanes.forEach((l, i) => lights.lanes[i].set(l.lit, phase === 'serve' || skillT > 0 ? i === skillLane : false));
+  drops.forEach((d, i) => lights.drops[i].set(d.down));
+  lights.lock.forEach((L, i) => L.set(i < locks, false));
+  lights.ramp.set(lockLit || multiball, true);
+  lights.ramp.disk.material.color.setHex(multiball ? 0xfff3c4 : 0xc04dff); lights.ramp.halo.material.color.setHex(multiball ? 0xffc94a : 0xc04dff);
+  lights.mult.forEach((L, i) => L.set(mult >= i + 2));
+  lights.loop.set((lights.loop.flash = Math.max(0, (lights.loop.flash || 0) - dt)) > 0, false); if (!lights.loop.on) lights.loop.set(Math.sin(t * 3) > .6);
+  lights.again.set(extraLit, true); lights.save.set(saveT > 0, saveT < 2.5);
+  for (const L of allLights) {
+    const vis = L.on && (!L.blink || Math.floor(t * 6) % 2 === 0);
+    L.disk.material.opacity = vis ? 1 : .18; L.halo.material.opacity = vis ? .6 : 0;
+    if (L.g.lab) L.g.lab.material.opacity = vis ? 1 : .45;
+  }
+  /* balls */
+  for (const b of balls) {
+    let x = b.x, y = b.y, z = R, vis = b.live;
+    if (b.ramp) { const p = rampCurve.getPointAt(Math.min(1, b.ramp.s / RAMP_LEN)); x = p.x; y = p.y; z = p.z + R * .2; }
+    else if (b.lockSlot >= 0) { const p = rampCurve.getPointAt(LOCK_U[b.lockSlot]); x = p.x; y = p.y; z = p.z + R * .2; vis = true; }
+    b.m.visible = b.sh.visible = vis;
+    if (!vis) continue;
+    const dx = x - b.m.position.x, dy = y - b.m.position.y;
+    if (dt && Math.abs(dx) + Math.abs(dy) < 3) { V.set(-dy, dx, 0); const l = V.length(); if (l > 1e-5) { b.spin.setFromAxisAngle(V.normalize(), l / R); b.m.quaternion.premultiply(b.spin); } }
+    b.m.position.set(x, y, z); b.sh.position.set(x + .2, y - .25, .02); b.sh.material.opacity = z > 1 ? .25 : .55;
+    if (dt && !reduce && Math.hypot(b.vx, b.vy) > 20 && !b.ramp && Math.random() < .5) emit(x, y, z, 0, 0, 0, 0x9ff8ff, .25);
+  }
+  updateParts(dt);
+  shake *= Math.exp(-dt * 8);
+  placeCamera();
+  if (!reduce && shake > .01) { camera.position.x += (Math.random() - .5) * shake; camera.position.y += (Math.random() - .5) * shake * .5; }
+  if (nudgeT > 0 && !reduce) table.position.y = Math.sin(nudgeT * 40) * .12 * nudgeT * 4; else table.position.y = 0;
+  hud();
+  renderer.render(scene, camera);
+}
+const hudC = {};
+function setText(id, v) { if (hudC[id] !== v) { hudC[id] = v; $(id).textContent = v; } }
+function hud() {
+  const serving = !demo && (phase === 'serve' || balls.some(b => b.live && b.lane && b.y < 3));
+  $('#power').hidden = !serving; if (serving) $('#power i').style.transform = `scaleY(${Math.max(.02, power).toFixed(3)})`;
+  $('#touchHint').hidden = !(serving && touchUI && !charging);
+  if (demo) return;
+  setText('#score', score.toLocaleString());
+  setText('#ball', `Ball ${ballNo} of ${BALLS}`);
+  setText('#mult', `Bonus ×${mult}${multiball ? ' · Multiball' : ''}`);
+  const lk = locks + ':' + lockLit;
+  if (hudC.locks !== lk) { hudC.locks = lk; $('#locks').innerHTML = [0, 1, 2].map(i => `<i class="${i < locks ? 'on' : ''}"></i>`).join(''); $('#locks').setAttribute('aria-label', `${locks} of 3 balls locked${lockLit ? ', lock is lit' : ''}`); }
+  setText('#save', saveT > 0 && phase === 'play' ? 'Ball save' : '');
+  setText('#tiltW', tilted ? 'TILT' : tilt > 2.6 ? 'Danger' : '');
+}
+function msg(title, sub, dur, color) {
+  $('#msgT').textContent = title; $('#msgS').textContent = sub || '';
+  $('#msg').style.setProperty('--mc', '#' + new THREE.Color(color || 0x2ef2ff).getHexString());
+  $('#msg').classList.add('on'); msgT = dur;
+}
+
+/* ---------- camera: the whole table, tilted away from you ---------- */
+const TILT = .62, camLook = new THREE.Vector3(), camBase = new THREE.Vector3();
+function placeCamera() { camera.position.copy(camBase); camera.lookAt(camLook); }
+function fit() {
+  const w = innerWidth, h = innerHeight, a = w / h;
+  renderer.setSize(w, h, false);
+  camera.aspect = a; camera.updateProjectionMatrix();
+  const wide = a > .9;
+  const top = wide ? 14 : Math.min(104, h * .15), side = wide ? 12 : 6, bottom = 10;
+  const xm = 1 - 2 * side / w, yMax = 1 - 2 * top / h, yMin = -1 + 2 * bottom / h;
+  const pts = []; for (const [x, y] of [[-10.6, -4], [12.4, -4], [-10.6, 30], [12.4, 30], [.9, 41.6], [-7, 39], [9, 39]]) for (const z of [0, 1.6]) pts.push(new THREE.Vector3(x, y, z));
+  const place = (d, cy) => { camLook.set(.9, cy, 0); camera.position.set(.9, cy - Math.sin(TILT) * d, Math.cos(TILT) * d); camera.lookAt(camLook); camera.updateMatrixWorld(); };
+  const fits = () => pts.every(p => { V.copy(p).project(camera); return Math.abs(V.x) <= xm && V.y <= yMax && V.y >= yMin; });
+  let d = 20; for (; d < 300; d += .3) { place(d, 18); if (fits()) break; }
+  d *= 1.01;
+  let bestY = 18, bestE = 1e9;
+  for (let y = 10; y <= 26; y += .1) {
+    place(d, y); if (!fits()) continue;
+    let lo = 1e9, hi = -1e9; for (const p of pts) { V.copy(p).project(camera); lo = Math.min(lo, V.y); hi = Math.max(hi, V.y); }
+    const e = Math.abs((lo + hi) / 2 - (yMax + yMin) / 2); if (e < bestE) { bestE = e; bestY = y; }
+  }
+  place(d, bestY); camBase.copy(camera.position);
+}
+addEventListener('resize', fit);
+
+/* ---------- flow ---------- */
+const menu = $('#menu'), pauseOv = $('#pause'), overOv = $('#over'), scoresOv = $('#scores'), pauseBtn = $('#pauseBtn');
+$('#tkeys').hidden = !touchUI; $('#kkeys').hidden = touchUI;
+function showGameUI(on) { pauseBtn.hidden = $('#hud').hidden = !on; for (const k in hudC) delete hudC[k]; }
+function clearParts() { pLife.fill(0); pPos.fill(9999); pGeo.attributes.position.needsUpdate = true; }
+function clearInput() { input.left = input.right = input.plunge = false; for (const k in keys) keys[k] = false; touches.clear(); }
+function resetTable() {
+  for (const b of balls) { b.live = false; b.ramp = null; b.lockSlot = -1; b.lane = false; }
+  for (const d of drops) { d.down = false; d.s.on = true; }
+  for (const l of lanes) l.lit = false;
+  for (const f of flippers) { f.held = false; f.a = f.rest; f.w = 0; }
+  releaseQ = []; locks = 0; lockLit = false; multiball = false; mult = 1; bonus = 0; tilt = 0; tilted = false; saveT = 0; skillT = 0; power = 0; charging = false;
+  extraLit = false; extraGiven = false; ballNo = 1;
+}
+function start() {
+  audio(); demo = false; paused = false; clearInput();
+  score = 0; lastId = null; stats = { ramps: 0, loops: 0, jackpots: 0, bestMult: 1 };
+  menu.hidden = pauseOv.hidden = overOv.hidden = scoresOv.hidden = true; showGameUI(true);
+  clearParts(); resetTable(); serve();
+  msg('Ball 1', touchUI ? 'Hold, then let go to launch' : 'Hold ↓ or Space, then let go', 1.8, 0x2ef2ff);
+}
+function toMenu() {
+  demo = true; paused = false; clearInput();
+  pauseOv.hidden = overOv.hidden = scoresOv.hidden = true; menu.hidden = false; showGameUI(false);
+  $('#msg').classList.remove('on');
+  clearParts(); resetTable(); serve(); $('#start').focus();
+}
+function togglePause(force) {
+  if (demo || phase === 'over') return;
+  paused = force != null ? force : !paused;
+  pauseOv.hidden = !paused;
+  if (paused) { clearInput(); $('#resume').focus(); }
+}
+function gameOver() {
+  phase = 'over';
+  $('#final').textContent = `Best bonus multiplier ×${stats.bestMult}.`;
+  $('#bd').innerHTML = `<span>Ramps</span><b>${esc(fmt(stats.ramps))}</b><span>Loops</span><b>${esc(fmt(stats.loops))}</b><span>Jackpots</span><b>${esc(fmt(stats.jackpots))}</b><span class="tot">Score</span><b class="tot">${esc(fmt(score))}</b>`;
+  scoreGame();
+  overOv.hidden = false; showGameUI(false);
+  if (!$('#saveForm').hidden && !touchUI) $('#nameIn').focus(); else $('#again').focus();
+  sfx.end();
+}
+
+/* ---------- leaderboard (kept in this browser; falls back to memory if storage is blocked) ---------- */
+const HS_KEY = 'neonFlipScores', HS_MAX = 10;
+let memScores = [], lastId = null, scoresFrom = 'menu', saved = false;
+const fmt = n => n.toLocaleString();
+const esc = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+function loadScores() {
+  try {
+    const a = JSON.parse(localStorage.getItem(HS_KEY) || '[]');
+    if (Array.isArray(a)) return a.filter(e => e && Number.isFinite(e.s)).slice(0, HS_MAX);
+  } catch (e) {}
+  return memScores.slice();
+}
+function storeScores(a) { memScores = a.slice(); try { localStorage.setItem(HS_KEY, JSON.stringify(a)); } catch (e) {} }
+function rankFor(total) {
+  if (total <= 0) return 0;
+  const a = loadScores(), i = a.findIndex(e => total > e.s), r = (i < 0 ? a.length : i) + 1;
+  return r <= HS_MAX ? r : 0;
+}
+function renderBoard() {
+  const a = loadScores();
+  $('#reset').hidden = !a.length; $('#confirmReset').hidden = true;
+  $('#board').innerHTML = a.length ? `<table class="tbl"><thead><tr><th class="n">#</th><th>Name</th><th class="n">Score</th><th>Jackpots</th><th>Date</th></tr></thead><tbody>${
+    a.map((e, i) => `<tr class="${e.id === lastId ? 'me' : ''}"><td class="n">${i + 1}</td><td class="nm">${esc(e.n)}</td><td class="n">${esc(fmt(e.s))}</td><td>${esc(e.w | 0)}</td><td>${esc(new Date(e.t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }))}</td></tr>`).join('')
+  }</tbody></table>` : '<p class="empty">No scores yet. Play a game to get on the board.</p>';
+}
+function showScores(from) {
+  scoresFrom = from; renderBoard();
+  menu.hidden = overOv.hidden = true; scoresOv.hidden = false; scoresOv.scrollTop = 0; $('#back').focus({ preventScroll: true });
+}
+function hideScores() { scoresOv.hidden = true; (scoresFrom === 'over' ? overOv : menu).hidden = false; }
+function saveScore(e) {
+  e.preventDefault();
+  if (saved || !score) return;
+  const name = $('#nameIn').value.trim().slice(0, 12) || 'Player';
+  S.name = name; savePrefs();
+  const entry = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), n: name, s: score, w: stats.jackpots, t: Date.now() };
+  const a = loadScores(), i = a.findIndex(x => entry.s > x.s);
+  a.splice(i < 0 ? a.length : i, 0, entry);
+  storeScores(a.slice(0, HS_MAX));
+  saved = true; lastId = entry.id;
+  $('#saveForm').hidden = true;
+  const note = $('#rankNote'); note.hidden = false;
+  note.textContent = `Saved as ${name}, #${(i < 0 ? a.length - 1 : i) + 1} on this device.`;
+  $('#nameIn').blur();
+  showScores('over');
+}
+function scoreGame() {
+  const form = $('#saveForm'), note = $('#rankNote');
+  form.hidden = note.hidden = true; saved = false;
+  const r = rankFor(score);
+  if (r) {
+    $('#newRank').textContent = r === 1 ? 'New best score on this device' : `New high score: #${r}`;
+    $('#nameIn').value = S.name || '';
+    form.hidden = false;
+  } else {
+    const a = loadScores();
+    note.textContent = score > 0 && a.length >= HS_MAX ? `Not in the top 10 this time. 10th place is ${fmt(a[HS_MAX - 1].s)}.` : 'Launch a ball to get on the board.';
+    note.hidden = false;
+  }
+}
+
+$('#start').addEventListener('click', start);
+$('#again').addEventListener('click', start);
+$('#resume').addEventListener('click', () => togglePause(false));
+$('#quit1').addEventListener('click', toMenu);
+$('#quit2').addEventListener('click', toMenu);
+$('#hs1').addEventListener('click', () => { audio(); showScores('menu'); });
+$('#hs2').addEventListener('click', () => showScores('over'));
+$('#back').addEventListener('click', hideScores);
+$('#saveForm').addEventListener('submit', saveScore);
+$('#reset').addEventListener('click', () => { $('#reset').hidden = true; $('#confirmReset').hidden = false; $('#noReset').focus(); });
+$('#noReset').addEventListener('click', () => { $('#confirmReset').hidden = true; $('#reset').hidden = false; $('#reset').focus(); });
+$('#yesReset').addEventListener('click', () => { storeScores([]); lastId = null; renderBoard(); $('#back').focus(); });
+const muteBtn = $('#mute');
+function toggleMute() { muted = !muted; muteBtn.textContent = muted ? 'Sound off' : 'Sound on'; }
+muteBtn.addEventListener('click', () => { audio(); toggleMute(); muteBtn.blur(); });
+pauseBtn.addEventListener('click', () => togglePause(true));
+
+const playing = () => !demo && !paused && phase !== 'over';
+const serving = () => phase === 'serve' || balls.some(b => b.live && b.lane && b.y < 3);
+function syncInput() {
+  let tl = false, tr = false;
+  let tp = false;
+  for (const side of touches.values()) { if (side < 0) tl = true; else if (side > 0) tr = true; else tp = true; }
+  input.left = !!(keys.ArrowLeft || keys.KeyZ || keys.ShiftLeft || tl);
+  input.right = !!(keys.ArrowRight || keys.Slash || keys.ShiftRight || tr);
+  input.plunge = !!(keys.ArrowDown || keys.LaunchSpace || tp);
+}
+addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT') return;
+  const game = playing();
+  if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space', 'Slash'].includes(e.code) && (game || e.code !== 'Space' || document.activeElement?.tagName !== 'BUTTON')) e.preventDefault();
+  audio();
+  if (game && ['ArrowLeft', 'KeyZ', 'ShiftLeft', 'ArrowRight', 'Slash', 'ShiftRight', 'ArrowDown'].includes(e.code)) { keys[e.code] = true; syncInput(); return; }
+  if (game && e.code === 'Space') { if (serving()) { keys.LaunchSpace = true; syncInput(); } else if (!e.repeat) nudge(); return; }
+  if (game && (e.code === 'KeyN' || e.code === 'ArrowUp')) { if (!e.repeat) nudge(); return; }
+  if (e.repeat) return;
+  if (e.code === 'Escape' && !scoresOv.hidden) hideScores();
+  else if (e.code === 'KeyP' || e.code === 'Escape') togglePause();
+  else if (e.code === 'KeyM') toggleMute();
+  else if (e.code === 'Enter' && document.activeElement?.tagName !== 'BUTTON' && (!menu.hidden || !overOv.hidden)) start();
+});
+addEventListener('keyup', e => { keys[e.code] = false; if (e.code === 'Space') keys.LaunchSpace = false; syncInput(); });
+addEventListener('blur', () => { clearInput(); togglePause(true); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) togglePause(true); });
+
+/* touch: each finger holds the flipper on its half of the screen; while a ball waits to launch, holding pulls the plunger */
+const touches = new Map();
+canvas.addEventListener('pointerdown', e => {
+  e.preventDefault(); audio();
+  if (!playing()) return;
+  /* while a ball waits in the launch lane, a touch pulls the plunger instead of flipping */
+  const side = serving() ? 0 : e.clientX < innerWidth / 2 ? -1 : 1;
+  touches.set(e.pointerId, side); try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+  syncInput();
+});
+const endTouch = e => { if (!touches.has(e.pointerId)) return; touches.delete(e.pointerId); syncInput(); };
+canvas.addEventListener('pointerup', endTouch);
+canvas.addEventListener('pointercancel', endTouch);
+canvas.addEventListener('lostpointercapture', endTouch);
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+document.addEventListener('gesturestart', e => e.preventDefault());
+
+/* ---------- loop ---------- */
+fit(); resetTable(); serve();
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(.033, (now - last) / 1000); last = now;
+  if (!paused) update(dt);
+  render(paused ? 0 : dt);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+}
+}
+</script>
+</body>
+</html>
