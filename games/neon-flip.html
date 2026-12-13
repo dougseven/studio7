@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#04070d">
 <title>Neon Flip</title>
-<meta name="claude:search" content="Neon Flip is an original 3D pinball table in a late-70s and 80s style with neon trim, built with Three.js. It has three table designs (Golden Coast, Deep Orbit and Night Circuit) that change every second level as you score, with levels at 100,000, 250,000, 500,000, 1 million and doubling after that. Launch a chrome ball, keep it alive with two flippers and score off pop bumpers, slingshots, a bank of drop targets, three top lanes, a left loop and a plastic ramp. Knock down the drop targets to light the ramp lock, lock three balls to start a three-ball multiball with ramp jackpots, light all three top lanes to raise the bonus multiplier, and hit the skill shot on launch. Three balls per game, ball save after each launch, an extra ball at 150,000, and a nudge with a tilt warning. Plays with the keyboard or touch (hold the left or right half of the screen to flip), with synthesized sound, a self-playing demo and a top 10 high-score list kept on each device.">
+<meta name="claude:search" content="Neon Flip is an original 3D pinball table in a late-70s and 80s style with neon trim, built with Three.js. It has three table designs (Nova Squadron, Volcano Run and Night Circuit) that change every second level as you score, with levels at 100,000, 250,000, 500,000, 1 million and doubling after that. Launch a chrome ball, keep it alive with two flippers and score off pop bumpers, slingshots, a bank of drop targets, three top lanes, a left loop and a plastic ramp. Knock down the drop targets to light the ramp lock, lock three balls to start a three-ball multiball with ramp jackpots, light all three top lanes to raise the bonus multiplier, and hit the skill shot on launch. Three balls per game, ball save after each launch, an extra ball at 150,000, and a nudge with a tilt warning. Plays with the keyboard or touch (hold the left or right half of the screen to flip), with synthesized sound, a self-playing demo and a top 10 high-score list kept on each device.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=Press+Start+2P&display=swap" rel="stylesheet">
@@ -356,24 +356,27 @@ const LOCK_U = [.5, .45, .4];
 /* ---------- the table's look: a painted late-70s / 80s playfield with real-looking parts, and neon only as an accent.
    Three table designs share the same parts; a design is a palette plus its own playfield and apron artwork. ---------- */
 const THEMES = [
-  { name: 'Golden Coast', era: 'late 70s',
-    base: ['#f2e4c4', '#ead4a6', '#e2c48f'], lane: '#cdb284', ink: '#3b1d0e', inkSoft: 'rgba(59,29,14,.55)', bezel: '#fff6dc',
-    ins: { lanes: 0xffc21a, drops: 0xff6a10, lock: 0xe8231a, ramp: 0xe8231a, mult: 0xffc21a, loop: 0x2fc45a, again: 0xe8231a, save: 0xfff1c8 },
-    post: 0xd9291c, plastic: 0xf07d1e, plasticArt: '#ffd25a', cap: 0xffc21a, capTop: '#d9291c', skirt: 0xd9291c, body: 0xf4efe2,
-    flipRub: 0xc8201a, drop: 0xff6a10, dropFace: '#fff3d6', side: 0x5c3216, cab: 'wood', cabA: '#7a4320', cabB: '#4e2810',
-    apron: '#efe0bf', apronInk: '#3b1d0e', apronCard: '#fffaf0', accent: 0x2ef2ff, rampTint: 0xffb347,
-    amb: [0xffe0b0, .3], key: [0xfff0d8, .45], hemi: [0xfff3dc, 0x3a2410, .15] },
-  { name: 'Deep Orbit', era: 'early 80s',
-    base: ['#101d55', '#0b1640', '#1a0d3c'], lane: '#0a1130', ink: '#ffe14a', inkSoft: 'rgba(255,225,74,.6)', bezel: '#e9eefc',
-    ins: { lanes: 0xffe14a, drops: 0xff3b30, lock: 0x3c9bff, ramp: 0xff3b30, mult: 0xffe14a, loop: 0x34d65f, again: 0xff3b30, save: 0x3c9bff },
-    post: 0xffd400, plastic: 0xd62828, plasticArt: '#ffd400', cap: 0xff3b30, capTop: '#fff4d0', skirt: 0xffd400, body: 0xf2f2f6,
-    flipRub: 0xffcc00, drop: 0xffd400, dropFace: '#1a1f3a', side: 0x15151f, cab: 'paint', cabA: '#14141c', cabB: '#2a3a8a',
-    apron: '#151a36', apronInk: '#ffe14a', apronCard: '#f4f1e6', accent: 0xff3d7f, rampTint: 0x6fb6ff,
+  { name: 'Nova Squadron', era: 'late 70s',
+    base: ['#0d1634', '#081028', '#160a26'], lane: '#060a1c', ink: '#f4f1e6', inkSoft: 'rgba(244,241,230,.6)', bezel: '#e9eefc',
+    nameInk: '#f4f1e6', nameShadow: '#e0262b', nameStroke: '#081028', nameStyle: 'italic',
+    ins: { lanes: 0x3cd2ff, drops: 0xff3b30, lock: 0xffd23f, ramp: 0xff3b30, mult: 0x3cd2ff, loop: 0x34d65f, again: 0xff3b30, save: 0x3cd2ff },
+    post: 0xd62828, plastic: 0xd62828, plasticArt: '#f4f1e6', cap: 0x3cd2ff, capTop: '#0d1634', skirt: 0xd62828, body: 0xf2f2f6,
+    flipRub: 0xd62828, drop: 0xf2f2f6, dropFace: '#e0262b', side: 0x14151e, cab: 'paint', cabA: '#101018', cabB: '#d62828',
+    apron: '#0d1328', apronInk: '#3cd2ff', apronCard: '#f4f1e6', accent: 0x2ef2ff, rampTint: 0x8fd8ff,
     amb: [0xdfe6ff, .42], key: [0xffffff, .55], hemi: [0xe8eeff, 0x10142a, .2] },
+  { name: 'Volcano Run', era: 'early 80s',
+    base: ['#4a140c', '#2e0c08', '#1c0806'], lane: '#140504', ink: '#fff0c8', inkSoft: 'rgba(255,240,200,.6)', bezel: '#fff3dc',
+    nameInk: '#ffd23f', nameShadow: '#c4260e', nameStroke: '#1c0806', nameStyle: '',
+    ins: { lanes: 0xffb000, drops: 0xff3b1a, lock: 0xffd23f, ramp: 0xff3b1a, mult: 0xffb000, loop: 0x34d65f, again: 0xff3b1a, save: 0xfff1c8 },
+    post: 0xffb000, plastic: 0xff5a1a, plasticArt: '#3a0e08', cap: 0xff7a1a, capTop: '#2e0c08', skirt: 0xffb000, body: 0xf4efe2,
+    flipRub: 0x1c1c1c, drop: 0xff5a1a, dropFace: '#fff0c8', side: 0x4a2412, cab: 'wood', cabA: '#5a2a14', cabB: '#341608',
+    apron: '#2e0c08', apronInk: '#ffb000', apronCard: '#fff6e0', accent: 0xff8a1e, rampTint: 0xffb070,
+    amb: [0xffd8b8, .38], key: [0xfff0e0, .5], hemi: [0xffe8d0, 0x2a0e08, .18] },
   { name: 'Night Circuit', era: 'mid 80s',
     base: ['#16121e', '#0d0b12', '#120c18'], lane: '#07060a', ink: '#ffffff', inkSoft: 'rgba(255,255,255,.6)', bezel: '#d8d8e0',
     ins: { lanes: 0xff4fb4, drops: 0xffffff, lock: 0xb04dff, ramp: 0xff4fb4, mult: 0xff4fb4, loop: 0x18d6e8, again: 0xff4fb4, save: 0xffffff },
     post: 0xff4fb4, plastic: 0x23202c, plasticArt: '#ff4fb4', cap: 0xff4fb4, capTop: '#16121e', skirt: 0x18d6e8, body: 0x1b1a22,
+    nameInk: '#ffffff', nameShadow: '#ff4fb4', nameStroke: '#16121e', nameStyle: '',
     flipRub: 0x141414, drop: 0xf2f2f6, dropFace: '#ff4fb4', side: 0x101014, cab: 'paint', cabA: '#0c0b10', cabB: '#ff4fb4',
     apron: '#121018', apronInk: '#ff4fb4', apronCard: '#f2f0f6', accent: 0x2ef2ff, rampTint: 0xff7ad0,
     amb: [0xf0e6ff, .42], key: [0xffffff, .55], hemi: [0xf4ecff, 0x18101e, .2] }
@@ -442,47 +445,88 @@ function words(g, text, x, y, size, color, o = {}) {
   if (o.stroke) { g.lineWidth = size * PX * .12; g.strokeStyle = o.stroke; g.lineJoin = 'round'; g.strokeText(text, 0, 0); }
   g.fillStyle = color; g.fillText(text, 0, 0); g.restore();
 }
-function rays(g, cx, cy, n, r, cols, alpha) {
-  g.save(); g.globalAlpha = alpha;
-  for (let i = 0; i < n; i++) { const a0 = i / n * TAU, a1 = (i + .5) / n * TAU; g.fillStyle = cols[i % cols.length]; g.beginPath(); g.moveTo(px(cx), py(cy)); g.lineTo(px(cx + Math.cos(a0) * r), py(cy + Math.sin(a0) * r)); g.lineTo(px(cx + Math.cos(a1) * r), py(cy + Math.sin(a1) * r)); g.closePath(); g.fill(); }
-  g.restore();
-}
 function seeded(seed) { let s = seed; return () => (s = (s * 16807) % 2147483647) / 2147483647; }
 
 /* each design's own artwork, painted under the shared details */
 const ART = [
-  g => { /* Golden Coast: a low sun with rays, rainbow bands around the bumpers and rolling dunes */
-    const sun = g.createRadialGradient(px(.9), py(33), 0, px(.9), py(33), 7 * PX);
-    sun.addColorStop(0, 'rgba(255,214,90,.95)'); sun.addColorStop(.55, 'rgba(246,140,40,.75)'); sun.addColorStop(1, 'rgba(246,140,40,0)');
-    rays(g, .9, 33, 28, 26, ['#f39a3a', '#f6c453'], .38);
-    g.fillStyle = sun; g.fillRect(0, 0, 1024, py(24));
-    for (const [r, col] of [[8.6, '#7a3b1c'], [7.9, '#c4461e'], [7.2, '#e8742a'], [6.5, '#f2b83b']]) { g.strokeStyle = col; g.lineWidth = .62 * PX; g.globalAlpha = .85; g.beginPath(); g.arc(px(0), py(22.6), r * PX, Math.PI * 1.02, Math.PI * 1.98, false); g.stroke(); }
-    g.globalAlpha = 1;
-    for (const [y0, col, amp] of [[10.6, '#e8742a', .8], [8.6, '#c4461e', .7], [6.6, '#7a3b1c', .6]]) {
-      g.fillStyle = col; g.globalAlpha = .55; g.beginPath(); g.moveTo(px(-9), py(-2));
-      for (let x = -9; x <= 10.8; x += .3) g.lineTo(px(x), py(y0 + Math.sin(x * .55 + y0) * amp));
-      g.lineTo(px(10.8), py(-2)); g.closePath(); g.fill();
-    }
-    g.globalAlpha = 1; const rnd = seeded(7);
-    g.fillStyle = 'rgba(122,59,28,.55)'; for (let i = 0; i < 60; i++) { const x = -8.5 + rnd() * 17, y = 13 + rnd() * 6; g.beginPath(); g.arc(px(x), py(y), (.04 + rnd() * .06) * PX, 0, TAU); g.fill(); }
-  },
-  g => { /* Deep Orbit: a starfield, a ringed planet, a small moon, a nebula and speed streaks */
+  g => { /* Nova Squadron: a starfield, hyperspace streaks, a ringed planet, a battlecruiser, a fighter flight with laser fire and a planet-surface grid */
     const rnd = seeded(11);
-    const neb = g.createRadialGradient(px(3), py(19), 0, px(3), py(19), 11 * PX);
-    neb.addColorStop(0, 'rgba(140,60,200,.55)'); neb.addColorStop(1, 'rgba(140,60,200,0)'); g.fillStyle = neb; g.fillRect(0, 0, 1024, 2048);
-    for (let i = 0; i < 420; i++) { g.fillStyle = rnd() < .2 ? '#ffe9a0' : '#ffffff'; g.globalAlpha = .35 + rnd() * .6; const s = rnd() < .08 ? 3.2 : 1.6; g.fillRect(rnd() * 1024, rnd() * 2048, s, s); }
+    const neb = g.createRadialGradient(px(-3), py(20), 0, px(-3), py(20), 12 * PX);
+    neb.addColorStop(0, 'rgba(60,110,220,.4)'); neb.addColorStop(1, 'rgba(60,110,220,0)'); g.fillStyle = neb; g.fillRect(0, 0, 1024, 2048);
+    for (let i = 0; i < 460; i++) { g.fillStyle = rnd() < .15 ? '#bfe6ff' : '#ffffff'; g.globalAlpha = .3 + rnd() * .65; const s = rnd() < .08 ? 3.2 : 1.6; g.fillRect(rnd() * 1024, rnd() * 2048, s, s); }
+    /* hyperspace streaks from a point at the top of the arch */
+    g.lineCap = 'round';
+    for (let i = 0; i < 90; i++) {
+      const a = rnd() * TAU, r0 = 1.5 + rnd() * 4, r1 = r0 + 1.5 + rnd() * 5, cx = .9, cy = 31;
+      const sg = g.createLinearGradient(px(cx + Math.cos(a) * r0), py(cy + Math.sin(a) * r0), px(cx + Math.cos(a) * r1), py(cy + Math.sin(a) * r1));
+      sg.addColorStop(0, 'rgba(160,220,255,0)'); sg.addColorStop(1, rnd() < .3 ? 'rgba(160,220,255,.7)' : 'rgba(255,255,255,.55)');
+      g.strokeStyle = sg; g.lineWidth = 1.5 + rnd() * 2.5; g.globalAlpha = 1;
+      g.beginPath(); g.moveTo(px(cx + Math.cos(a) * r0), py(cy + Math.sin(a) * r0)); g.lineTo(px(cx + Math.cos(a) * r1), py(cy + Math.sin(a) * r1)); g.stroke();
+    }
     g.globalAlpha = 1;
-    const pl = g.createRadialGradient(px(-5.6), py(31.2), 0, px(-4.6), py(30.2), 3.4 * PX);
-    pl.addColorStop(0, '#ffcf6a'); pl.addColorStop(.6, '#e2561f'); pl.addColorStop(1, '#6a1a10');
-    g.save(); g.translate(px(-4.6), py(30.2)); g.rotate(-.35); g.strokeStyle = 'rgba(255,225,140,.8)'; g.lineWidth = .28 * PX; g.beginPath(); g.ellipse(0, 0, 5 * PX, 1.3 * PX, 0, Math.PI, TAU); g.stroke(); g.restore();
-    g.fillStyle = pl; g.beginPath(); g.arc(px(-4.6), py(30.2), 3.2 * PX, 0, TAU); g.fill();
-    g.save(); g.translate(px(-4.6), py(30.2)); g.rotate(-.35); g.strokeStyle = 'rgba(255,225,140,.9)'; g.lineWidth = .28 * PX; g.beginPath(); g.ellipse(0, 0, 5 * PX, 1.3 * PX, 0, 0, Math.PI); g.stroke(); g.restore();
-    const mo = g.createRadialGradient(px(6.6), py(27), 0, px(6.6), py(27), 1.5 * PX); mo.addColorStop(0, '#9fd2ff'); mo.addColorStop(1, '#1b4fa0');
-    g.fillStyle = mo; g.beginPath(); g.arc(px(6.6), py(27), 1.4 * PX, 0, TAU); g.fill();
-    for (let i = 0; i < 7; i++) { g.fillStyle = i % 2 ? '#ffd400' : '#d62828'; g.globalAlpha = .7; g.save(); g.translate(px(-8 + i * .55), py(6 + i * .9)); g.rotate(-.62); g.fillRect(0, 0, (5 - i * .4) * PX, .22 * PX); g.restore(); }
-    g.globalAlpha = .35; g.strokeStyle = '#ffd400'; g.lineWidth = 2;
-    for (let i = 0; i <= 10; i++) { g.beginPath(); g.moveTo(px(.9), py(12.4)); g.lineTo(px(-9 + i * 1.98), py(-2)); g.stroke(); }
-    for (const y of [9.6, 6.8, 3.6, .2]) { g.beginPath(); g.moveTo(px(-9), py(y)); g.lineTo(px(10.8), py(y)); g.stroke(); }
+    /* a red ringed planet on the right */
+    const P = [7.4, 25.4], pl = g.createRadialGradient(px(P[0] - 1), py(P[1] + 1), 0, px(P[0]), py(P[1]), 2.8 * PX);
+    pl.addColorStop(0, '#ff9a6a'); pl.addColorStop(.6, '#c4301e'); pl.addColorStop(1, '#3a0a10');
+    const ring = (a0, a1) => { g.save(); g.translate(px(P[0]), py(P[1])); g.rotate(.3); g.strokeStyle = 'rgba(160,220,255,.75)'; g.lineWidth = .22 * PX; g.beginPath(); g.ellipse(0, 0, 4.2 * PX, 1 * PX, 0, a0, a1); g.stroke(); g.restore(); };
+    ring(Math.PI, TAU); g.fillStyle = pl; g.beginPath(); g.arc(px(P[0]), py(P[1]), 2.6 * PX, 0, TAU); g.fill(); ring(0, Math.PI);
+    /* a long battlecruiser, bow to the right, engines glowing at the stern */
+    g.save(); g.translate(px(-4.4), py(19.2)); g.rotate(.12);
+    const U = PX, hull = g.createLinearGradient(0, -.9 * U, 0, .9 * U); hull.addColorStop(0, '#9aa4b8'); hull.addColorStop(.5, '#5a6378'); hull.addColorStop(1, '#2a3040');
+    g.fillStyle = hull; g.beginPath(); g.moveTo(-3.6 * U, -.55 * U); g.lineTo(2.2 * U, -.55 * U); g.lineTo(3.9 * U, -.1 * U); g.lineTo(3.9 * U, .15 * U); g.lineTo(2.2 * U, .6 * U); g.lineTo(-3.6 * U, .6 * U); g.closePath(); g.fill();
+    g.fillStyle = '#7a8498';
+    for (const [x, w, h] of [[-2.8, 1.4, .55], [-1.1, .9, .35], [.2, .6, .25], [-2.4, .5, .95]]) g.fillRect(x * U, (-.55 - h) * U, w * U, h * U);
+    g.strokeStyle = 'rgba(20,24,36,.8)'; g.lineWidth = 2; for (let x = -3.2; x < 2.2; x += .55) { g.beginPath(); g.moveTo(x * U, -.5 * U); g.lineTo(x * U, .55 * U); g.stroke(); }
+    g.fillStyle = '#ffe9a0'; for (let x = -3.3; x < 2; x += .3) if (rnd() < .6) g.fillRect(x * U, (.05 + (rnd() < .5 ? .2 : 0)) * U, 3, 3);
+    for (const y of [-.3, .05, .4]) { const e = g.createRadialGradient(-3.6 * U, y * U, 0, -3.6 * U, y * U, .7 * U); e.addColorStop(0, 'rgba(220,250,255,1)'); e.addColorStop(.35, 'rgba(60,210,255,.8)'); e.addColorStop(1, 'rgba(60,210,255,0)'); g.fillStyle = e; g.beginPath(); g.arc(-3.6 * U, y * U, .7 * U, 0, TAU); g.fill(); }
+    g.restore();
+    /* a flight of three fighters heading up-left, with laser bolts */
+    const fighter = (x, y, s) => {
+      g.save(); g.translate(px(x), py(y)); g.rotate(-2.35); const k = s * PX;
+      g.fillStyle = '#d8dce6'; g.beginPath(); g.moveTo(1.1 * k, 0); g.lineTo(-.5 * k, .28 * k); g.lineTo(-.7 * k, .95 * k); g.lineTo(-.95 * k, .95 * k); g.lineTo(-.8 * k, .2 * k); g.lineTo(-.8 * k, -.2 * k); g.lineTo(-.95 * k, -.95 * k); g.lineTo(-.7 * k, -.95 * k); g.lineTo(-.5 * k, -.28 * k); g.closePath(); g.fill();
+      g.fillStyle = '#d62828'; g.fillRect(-.55 * k, -.08 * k, .9 * k, .16 * k);
+      g.fillStyle = '#3cd2ff'; g.shadowColor = '#3cd2ff'; g.shadowBlur = 10; for (const yy of [-.55, .55]) { g.beginPath(); g.arc(-.85 * k, yy * k, .14 * k, 0, TAU); g.fill(); }
+      g.restore();
+    };
+    const bolt = (x, y, len, col) => { g.save(); g.translate(px(x), py(y)); g.rotate(-2.35); g.shadowColor = col; g.shadowBlur = 14; g.strokeStyle = col; g.lineWidth = .14 * PX; g.lineCap = 'round'; g.beginPath(); g.moveTo(0, 0); g.lineTo(len * PX, 0); g.stroke(); g.strokeStyle = '#fff'; g.lineWidth = .05 * PX; g.stroke(); g.restore(); };
+    fighter(2.2, 17.4, .8); fighter(3.7, 16.4, .62); fighter(.9, 16.2, .62);
+    for (const [x, y, l, c] of [[1.2, 18.6, 1.1, '#ff3b30'], [-.2, 17.6, .9, '#ff3b30'], [2.6, 18, .8, '#3cd2ff'], [-6.8, 25.6, 1, '#ff3b30'], [-7.6, 9, 1.2, '#3cd2ff']]) bolt(x, y, l, c);
+    /* a planet surface grid at the bottom */
+    g.globalAlpha = .32; g.strokeStyle = '#3cd2ff'; g.lineWidth = 2;
+    for (let i = 0; i <= 12; i++) { g.beginPath(); g.moveTo(px(.9), py(9)); g.lineTo(px(-9 + i * 1.65), py(-2)); g.stroke(); }
+    for (const y of [6.6, 4.2, 1.6, -.6]) { g.beginPath(); g.moveTo(px(-9), py(y)); g.lineTo(px(10.8), py(y)); g.stroke(); }
+    g.globalAlpha = 1;
+  },
+  g => { /* Volcano Run: a burning sky, a basalt cone erupting behind the bumpers, lava rivers and cooling rock below */
+    const rnd = seeded(13);
+    const sky = g.createLinearGradient(0, py(40), 0, py(18)); sky.addColorStop(0, '#2a0806'); sky.addColorStop(.6, '#c4300e'); sky.addColorStop(1, '#ff8a1e');
+    g.fillStyle = sky; g.fillRect(0, 0, 1024, py(18));
+    const glow = g.createRadialGradient(px(.9), py(31.5), 0, px(.9), py(31.5), 9 * PX); glow.addColorStop(0, 'rgba(255,214,90,.9)'); glow.addColorStop(.4, 'rgba(255,120,30,.45)'); glow.addColorStop(1, 'rgba(255,120,30,0)');
+    g.fillStyle = glow; g.fillRect(0, 0, 1024, py(16));
+    /* the cone */
+    g.fillStyle = '#1e0a08'; g.beginPath(); g.moveTo(px(-9), py(17)); g.lineTo(px(-1.2), py(30.6)); g.lineTo(px(3), py(30.6)); g.lineTo(px(10.8), py(17)); g.closePath(); g.fill();
+    g.strokeStyle = 'rgba(120,50,30,.6)'; g.lineWidth = 3;
+    for (let i = 0; i < 14; i++) { const t = rnd(), x0 = -1.2 + t * 4.2; g.beginPath(); g.moveTo(px(x0), py(30.4)); g.lineTo(px(x0 + (x0 - .9) * 2.4 + (rnd() - .5) * 2), py(17.5)); g.stroke(); }
+    /* the eruption: a glowing fountain of lava and flying blobs */
+    g.save(); g.shadowColor = '#ffb000'; g.shadowBlur = 24;
+    for (let i = 0; i < 26; i++) { const a = Math.PI / 2 + (rnd() - .5) * 1.6, r = 1 + rnd() * 6.5, x = .9 + Math.cos(a) * r, y = 30.8 + Math.sin(a) * r * .9; g.fillStyle = rnd() < .5 ? '#ffd23f' : '#ff6a10'; g.beginPath(); g.arc(px(x), py(y), (.1 + rnd() * .22) * PX, 0, TAU); g.fill(); }
+    const fountain = g.createLinearGradient(0, py(30.6), 0, py(35.5)); fountain.addColorStop(0, '#fff0a0'); fountain.addColorStop(1, 'rgba(255,106,16,0)');
+    g.fillStyle = fountain; g.beginPath(); g.moveTo(px(-1), py(30.6)); g.quadraticCurveTo(px(.9), py(37), px(2.8), py(30.6)); g.closePath(); g.fill();
+    /* lava rivers down the cone and across the table */
+    g.lineCap = 'round'; g.lineJoin = 'round';
+    for (const [pts, w] of [[[[0, 30.4], [-1.2, 27], [-3.4, 24], [-5.6, 20.6], [-7.4, 17.2]], .5], [[[1.8, 30.4], [3.2, 26.6], [5.2, 23], [6.8, 19.6], [8, 16.8]], .42], [[[-8.8, 12.2], [-5, 11.2], [-1.4, 11.8], [2.6, 10.8], [6.4, 11.4], [9, 10.4]], .36], [[[-8.8, 5.6], [-4.4, 6.4], [0, 5.4], [4.6, 6.2], [9, 5.2]], .3]]) {
+      for (const [col, k] of [['#ff6a10', 1], ['#ffd23f', .42]]) { g.strokeStyle = col; g.lineWidth = w * k * PX; g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(px(x), py(y)) : g.moveTo(px(x), py(y))); g.stroke(); }
+    }
+    g.restore();
+    /* cooling rock bands with cracks */
+    for (const [y0, col, amp] of [[14.6, '#5a1a0e', .5], [9.4, '#3a120a', .45], [3.6, '#2a0c08', .4]]) {
+      g.fillStyle = col; g.globalAlpha = .5; g.beginPath(); g.moveTo(px(-9), py(y0 - 3.4));
+      for (let x = -9; x <= 10.8; x += .3) g.lineTo(px(x), py(y0 + Math.sin(x * .7 + y0) * amp));
+      g.lineTo(px(10.8), py(y0 - 3.4)); g.closePath(); g.fill();
+    }
+    g.globalAlpha = .8; g.strokeStyle = '#ff6a10'; g.lineWidth = 2;
+    for (let i = 0; i < 18; i++) { let x = -8.5 + rnd() * 17, y = 1 + rnd() * 14; g.beginPath(); g.moveTo(px(x), py(y)); for (let k = 0; k < 4; k++) { x += (rnd() - .5) * 1.2; y += (rnd() - .5) * .9; g.lineTo(px(x), py(y)); } g.stroke(); }
+    g.globalAlpha = 1; g.fillStyle = '#ffb000';
+    for (let i = 0; i < 70; i++) { g.globalAlpha = .3 + rnd() * .6; g.beginPath(); g.arc(rnd() * 1024, py(16 + rnd() * 22), 1 + rnd() * 2.4, 0, TAU); g.fill(); }
     g.globalAlpha = 1;
   },
   g => { /* Night Circuit: hot pink and purple diagonals, chrome circles and a checker band */
@@ -509,7 +553,7 @@ function paintPlayfield(T, ti) {
   g.fillStyle = T.lane; g.fillRect(px(9.1), py(30), px(10.8) - px(9.1), H);
   /* table name, painted big in the middle */
   const big = T.name.toUpperCase();
-  words(g, big, 0, 9.3, 1.15, ti === 2 ? '#ffffff' : T.ink, { shadow: ti === 0 ? '#e8742a' : ti === 1 ? '#d62828' : '#ff4fb4', stroke: ti === 1 ? '#0b1640' : ti === 2 ? '#16121e' : null, style: ti === 1 ? 'italic' : '' });
+  words(g, big, 0, 9.3, big.length > 12 ? 1 : 1.15, T.nameInk, { shadow: T.nameShadow, stroke: T.nameStroke, style: T.nameStyle });
   words(g, 'NEON FLIP', 0, 7.95, .55, T.inkSoft, { weight: 700 });
   /* arrows to the shots */
   const lc = hex(T.ins.loop);
