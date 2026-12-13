@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Studio 7 Arcade | Games &amp; Countdown</title>
-<meta name="description" content="Play Neon Rally, the Neon Coil snake arena, the Rimfall tube shooter, the Space Shooter rock blaster, the Skyguard missile defense game, the Neon Swarm formation shooter, the Shatterline brick breaker, the Neon Labyrinth maze chase, the Stormydoku logic puzzle and Mexican Train dominoes, or celebrate midnight with a neon 3D New Year's Eve countdown clock and fireworks in the Studio 7 Arcade.">
+<meta name="description" content="Play Neon Rally, the Neon Coil snake arena, the Rimfall tube shooter, the Space Shooter rock blaster, the Skyguard missile defense game, the Neon Swarm formation shooter, the Shatterline brick breaker, the Neon Labyrinth maze chase, the Lightclaim territory game, the Stormydoku logic puzzle and Mexican Train dominoes, or celebrate midnight with a neon 3D New Year's Eve countdown clock and fireworks in the Studio 7 Arcade.">
 <style>
 :root{color-scheme:dark;--bg:#04070d;--surface:#0a1422;--ink:#e8f6ff;--muted:#a6b9cd;--cyan:#2ef2ff;--pink:#ff3d7f;--line:#29415b}
 *{box-sizing:border-box}
@@ -57,7 +57,7 @@ footer p{margin:0}
 <main class="wrap">
   <p class="eyebrow">Games &amp; celebrations</p>
   <h1>A little competition.<br>A lot of <span>neon.</span></h1>
-  <p class="intro">Chase the next point, grow the longest snake, hold the rim, blast the rocks, guard the skyline, break the swarm, shatter the wall, outrun the hunters, help Stormy's pack nap, build your train, or count down to midnight. Pick a game or start the New Year's Eve celebration below.</p>
+  <p class="intro">Chase the next point, grow the longest snake, hold the rim, blast the rocks, guard the skyline, break the swarm, shatter the wall, outrun the hunters, claim the field, help Stormy's pack nap, build your train, or count down to midnight. Pick a game or start the New Year's Eve celebration below.</p>
   <section aria-labelledby="games-heading">
     <div class="section-title"><h2 id="games-heading">Games &amp; experiences</h2></div>
     <article class="game" aria-labelledby="neon-rally-title">
@@ -472,6 +472,55 @@ footer p{margin:0}
         <p class="description">Race through six glowing mazes collecting every light while four hunters close in, each with its own way of chasing you. Grab a flare to turn the tables and catch them for bigger and bigger scores, snag the bonus crystal, and keep going as the mazes repeat faster.</p>
         <a class="play" href="neon-labyrinth.html">Play Neon Labyrinth <span aria-hidden="true">&rarr;</span></a>
         <p class="controls">Works on computers, phones and tablets. Steer with the arrow keys or W A S D; press a direction early and the runner takes the next opening. On touch screens, swipe anywhere to steer.</p>
+      </div>
+    </article>
+    <article class="game" aria-labelledby="lightclaim-title">
+      <div class="preview" aria-hidden="true">
+        <svg viewBox="0 0 480 300" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <pattern id="grid9" width="20" height="20" patternUnits="userSpaceOnUse">
+              <path d="M 20 0 H 0 V 20" fill="none" stroke="#1d3d5c" stroke-width="1"/>
+            </pattern>
+            <pattern id="tiles9" width="10" height="10" patternUnits="userSpaceOnUse">
+              <path d="M 10 0 H 0 V 10" fill="none" stroke="#04070d" stroke-width="1.2" opacity=".55"/>
+            </pattern>
+            <filter id="glow9" x="-60%" y="-60%" width="220%" height="220%">
+              <feGaussianBlur stdDeviation="5"/>
+            </filter>
+          </defs>
+          <rect x="100" y="22" width="280" height="260" fill="#07101f"/>
+          <rect x="100" y="22" width="280" height="260" fill="url(#grid9)"/>
+          <path d="M 100 282 V 190 H 170 V 230 H 230 V 282 Z" fill="#2e6bff" fill-opacity=".62"/>
+          <path d="M 380 22 H 300 V 90 H 340 V 150 H 380 Z" fill="#c04dff" fill-opacity=".62"/>
+          <path d="M 100 22 H 160 V 62 H 100 Z" fill="#ffc94a" fill-opacity=".62"/>
+          <path d="M 100 282 V 190 H 170 V 230 H 230 V 282 Z M 380 22 H 300 V 90 H 340 V 150 H 380 Z M 100 22 H 160 V 62 H 100 Z" fill="url(#tiles9)"/>
+          <path d="M 100 282 V 190 H 170 V 230 H 230 V 282 M 380 22 H 300 V 90 H 340 V 150 H 380 M 100 62 H 160 V 22" fill="none" stroke="#9fc0ff" stroke-width="1.5"/>
+          <rect x="100" y="22" width="280" height="260" fill="none" stroke="#2e6bff" stroke-width="9" opacity=".35" filter="url(#glow9)"/>
+          <rect x="100" y="22" width="280" height="260" fill="none" stroke="#5b8cff" stroke-width="4"/>
+          <path d="M 230 230 V 196 H 290 V 140" fill="none" stroke="#2ef2ff" stroke-width="7" opacity=".5" filter="url(#glow9)"/>
+          <path d="M 230 230 V 196 H 290 V 140" fill="none" stroke="#2ef2ff" stroke-width="3"/>
+          <g filter="url(#glow9)"><circle cx="290" cy="140" r="11" fill="#2ef2ff"/><circle cx="200" cy="105" r="24" fill="#ff3d7f" opacity=".7"/><circle cx="380" cy="196" r="8" fill="#ffb02e"/><circle cx="135" cy="190" r="8" fill="#ffb02e"/></g>
+          <path d="M 290 131 L 299 140 L 290 149 L 281 140 Z" fill="#dffeff"/>
+          <g fill="none" stroke-width="2">
+            <ellipse cx="200" cy="105" rx="24" ry="9" stroke="#ff3d7f" transform="rotate(25 200 105)"/>
+            <ellipse cx="200" cy="105" rx="21" ry="11" stroke="#c04dff" transform="rotate(-40 200 105)"/>
+            <ellipse cx="200" cy="105" rx="26" ry="7" stroke="#ff7ab0" transform="rotate(80 200 105)"/>
+          </g>
+          <circle cx="200" cy="105" r="6" fill="#ffd6e4"/>
+          <circle cx="380" cy="196" r="4" fill="#fff3c4"/>
+          <circle cx="135" cy="190" r="4" fill="#fff3c4"/>
+        </svg>
+      </div>
+      <div class="details">
+        <ul class="tags" aria-label="Game features">
+          <li>Arcade</li>
+          <li>1 player</li>
+          <li>3D</li>
+        </ul>
+        <h3 id="lightclaim-title">Light<span>claim</span></h3>
+        <p class="description">Ride the glowing edge of the field, then cut across the open ground to wall it off. Close a shape and the side without the Weaver rises as glowing tiles. Claim 75% to clear the level, and keep your trail away from the Weaver and the sparks that hunt along the edges.</p>
+        <a class="play" href="lightclaim.html">Play Lightclaim <span aria-hidden="true">&rarr;</span></a>
+        <p class="controls">Works on computers, phones and tablets. Move with the arrow keys or W A S D, and hold Space to draw slowly for double points. On touch screens, swipe to set a direction and tap to stop.</p>
       </div>
     </article>
     <article class="game" aria-labelledby="stormydoku-title">
