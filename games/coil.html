@@ -8,9 +8,9 @@
 <meta name="description" content="Neon Coil is a 3D snake arena game built with Three.js. Steer a glowing snake around a neon arena, eat orbs to grow longer, boost to cut off computer-controlled snakes, and avoid crashing into another snake's body. Plays with a mouse or keyboard on a computer and with a touch joystick on phones and tablets, with a high-score leaderboard saved on each device.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=Press+Start+2P&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--c1:#2ef2ff;--c2:#ff3d7f;--ink:#e8f6ff;--dim:rgba(232,246,255,.62);--bg:#04070d}
+:root{color-scheme:dark;--arcade:"Press Start 2P","Chakra Petch",monospace;--c1:#2ef2ff;--c2:#ff3d7f;--ink:#e8f6ff;--dim:rgba(232,246,255,.62);--bg:#04070d}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.5 "Chakra Petch",system-ui,sans-serif;overflow:hidden;overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 #gl{display:block;position:fixed;inset:0;width:100%;height:100%;touch-action:none}
@@ -86,6 +86,14 @@ kbd{font:inherit;font-weight:700;color:var(--ink);border:1px solid rgba(232,246,
 @media (max-width:600px){#len{font-size:28px}#mini{width:84px;height:84px}#lb{width:140px;font-size:12px;padding:6px 10px 7px}}
 @media (max-height:520px){.card{padding:14px 20px;max-width:780px}h1{font-size:34px}h2{font-size:28px}p{margin-bottom:6px}.seg{margin:3px}.go{margin:10px auto 4px;min-height:44px;padding:8px 36px;font-size:18px}.keys{margin-top:8px;font-size:13px}#mini{width:76px;height:76px;margin-top:6px}#len{font-size:26px}#lb{top:calc(max(10px,env(safe-area-inset-top)) + 52px)}#boost{width:84px;height:84px}}
 @media (max-width:480px){.card{padding:20px 14px}.tbl{font-size:13px}.tbl td,.tbl th{padding:6px 4px}}
+#lenN{font:400 clamp(20px,4.2vw,26px)/1.3 var(--arcade);letter-spacing:.02em}
+.blink{font:400 13px/1.4 var(--arcade);letter-spacing:.08em;color:var(--gold);text-shadow:0 0 10px rgba(255,201,74,.6);margin:14px 0 0;animation:blink 1.1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.blink{animation:none}}
+.retroRow{margin:14px 0 0}
+#nameIn{width:5.2em;text-align:center;text-transform:uppercase;font:400 18px/1 var(--arcade);letter-spacing:.12em;padding:8px 6px}
+#nameIn::placeholder{color:rgba(232,246,255,.35)}
+.tbl .nm{font:400 12px/1.6 var(--arcade);letter-spacing:.08em}
 </style>
 </head>
 <body>
@@ -111,7 +119,9 @@ kbd{font:inherit;font-weight:700;color:var(--ink);border:1px solid rgba(232,246,
     <button type="button" data-diff="1" aria-pressed="true">Normal</button>
     <button type="button" data-diff="2" aria-pressed="false">Hard</button>
   </div>
+  <p class="blink" aria-hidden="true">PRESS START</p>
   <div class="row"><button type="button" id="start" class="go">Start</button><button type="button" id="hs1" class="go alt">High scores</button></div>
+  <div class="retroRow"><button type="button" class="mini retroBtn" aria-pressed="true">Retro screen: on</button></div>
   <ul class="keys" id="tkeys" hidden>
     <li><span class="k1">Steer</span>: drag anywhere and steer with the joystick under your thumb</li>
     <li><span class="k2">Boost</span>: hold the Boost button, or touch with a second finger. Boosting costs length.</li>
@@ -120,7 +130,7 @@ kbd{font:inherit;font-weight:700;color:var(--ink);border:1px solid rgba(232,246,
   <ul class="keys" id="kkeys">
     <li><span class="k1">Steer</span>: point with the mouse, or use <kbd>←</kbd> <kbd>→</kbd> / <kbd>A</kbd> <kbd>D</kbd></li>
     <li><span class="k2">Boost</span>: hold the mouse button, <kbd>Space</kbd> or <kbd>↑</kbd>. Boosting costs length.</li>
-    <li><kbd>P</kbd> or <kbd>Esc</kbd> pause · <kbd>M</kbd> sound · <kbd>Enter</kbd> start</li>
+    <li><kbd>P</kbd> or <kbd>Esc</kbd> pause · <kbd>M</kbd> sound · <kbd>R</kbd> retro screen · <kbd>Enter</kbd> start</li>
   </ul>
 </div></section>
 
@@ -128,6 +138,7 @@ kbd{font:inherit;font-weight:700;color:var(--ink);border:1px solid rgba(232,246,
   <h2>Paused</h2>
   <button type="button" id="resume" class="go">Resume</button>
   <button type="button" id="quit1" class="go alt">Quit to menu</button>
+  <div class="retroRow"><button type="button" class="mini retroBtn" aria-pressed="true">Retro screen: on</button></div>
 </div></section>
 
 <section id="over" class="ov" hidden><div class="card">
@@ -136,8 +147,8 @@ kbd{font:inherit;font-weight:700;color:var(--ink);border:1px solid rgba(232,246,
   <div id="bd" class="bd"></div>
   <form id="saveForm" class="save" hidden>
     <p class="new" id="newRank">New high score</p>
-    <label for="nameIn">Your name for the leaderboard</label>
-    <input id="nameIn" maxlength="12" autocomplete="nickname" enterkeyhint="done" spellcheck="false" placeholder="Player">
+    <label for="nameIn">Your initials for the leaderboard</label>
+    <input id="nameIn" maxlength="3" autocomplete="off" autocapitalize="characters" autocorrect="off" enterkeyhint="done" spellcheck="false" placeholder="AAA">
     <button type="submit">Save</button>
   </form>
   <p id="rankNote" class="sm" hidden></p>
@@ -202,7 +213,8 @@ const shielded = s => s.player && clock - s.born < GRACE;
 /* ---------- prefs ---------- */
 const S = { diff: 1, name: '' };
 try { const p = JSON.parse(localStorage.getItem('neonCoil') || '{}'); if (p.diff != null) S.diff = clamp(p.diff | 0, 0, 2); if (typeof p.name === 'string') S.name = p.name.slice(0, 12); } catch (e) {}
-const savePrefs = () => { try { localStorage.setItem('neonCoil', JSON.stringify({ diff: S.diff, name: S.name || '' })); } catch (e) {} };
+const savePrefs = () => { try { localStorage.setItem('neonCoil', JSON.stringify({ retro: S.retro, diff: S.diff, name: S.name || '' })); } catch (e) {} };
+S.retro = true; try { if (JSON.parse(localStorage.getItem('neonCoil') || '{}').retro === false) S.retro = false; } catch (e) {}
 
 /* ---------- renderer / scene ---------- */
 const canvas = $('#gl');
@@ -212,6 +224,85 @@ const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x04070d);
 scene.fog = new THREE.Fog(0x04070d, 40, 110);
 const camera = new THREE.PerspectiveCamera(50, 1, .5, 400);
+/* ---------- retro screen: the scene renders to a texture, its bright parts are blurred and added back as glow,
+   with a short phosphor afterglow, scanlines, a faint dot mask, colour fringing and grain ---------- */
+let post = (() => {
+  try {
+    const lite = touchUI, gl2 = renderer.capabilities.isWebGL2;
+    const opts = { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, format: THREE.RGBAFormat };
+    const dopts = Object.assign({ stencilBuffer: true }, opts); // depth24 (a plain target gets 16-bit depth, which z-fights)
+    const sceneRT = gl2 && THREE.WebGLMultisampleRenderTarget ? new THREE.WebGLMultisampleRenderTarget(4, 4, dopts) : new THREE.WebGLRenderTarget(4, 4, dopts);
+    const LV = lite ? 3 : 4, A = [], B = [], Hs = [new THREE.WebGLRenderTarget(4, 4, opts), new THREE.WebGLRenderTarget(4, 4, opts)];
+    for (let i = 0; i < LV; i++) { A.push(new THREE.WebGLRenderTarget(4, 4, opts)); B.push(new THREE.WebGLRenderTarget(4, 4, opts)); }
+    const vs = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }';
+    const bright = new THREE.ShaderMaterial({ uniforms: { tex: { value: null }, th: { value: .36 } }, vertexShader: vs, depthTest: false, depthWrite: false,
+      fragmentShader: 'uniform sampler2D tex; uniform float th; varying vec2 vUv; void main(){ vec3 c = texture2D(tex, vUv).rgb; float l = max(c.r, max(c.g, c.b)); gl_FragColor = vec4(c * smoothstep(th, th + .4, l), 1.); }' });
+    const persist = new THREE.ShaderMaterial({ uniforms: { tex: { value: null }, prev: { value: null }, keep: { value: 0 } }, vertexShader: vs, depthTest: false, depthWrite: false,
+      fragmentShader: 'uniform sampler2D tex, prev; uniform float keep; varying vec2 vUv; void main(){ gl_FragColor = vec4(max(texture2D(tex, vUv).rgb, texture2D(prev, vUv).rgb * keep), 1.); }' });
+    const blur = new THREE.ShaderMaterial({ uniforms: { tex: { value: null }, dir: { value: new THREE.Vector2() } }, vertexShader: vs, depthTest: false, depthWrite: false,
+      fragmentShader: 'uniform sampler2D tex; uniform vec2 dir; varying vec2 vUv; void main(){ vec3 c = texture2D(tex, vUv).rgb * .227027; c += (texture2D(tex, vUv + dir * 1.3846).rgb + texture2D(tex, vUv - dir * 1.3846).rgb) * .316216; c += (texture2D(tex, vUv + dir * 3.2308).rgb + texture2D(tex, vUv - dir * 3.2308).rgb) * .070270; gl_FragColor = vec4(c, 1.); }' });
+    const comp = new THREE.ShaderMaterial({ uniforms: { tex: { value: null }, b0: { value: null }, b1: { value: null }, b2: { value: null }, b3: { value: null }, k: { value: new THREE.Vector4(1.05, 1, .9, .8) }, n: { value: LV },
+        retro: { value: 0 }, px: { value: 1 }, time: { value: 0 }, grain: { value: 0 } }, vertexShader: vs, depthTest: false, depthWrite: false,
+      fragmentShader: `uniform sampler2D tex, b0, b1, b2, b3; uniform vec4 k; uniform float n, retro, px, time, grain; varying vec2 vUv;
+        float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+        void main(){
+          vec2 f = (vUv - .5) * retro * .004;
+          vec3 c = vec3(texture2D(tex, vUv + f).r, texture2D(tex, vUv).g, texture2D(tex, vUv - f).b);
+          vec3 g = texture2D(b0, vUv).rgb * k.x + texture2D(b1, vUv).rgb * k.y + texture2D(b2, vUv).rgb * k.z; if (n > 3.5) g += texture2D(b3, vUv).rgb * k.w;
+          c += g;
+          vec2 v = vUv - .5;
+          if (retro > .5) {
+            float row = mod(floor(gl_FragCoord.y / px), 3.), col = mod(floor(gl_FragCoord.x / px), 3.);
+            c *= row > 1.5 ? .6 : 1.;
+            vec3 m = col < .5 ? vec3(1., .8, .8) : col < 1.5 ? vec3(.8, 1., .8) : vec3(.8, .8, 1.);
+            c *= mix(vec3(1.), m, .55) * 1.22;
+            c *= 1. + grain * .8 * sin(vUv.y * 4. - time * 1.4);
+            c += (hash(gl_FragCoord.xy + fract(time) * 91.7) - .5) * grain;
+            c *= 1. - dot(v, v) * .8;
+          } else c *= 1. - dot(v, v) * .55;
+          gl_FragColor = vec4(c, 1.);
+        }` });
+    const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), bright), qs = new THREE.Scene(), qc = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+    quad.frustumCulled = false; qs.add(quad);
+    const pass = (mat, target) => { quad.material = mat; renderer.setRenderTarget(target); renderer.render(qs, qc); };
+    let hi = 0, lastT = performance.now();
+    return {
+      retro: true, th: .36, gain: 1,
+      size(w, h) {
+        const pr = renderer.getPixelRatio(), W = Math.max(4, Math.round(w * pr)), H = Math.max(4, Math.round(h * pr));
+        sceneRT.setSize(W, H); comp.uniforms.px.value = pr;
+        let bw = Math.max(4, Math.round(W / (lite ? 4 : 2))), bh = Math.max(4, Math.round(H / (lite ? 4 : 2)));
+        for (const T of Hs) T.setSize(bw, bh);
+        for (let i = 0; i < LV; i++) { A[i].setSize(bw, bh); B[i].setSize(bw, bh); bw = Math.max(4, bw >> 1); bh = Math.max(4, bh >> 1); }
+      },
+      render() {
+        const now = performance.now(), dt = Math.min(.1, (now - lastT) / 1000); lastT = now;
+        /* with the retro screen off the game draws exactly as it always has */
+        if (!this.retro) { renderer.setRenderTarget(null); renderer.render(scene, camera); return; }
+        renderer.setRenderTarget(sceneRT); renderer.render(scene, camera);
+        bright.uniforms.th.value = this.th; bright.uniforms.tex.value = sceneRT.texture; pass(bright, A[0]);
+        /* phosphor afterglow: the bright parts fade out over a few frames instead of vanishing */
+        hi ^= 1;
+        persist.uniforms.tex.value = A[0].texture; persist.uniforms.prev.value = Hs[hi ^ 1].texture;
+        persist.uniforms.keep.value = this.retro ? Math.pow(.5, dt * 60) : 0; pass(persist, Hs[hi]);
+        for (let i = 0; i < LV; i++) {
+          const src = i ? A[i - 1] : Hs[hi], T = B[i];
+          blur.uniforms.tex.value = src.texture; blur.uniforms.dir.value.set(1 / src.width, 0); pass(blur, T);
+          blur.uniforms.tex.value = T.texture; blur.uniforms.dir.value.set(0, 1 / T.height); pass(blur, A[i]);
+        }
+        comp.uniforms.tex.value = sceneRT.texture; comp.uniforms.k.value.set(1.05, 1, .9, .8).multiplyScalar(this.gain);
+        ['b0', 'b1', 'b2', 'b3'].forEach((k, i) => comp.uniforms[k].value = A[Math.min(i, LV - 1)].texture);
+        comp.uniforms.retro.value = this.retro ? 1 : 0; comp.uniforms.time.value = now / 1000 % 1000; comp.uniforms.grain.value = this.retro && !reduce ? .045 : 0;
+        pass(comp, null);
+      }
+    };
+  } catch (e) { return null; }
+})();
+if (post) Object.assign(post, { th: .92, gain: .32 });
+function drawScene() {
+  if (post) { try { post.render(); return; } catch (e) { post = null; } }
+  renderer.setRenderTarget(null); renderer.render(scene, camera);
+}
 
 function glowTexture() {
   const c = document.createElement('canvas'); c.width = c.height = 128;
@@ -811,6 +902,8 @@ function drawMini() {
     mg.fillStyle = '#fff'; mg.beginPath(); mg.arc(c + player.px[0] * k, c + player.pz[0] * k, W / 30, 0, TAU); mg.fill();
   }
 }
+/* scores keep whatever name was saved; the board shows three arcade initials */
+const initials = v => String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 3);
 const esc = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const fmt = n => n.toLocaleString();
 function updateHUD(dt) {
@@ -844,7 +937,7 @@ function frame(now) {
   }
   updateCamera(paused ? 0 : dt);
   draw();
-  renderer.render(scene, camera);
+  drawScene();
 }
 function step(dt) {
   clock += dt;
@@ -938,8 +1031,8 @@ function rankFor(total) {
 function renderBoard() {
   const a = loadScores();
   $('#reset').hidden = !a.length; $('#confirmReset').hidden = true;
-  $('#board').innerHTML = a.length ? `<table class="tbl"><thead><tr><th class="n">#</th><th>Name</th><th class="n">Score</th><th>Run</th><th>Date</th></tr></thead><tbody>${
-    a.map((e, i) => `<tr class="${e.id === lastId ? 'me' : ''}"><td class="n">${i + 1}</td><td class="nm">${esc(e.n)}</td><td class="n">${esc(fmt(e.s))}</td><td>Length ${esc(fmt(e.l))} · ${esc(e.k)} out<small>${esc(LEVELS[e.d] || '')}</small></td><td>${esc(new Date(e.t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }))}</td></tr>`).join('')
+  $('#board').innerHTML = a.length ? `<table class="tbl"><thead><tr><th class="n">#</th><th>Initials</th><th class="n">Score</th><th>Run</th><th>Date</th></tr></thead><tbody>${
+    a.map((e, i) => `<tr class="${e.id === lastId ? 'me' : ''}"><td class="n">${i + 1}</td><td class="nm">${esc(initials(e.n) || '---')}</td><td class="n">${esc(fmt(e.s))}</td><td>Length ${esc(fmt(e.l))} · ${esc(e.k)} out<small>${esc(LEVELS[e.d] || '')}</small></td><td>${esc(new Date(e.t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }))}</td></tr>`).join('')
   }</tbody></table>` : '<p class="empty">No scores yet. Play a round to get on the board.</p>';
 }
 function showScores(from) {
@@ -950,7 +1043,7 @@ function hideScores() { scoresOv.hidden = true; (scoresFrom === 'over' ? overOv 
 function saveScore(e) {
   e.preventDefault();
   if (run.saved || !run.total) return;
-  const name = $('#nameIn').value.trim().slice(0, 12) || 'Player';
+  const name = initials($('#nameIn').value) || 'AAA';
   S.name = name; savePrefs();
   const entry = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), n: name, s: run.total, l: run.peak, k: run.kills, d: S.diff, t: Date.now() };
   const a = loadScores(), i = a.findIndex(x => entry.s > x.s);
@@ -976,7 +1069,7 @@ function gameOver() {
   form.hidden = note.hidden = true;
   if (r) {
     $('#newRank').textContent = r === 1 ? 'New best score on this device' : `New high score: #${r}`;
-    $('#nameIn').value = S.name || '';
+    $('#nameIn').value = initials(S.name);
     form.hidden = false;
   } else {
     const a = loadScores();
@@ -997,12 +1090,22 @@ $('#hs1').addEventListener('click', () => { audio(); showScores('menu'); });
 $('#hs2').addEventListener('click', () => showScores('over'));
 $('#back').addEventListener('click', hideScores);
 $('#saveForm').addEventListener('submit', saveScore);
+$('#nameIn').addEventListener('input', e => { const v = initials(e.target.value); if (v !== e.target.value) e.target.value = v; });
 $('#reset').addEventListener('click', () => { $('#reset').hidden = true; $('#confirmReset').hidden = false; $('#noReset').focus(); });
 $('#noReset').addEventListener('click', () => { $('#confirmReset').hidden = true; $('#reset').hidden = false; $('#reset').focus(); });
 $('#yesReset').addEventListener('click', () => { storeScores([]); lastId = null; renderBoard(); $('#back').focus(); });
 const muteBtn = $('#mute');
 function toggleMute() { muted = !muted; muteBtn.textContent = muted ? 'Sound off' : 'Sound on'; }
 muteBtn.addEventListener('click', () => { audio(); toggleMute(); muteBtn.blur(); });
+/* retro screen: scanlines, glow and afterglow, remembered on this device */
+const retroBtns = document.querySelectorAll('.retroBtn');
+function applyRetro() {
+  if (post) post.retro = S.retro;
+  for (const b of retroBtns) { b.hidden = !post; b.textContent = `Retro screen: ${S.retro ? 'on' : 'off'}`; b.setAttribute('aria-pressed', S.retro); }
+}
+function toggleRetro() { S.retro = !S.retro; savePrefs(); applyRetro(); }
+for (const b of retroBtns) b.addEventListener('click', toggleRetro);
+applyRetro();
 pauseBtn.addEventListener('click', () => { togglePause(true); });
 
 addEventListener('keydown', e => {
@@ -1015,6 +1118,7 @@ addEventListener('keydown', e => {
   if (e.code === 'Escape' && !scoresOv.hidden) hideScores();
   else if (e.code === 'KeyP' || e.code === 'Escape') togglePause();
   else if (e.code === 'KeyM') toggleMute();
+  else if (e.code === 'KeyR') toggleRetro();
   else if (e.code === 'Enter' && document.activeElement?.tagName !== 'BUTTON' && (!menu.hidden || !overOv.hidden)) start();
 });
 addEventListener('keyup', e => { keys[e.code] = false; });
@@ -1022,7 +1126,7 @@ addEventListener('blur', () => { clearInput(); togglePause(true); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) togglePause(true); });
 
 function resize() {
-  renderer.setSize(innerWidth, innerHeight, false);
+  renderer.setSize(innerWidth, innerHeight, false); if (post) post.size(innerWidth, innerHeight);
   camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
   if (!$('#stats').hidden) sizeMini();
 }
