@@ -1,0 +1,817 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#04070d">
+<title>Neon Cavern</title>
+<meta name="claude:search" content="Neon Cavern is an original 3D neon cave flyer built with Three.js. Steer a small ship freely through a cave that scrolls on its own and keeps getting faster, through open caverns, narrow tunnels and pillar mazes. One fire button shoots straight ahead and drops bombs. Fuel runs down all the time, so shoot or bomb the fuel tanks on the cave floor to refill. Avoid the walls, turrets that fire aimed shots, rockets that launch as you pass, and drifting drones. Three ships, a checkpoint at the start of every zone and a bonus for each zone cleared. Plays with the keyboard or touch (drag anywhere to steer, firing is automatic while your finger is down), with synthesized sound, a self-playing demo and a top 10 high-score list kept on each device.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--c1:#2ef2ff;--c2:#ff3d7f;--gold:#fff3c4;--ink:#e8f6ff;--dim:rgba(232,246,255,.62);--bg:#04070d}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.5 "Chakra Petch",system-ui,sans-serif;overflow:hidden;overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+#gl{display:block;position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
+.ov{position:fixed;inset:0;display:grid;overflow:auto;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));background:rgba(4,7,13,.45);touch-action:pan-y;z-index:5}
+[hidden]{display:none!important}
+.card{margin:auto;text-align:center;max-width:540px;padding:28px 24px;border-radius:20px;background:rgba(4,9,18,.74);border:1px solid rgba(95,184,255,.22);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+h1,h2{line-height:1.05;margin:0 0 8px;font-weight:700;color:#fff}
+h1{font-size:clamp(44px,10vw,64px);text-shadow:0 0 22px rgba(46,242,255,.8)}
+h1 b{color:var(--c2);text-shadow:0 0 22px rgba(255,61,127,.8)}
+h2{font-size:clamp(32px,7vw,46px)}
+p{margin:0 0 14px;color:var(--dim)}
+.go{display:block;margin:18px auto 6px;padding:12px 44px;min-height:50px;font:700 20px/1 "Chakra Petch",system-ui,sans-serif;color:#03151b;background:var(--c1);border:0;border-radius:999px;box-shadow:0 0 26px rgba(46,242,255,.5);cursor:pointer}
+.go.alt{background:none;color:var(--ink);box-shadow:none;border:1px solid rgba(232,246,255,.3);font-size:17px;padding:10px 32px}
+button:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:18px 0 6px}
+.row .go{margin:0}
+.sm{font-size:14px}
+.foes{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 14px;margin:4px 0 2px;font-size:14px;color:var(--dim)}
+.foes span::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;background:var(--k);box-shadow:0 0 8px var(--k)}
+.bd{display:grid;grid-template-columns:1fr auto;gap:2px 18px;max-width:300px;margin:4px auto 12px;text-align:left;font-size:15px;color:var(--dim)}
+.bd b{font-weight:500;color:var(--ink);text-align:right;font-variant-numeric:tabular-nums}
+.bd .tot{font-size:22px;font-weight:700;color:var(--gold);border-top:1px solid rgba(232,246,255,.2);padding-top:4px;margin-top:4px}
+.new{color:var(--c1);font-weight:700;margin:0 0 6px}
+.save{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;margin:0 0 6px}
+.save label{width:100%;font-size:14px;color:var(--dim)}
+input{font:inherit;font-size:16px;width:12em;max-width:100%;min-height:44px;padding:8px 14px;border-radius:12px;border:1px solid rgba(232,246,255,.3);background:rgba(255,255,255,.06);color:#fff;-webkit-user-select:text;user-select:text}
+input:focus-visible{outline:2px solid var(--c1);outline-offset:2px}
+.save button,.mini{min-height:44px;padding:0 18px;font:700 15px "Chakra Petch",system-ui,sans-serif;border-radius:999px;cursor:pointer}
+.save button{border:0;background:var(--c1);color:#03151b}
+.mini{background:none;border:1px solid rgba(232,246,255,.3);color:var(--ink);font-weight:500}
+.mini.warn{border-color:var(--c2);color:var(--c2)}
+.wide{max-width:600px;width:100%}
+.tbl{width:100%;border-collapse:collapse;font-size:14px;margin:6px 0 12px;text-align:left}
+.tbl th{font-weight:500;font-size:13px;color:var(--dim);padding:4px 6px;border-bottom:1px solid rgba(232,246,255,.18)}
+.tbl td{padding:7px 6px;border-bottom:1px solid rgba(232,246,255,.07);vertical-align:top}
+.tbl .n{text-align:right;font-variant-numeric:tabular-nums}
+.tbl .nm{max-width:8.5em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#fff}
+.tbl tr.me td{background:rgba(46,242,255,.13)}
+.tbl tr:first-child td.n:first-child{color:var(--gold);font-weight:700}
+.empty{padding:18px 0;color:var(--dim)}
+#resetBox{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;font-size:14px;color:var(--dim)}
+.keys{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:4px;font-size:14px;color:var(--dim)}
+kbd{font:inherit;font-weight:700;color:var(--ink);border:1px solid rgba(232,246,255,.3);border-radius:6px;padding:0 6px}
+#hud{position:fixed;top:max(12px,env(safe-area-inset-top));left:max(14px,env(safe-area-inset-left));pointer-events:none;line-height:1.1;z-index:2}
+#score{font-size:clamp(26px,5vw,34px);font-weight:700;color:#fff;font-variant-numeric:tabular-nums;text-shadow:0 0 14px rgba(46,242,255,.6)}
+#meta{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;font-size:14px;color:var(--dim);margin-top:4px}
+.top{position:fixed;top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));display:flex;gap:8px;z-index:2}
+.top button{min-height:44px;padding:0 16px;font:500 14px "Chakra Petch",system-ui,sans-serif;color:var(--ink);background:rgba(4,9,18,.6);border:1px solid rgba(232,246,255,.22);border-radius:999px;cursor:pointer}
+#msg{position:fixed;left:0;right:0;top:24%;text-align:center;pointer-events:none;opacity:0;transition:opacity .25s;z-index:1;padding:0 16px}
+#msg.on{opacity:1}
+#msg b{display:block;font-size:clamp(32px,7vw,50px);line-height:1.05;color:#fff;text-shadow:0 0 22px var(--mc,#2ef2ff)}
+#msg span{display:block;margin-top:6px;font-size:clamp(15px,3.4vw,19px);color:var(--gold)}
+@media (max-width:480px){.card{padding:20px 14px}.tbl{font-size:13px}.tbl td,.tbl th{padding:6px 4px}}
+@media (max-height:520px){.card{padding:14px 20px;max-width:780px}h1{font-size:38px}h2{font-size:30px}p{margin-bottom:6px}.go{margin:10px auto 4px;min-height:44px;padding:8px 36px;font-size:18px}.keys{margin-top:8px;font-size:13px}#msg{top:16%}}
+#lives{display:flex;gap:6px;align-items:center}
+#lives i{width:16px;height:10px;background:var(--c1);box-shadow:0 0 6px var(--c1);clip-path:polygon(100% 50%,0 0,22% 50%,0 100%)}
+#meta{max-width:calc(100vw - 230px)}
+#fuelBox{display:inline-flex;gap:6px;align-items:center}
+#fuel{display:inline-block;width:110px;height:8px;border-radius:4px;background:rgba(232,246,255,.14);overflow:hidden}
+#fuel i{display:block;height:100%;width:100%;background:var(--gold);box-shadow:0 0 8px var(--gold);border-radius:4px;transform-origin:left center}
+#fuel.low i{background:var(--c2);box-shadow:0 0 8px var(--c2)}
+#touchHint{position:fixed;left:0;right:0;bottom:max(18px,env(safe-area-inset-bottom));text-align:center;font-size:14px;color:var(--dim);pointer-events:none;z-index:1}
+</style>
+</head>
+<body>
+<canvas id="gl" aria-label="The cave"></canvas>
+<div id="msg" aria-live="polite"><b id="msgT"></b><span id="msgS"></span></div>
+<div id="hud" hidden>
+  <div id="score">0</div>
+  <div id="meta"><span id="lives" aria-label="Ships left"></span><span id="zone">Zone 1</span><span id="fuelBox">Fuel <span id="fuel" role="img" aria-label="Fuel"><i></i></span></span></div>
+</div>
+<div id="touchHint" hidden>Drag anywhere to steer</div>
+<div class="top"><button id="pauseBtn" type="button" hidden>Pause</button><button id="mute" type="button">Sound on</button></div>
+
+<section id="menu" class="ov"><div class="card">
+  <h1>Neon <b>Cavern</b></h1>
+  <p>Fly through a glowing cave that never stops moving. Shoot ahead, bomb below, and hit the fuel tanks before your tank runs dry.</p>
+  <div class="foes" aria-label="What you will meet">
+    <span style="--k:#ffc94a">Fuel tanks: shoot to refill</span><span style="--k:#ff3d7f">Turrets</span><span style="--k:#ffb02e">Rockets</span><span style="--k:#c04dff">Drones</span>
+  </div>
+  <div class="row"><button type="button" id="start" class="go">Start</button><button type="button" id="hs1" class="go alt">High scores</button></div>
+  <ul class="keys" id="tkeys" hidden>
+    <li>Drag anywhere to steer. The ship follows your finger.</li>
+    <li>You fire while your finger is down: shots go ahead and bombs drop below.</li>
+    <li>Tap <b>Pause</b> at the top to stop</li>
+  </ul>
+  <ul class="keys" id="kkeys">
+    <li><kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd> or <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> fly</li>
+    <li>Hold <kbd>Space</kbd> or <kbd>J</kbd> to fire: shots go ahead and bombs drop below</li>
+    <li><kbd>P</kbd> or <kbd>Esc</kbd> pause · <kbd>M</kbd> sound · <kbd>Enter</kbd> start</li>
+  </ul>
+</div></section>
+
+<section id="pause" class="ov" hidden><div class="card">
+  <h2>Paused</h2>
+  <button type="button" id="resume" class="go">Resume</button>
+  <button type="button" id="quit1" class="go alt">Quit to menu</button>
+</div></section>
+
+<section id="over" class="ov" hidden><div class="card">
+  <h2>Game over</h2>
+  <p id="final"></p>
+  <div id="bd" class="bd"></div>
+  <form id="saveForm" class="save" hidden>
+    <p class="new" id="newRank">New high score</p>
+    <label for="nameIn">Your name for the leaderboard</label>
+    <input id="nameIn" maxlength="12" autocomplete="nickname" enterkeyhint="done" spellcheck="false" placeholder="Player">
+    <button type="submit">Save</button>
+  </form>
+  <p id="rankNote" class="sm" hidden></p>
+  <div class="row">
+    <button type="button" id="again" class="go">Play again</button>
+    <button type="button" id="hs2" class="go alt">High scores</button>
+    <button type="button" id="quit2" class="go alt">Menu</button>
+  </div>
+</div></section>
+
+<section id="scores" class="ov" hidden><div class="card wide">
+  <h2>High scores</h2>
+  <p class="sm">Top 10 games, saved on this device, with the zone each one reached.</p>
+  <div id="board"></div>
+  <div id="resetBox">
+    <button type="button" id="reset" class="mini">Reset scores</button>
+    <span id="confirmReset" hidden>Clear every score on this device? <button type="button" id="yesReset" class="mini warn">Clear</button> <button type="button" id="noReset" class="mini">Keep</button></span>
+  </div>
+  <div class="row"><button type="button" id="back" class="go">Back</button></div>
+</div></section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const $ = s => document.querySelector(s);
+if (!window.THREE) {
+  $('#menu p').textContent = 'The 3D engine could not load. Check your connection and reload.';
+  $('#start').hidden = true;
+} else {
+
+/* ---------- constants: x runs along the cave, y up, in world units ---------- */
+const DX = .5, ZL = 240, ZN = ZL / DX, CH = 40, LIVES = 3, TANK = 100, BURN = 2.9, REFILL = 30;
+const TYPES = ['open', 'tunnel', 'pillars'];
+const ZNAME = { open: 'Open caverns', tunnel: 'Narrow tunnels', pillars: 'Pillar maze' };
+const ZCOL = { open: 0x2ef2ff, tunnel: 0x5b8cff, pillars: 0x3dff9e };
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const touchUI = matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const rnd = (a, b) => a + Math.random() * (b - a);
+const TAU = Math.PI * 2;
+function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+
+/* ---------- prefs ---------- */
+const S = { name: '' };
+try { const p = JSON.parse(localStorage.getItem('neonCavern') || '{}'); if (typeof p.name === 'string') S.name = p.name.slice(0, 12); } catch (e) {}
+const savePrefs = () => { try { localStorage.setItem('neonCavern', JSON.stringify({ name: S.name || '' })); } catch (e) {} };
+
+/* ---------- renderer / scene ---------- */
+const canvas = $('#gl');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x04070d);
+const camera = new THREE.PerspectiveCamera(40, 1, 1, 400);
+scene.add(new THREE.AmbientLight(0xffffff, .45));
+const sun = new THREE.DirectionalLight(0xffffff, .6); sun.position.set(-4, 8, 12); scene.add(sun);
+const tc = new THREE.Color();
+
+function glowTexture() {
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  const g = c.getContext('2d'), r = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(.22, 'rgba(255,255,255,.5)'); r.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = r; g.fillRect(0, 0, 128, 128);
+  return new THREE.CanvasTexture(c);
+}
+const glow = glowTexture();
+const haloMat = (color, opacity = .6) => new THREE.SpriteMaterial({ map: glow, color, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false });
+const solid = (emissive, k = .7) => new THREE.MeshStandardMaterial({ color: 0x0e1420, emissive, emissiveIntensity: k, roughness: .35, metalness: .4 });
+const addMat = (color, opacity) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+const rockMat = new THREE.MeshBasicMaterial({ color: 0x0d1430 });
+
+/* ---------- the cave: a ceiling and a floor height sampled every DX ---------- */
+let ceilA = [], floorA = [], zonesMade = 0, seed = 1, zoneInfo = [], templates = [];
+function sampleAt(arr, x) {
+  const f = x / DX, i = Math.floor(f);
+  if (i < 0) return arr[0];
+  if (i >= arr.length - 1) return arr[arr.length - 1];
+  return arr[i] + (arr[i + 1] - arr[i]) * (f - i);
+}
+const ceilAt = x => sampleAt(ceilA, x), floorAt = x => sampleAt(floorA, x);
+function genZone(k) {
+  const type = TYPES[k % 3], cycle = Math.floor(k / 3), r = rng(seed + k * 977);
+  const gapBase = type === 'open' ? Math.max(11, 15 - cycle * .6) : type === 'tunnel' ? Math.max(6.4, 8.8 - cycle * .4) : Math.max(13, 15 - cycle * .4);
+  const amp = type === 'open' ? 4.5 : type === 'tunnel' ? 5.5 : 2.5;
+  const slope = type === 'tunnel' ? .75 : .5;
+  const f1 = rnd(.03, .05), f2 = rnd(.08, .12), f3 = rnd(.04, .07), p1 = r() * TAU, p2 = r() * TAU, p3 = r() * TAU;
+  let n = ceilA.length, c = n ? (ceilA[n - 1] + floorA[n - 1]) / 2 : 0, g = n ? ceilA[n - 1] - floorA[n - 1] : gapBase, jc = 0, jf = 0;
+  for (let i = 0; i < ZN; i++) {
+    const x = (k * ZN + i) * DX;
+    let tcY = amp * (Math.sin(x * f1 + p1) * .65 + Math.sin(x * f2 + p2) * .35);
+    if (k === 0 && i < 60) tcY = 0;
+    const tg = gapBase + (type === 'tunnel' ? .8 : 2) * Math.sin(x * f3 + p3);
+    c += clamp(tcY - c, -slope * DX, slope * DX);
+    g += clamp(tg - g, -.4 * DX, .4 * DX);
+    jc = jc * .75 + (r() - .5) * .45; jf = jf * .75 + (r() - .5) * .45;
+    ceilA.push(c + g / 2 + jc); floorA.push(c - g / 2 + jf);
+  }
+  zoneInfo[k] = { type, cycle };
+  /* what lives in this zone */
+  const T = [], used = [], x0 = k * ZL;
+  const free = (x, d = 3.2) => !used.some(u => Math.abs(u - x) < d);
+  const pick = (a = 18, b = ZL - 8) => { for (let t = 0; t < 40; t++) { const x = x0 + a + r() * (b - a); if (free(x)) { used.push(x); return x; } } return null; };
+  if (type === 'pillars') {
+    const open = Math.max(5, 6.6 - cycle * .3);
+    let side = r() < .5 ? 1 : -1;
+    for (let x = x0 + 30; x < x0 + ZL - 16; x += 13 + r() * 4) {
+      const xa = x - 1, xb = x + 1;
+      let lo = 1e9, hi = -1e9; for (let s = xa; s <= xb; s += DX) { lo = Math.min(lo, ceilAt(s)); hi = Math.max(hi, floorAt(s)); }
+      if (side > 0) T.push({ t: 'pillar', fl: true, x0: xa, x1: xb, y0: -80, y1: lo - open });
+      else T.push({ t: 'pillar', fl: false, x0: xa, x1: xb, y0: hi + open, y1: 80 });
+      used.push(x); side = -side;
+    }
+  }
+  const flatten = (arr, x, half, up) => {
+    const i0 = Math.max(0, Math.floor((x - half) / DX)), i1 = Math.min(arr.length - 1, Math.ceil((x + half) / DX));
+    let m = up ? -1e9 : 1e9; for (let i = i0; i <= i1; i++) m = up ? Math.max(m, arr[i]) : Math.min(m, arr[i]);
+    for (let i = i0; i <= i1; i++) arr[i] = m; return m;
+  };
+  const nFuel = type === 'tunnel' ? 4 : 5, nTur = Math.min(7, 3 + cycle), nRock = Math.min(5, (type === 'tunnel' ? 1 : 2) + cycle), nDrone = Math.min(8, (type === 'open' ? 4 : type === 'pillars' ? 2 : 1) + cycle);
+  for (let i = 0; i < nFuel; i++) { const x = pick(18 + i * (ZL - 30) / nFuel, 18 + (i + 1) * (ZL - 30) / nFuel); if (x != null) T.push({ t: 'fuel', x, y: flatten(floorA, x, 1.1, true) + .55 }); }
+  for (let i = 0; i < nTur; i++) { const x = pick(); if (x == null) continue; const up = r() < .5; T.push(up ? { t: 'turret', x, y: flatten(floorA, x, .9, true) + .35, s: 1 } : { t: 'turret', x, y: flatten(ceilA, x, .9, false) - .35, s: -1 }); }
+  for (let i = 0; i < nRock; i++) { const x = pick(); if (x != null) T.push({ t: 'rocket', x, y: flatten(floorA, x, .7, true) + .7 }); }
+  for (let i = 0; i < nDrone; i++) { const x = x0 + 25 + r() * (ZL - 35); T.push({ t: 'drone', x, y: (ceilAt(x) + floorAt(x)) / 2 + (r() - .5) * 3, ph: r() * TAU }); }
+  templates[k] = T;
+  for (const o of T) if (o.t === 'pillar') addPillar(o, k);
+  zonesMade = k + 1;
+}
+
+/* ---------- cave meshes, built in chunks as they come into view ---------- */
+const chunks = new Map(), world = new THREE.Group(); scene.add(world);
+function ribbon(pts, w, mat, z) {
+  const pos = new Float32Array(pts.length * 6), idx = [];
+  for (let i = 0; i < pts.length; i++) {
+    const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)];
+    let nx = -(b[1] - a[1]), ny = b[0] - a[0]; const l = Math.hypot(nx, ny) || 1; nx /= l; ny /= l;
+    pos.set([pts[i][0] + nx * w / 2, pts[i][1] + ny * w / 2, z, pts[i][0] - nx * w / 2, pts[i][1] - ny * w / 2, z], i * 6);
+    if (i) idx.push(i * 2 - 2, i * 2 - 1, i * 2, i * 2 - 1, i * 2 + 1, i * 2);
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setIndex(idx);
+  return new THREE.Mesh(g, mat);
+}
+const edgeMats = {}, glowMats = {};
+for (const t of TYPES) { edgeMats[t] = new THREE.MeshBasicMaterial({ color: new THREE.Color(ZCOL[t]).lerp(new THREE.Color(0xffffff), .35), side: THREE.DoubleSide }); glowMats[t] = addMat(ZCOL[t], .28); }
+function buildChunk(j) {
+  const g = new THREE.Group(), x0 = j * CH, i0 = Math.round(x0 / DX), i1 = Math.min(ceilA.length - 1, i0 + CH / DX);
+  const type = zoneInfo[Math.floor(x0 / ZL)].type;
+  const top = [], bot = [];
+  for (let i = i0; i <= i1; i++) { top.push([i * DX, ceilA[i]]); bot.push([i * DX, floorA[i]]); }
+  const cs = new THREE.Shape(); cs.moveTo(top[0][0], 90); for (const p of top) cs.lineTo(p[0], p[1]); cs.lineTo(top[top.length - 1][0], 90);
+  const fs = new THREE.Shape(); fs.moveTo(bot[0][0], -90); for (const p of bot) fs.lineTo(p[0], p[1]); fs.lineTo(bot[bot.length - 1][0], -90);
+  for (const sh of [cs, fs]) { const m = new THREE.Mesh(new THREE.ShapeGeometry(sh), rockMat); m.position.z = -.4; g.add(m); }
+  /* the glowing edges reach one sample past each end so neighbouring chunks join without a notch */
+  const ext = (arr, pts) => { const out = pts.slice(); if (i0 > 0) out.unshift([(i0 - 1) * DX, arr[i0 - 1]]); if (i1 + 1 < arr.length) out.push([(i1 + 1) * DX, arr[i1 + 1]]); return out; };
+  for (const pts of [ext(ceilA, top), ext(floorA, bot)]) { g.add(ribbon(pts, 1.1, glowMats[type], -.1)); g.add(ribbon(pts, .16, edgeMats[type], 0)); }
+  /* strata lines inside the rock */
+  for (const [pts, dir] of [[top, 1], [bot, -1]]) for (const d of [1.6, 3.8]) g.add(ribbon(pts.filter((_, i) => i % 2 === 0).map(([x, y]) => [x, y + dir * d]), .07, glowMats[type], -.3));
+  world.add(g); chunks.set(j, g);
+}
+function syncChunks() {
+  const a = Math.floor((camL - 4) / CH), b = Math.floor((camL + view.w + 4) / CH);
+  for (let j = a; j <= b; j++) if (j >= 0 && !chunks.has(j) && (j + 1) * CH / DX < ceilA.length) buildChunk(j);
+  for (const [j, g] of chunks) if (j < a - 1 || j > b + 1) { world.remove(g); g.traverse(o => { if (o.geometry) o.geometry.dispose(); }); chunks.delete(j); }
+}
+/* the far wall and drifting crystals behind the cave */
+const backWall = new THREE.Mesh(new THREE.PlaneGeometry(400, 200), new THREE.MeshBasicMaterial({ color: 0x04060d })); backWall.position.z = -8; scene.add(backWall);
+const BN = 260, bPos = new Float32Array(BN * 3), bCol = new Float32Array(BN * 3), BSPAN = 160;
+for (let i = 0; i < BN; i++) { bPos.set([Math.random() * BSPAN, rnd(-30, 30), rnd(-7.5, -4)], i * 3); tc.set([0x2ef2ff, 0xc04dff, 0x5b8cff][i % 3]).multiplyScalar(rnd(.2, .55)); bCol.set([tc.r, tc.g, tc.b], i * 3); }
+const bGeo = new THREE.BufferGeometry(); bGeo.setAttribute('position', new THREE.BufferAttribute(bPos, 3)); bGeo.setAttribute('color', new THREE.BufferAttribute(bCol, 3));
+const back = new THREE.Points(bGeo, new THREE.PointsMaterial({ size: .5, map: glow, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+back.frustumCulled = false; scene.add(back);
+
+/* ---------- pillars (part of the rock) ---------- */
+const pillars = [];
+function addPillar(o, k) {
+  const h = o.y1 - o.y0, w = o.x1 - o.x0, g = new THREE.Group();
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), rockMat); m.position.z = -.4; g.add(m);
+  const tip = o.fl ? o.y1 : o.y0, base = o.fl ? Math.min(floorAt(o.x0), floorAt(o.x1)) - .6 : Math.max(ceilAt(o.x0), ceilAt(o.x1)) + .6;
+  const edge = [[o.x0, base], [o.x0, tip], [o.x1, tip], [o.x1, base]];
+  for (let y = tip + (o.fl ? -1.4 : 1.4); o.fl ? y > base : y < base; y += o.fl ? -1.4 : 1.4) g.add(ribbon([[o.x0 + .3, y], [o.x1 - .3, y]], .07, glowMats.pillars, -.3));
+  g.add(ribbon(edge, 1, glowMats.pillars, -.1)); g.add(ribbon(edge, .16, edgeMats.pillars, 0));
+  const p = new THREE.Sprite(haloMat(ZCOL.pillars, .5)); p.scale.setScalar(2.4); p.position.set((o.x0 + o.x1) / 2, tip, .1); g.add(p);
+  m.position.x = (o.x0 + o.x1) / 2; m.position.y = (o.y0 + o.y1) / 2;
+  world.add(g); pillars.push({ ...o, k, g });
+}
+const inPillar = (x, y, pad = 0) => pillars.some(p => x > p.x0 - pad && x < p.x1 + pad && y > p.y0 - pad && y < p.y1 + pad);
+
+/* ---------- things in the cave ---------- */
+const objs = [];
+const geo = {
+  tank: new THREE.CylinderGeometry(.5, .5, 1.1, 16), dome: new THREE.SphereGeometry(.55, 16, 8, 0, TAU, 0, Math.PI / 2), barrel: new THREE.CylinderGeometry(.09, .09, .8, 8),
+  rocket: new THREE.ConeGeometry(.32, .7, 10), body: new THREE.CylinderGeometry(.24, .28, .9, 10), drone: new THREE.OctahedronGeometry(.55), ring: new THREE.TorusGeometry(.7, .06, 6, 24)
+};
+const fuelLabel = (() => { const c = document.createElement('canvas'); c.width = 128; c.height = 64; const t = new THREE.CanvasTexture(c);
+  const draw = () => { const k = c.getContext('2d'); k.clearRect(0, 0, 128, 64); k.font = '700 38px "Chakra Petch", system-ui, sans-serif'; k.textAlign = 'center'; k.textBaseline = 'middle'; k.fillStyle = '#04070d'; k.fillText('FUEL', 64, 34); t.needsUpdate = true; };
+  draw(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(draw); return t; })();
+function makeObj(o, k) {
+  const g = new THREE.Group(); g.position.set(o.x, o.y, 0);
+  const ob = { t: o.t, x: o.x, y: o.y, k, g, alive: true, r: .6, s: o.s || 1, cd: rnd(.8, 2.2), vy: 0, fly: false, ph: o.ph || 0, by: o.y, trig: rnd(2.5, 7) };
+  if (o.t === 'fuel') {
+    const m = new THREE.Mesh(geo.tank, new THREE.MeshStandardMaterial({ color: 0xffc94a, emissive: 0xffc94a, emissiveIntensity: .55, roughness: .4 }));
+    const lab = new THREE.Mesh(new THREE.PlaneGeometry(1, .5), new THREE.MeshBasicMaterial({ map: fuelLabel, transparent: true })); lab.position.z = .52;
+    const h = new THREE.Sprite(haloMat(0xffc94a, .45)); h.scale.setScalar(2.8);
+    g.add(m, lab, h); ob.r = .65;
+  } else if (o.t === 'turret') {
+    const d = new THREE.Mesh(geo.dome, solid(0xff3d7f, .8)); d.rotation.x = 0; if (ob.s < 0) d.rotation.z = Math.PI;
+    const piv = new THREE.Group(); const b = new THREE.Mesh(geo.barrel, solid(0xff9ec0, .9)); b.position.y = .4; piv.add(b); piv.position.y = .15 * ob.s;
+    const h = new THREE.Sprite(haloMat(0xff3d7f, .35)); h.scale.setScalar(2.2);
+    g.add(d, piv, h); ob.piv = piv; ob.r = .6;
+  } else if (o.t === 'rocket') {
+    const b = new THREE.Mesh(geo.body, solid(0xffb02e, .6)); const n = new THREE.Mesh(geo.rocket, solid(0xffe0a0, .8)); n.position.y = .8;
+    const f = new THREE.Sprite(haloMat(0xff7a2e, 0)); f.scale.set(.8, 1.6, 1); f.position.y = -.8;
+    g.add(b, n, f); ob.flame = f; ob.r = .45;
+  } else if (o.t === 'drone') {
+    const m = new THREE.Mesh(geo.drone, new THREE.MeshStandardMaterial({ color: 0x2a0f40, emissive: 0xc04dff, emissiveIntensity: .7, roughness: .3, metalness: .5, flatShading: true }));
+    const ring = new THREE.Mesh(geo.ring, new THREE.MeshBasicMaterial({ color: 0xe0b0ff }));
+    const h = new THREE.Sprite(haloMat(0xc04dff, .4)); h.scale.setScalar(2.6);
+    g.add(m, ring, h); ob.m = m; ob.ring = ring; ob.r = .6;
+  }
+  world.add(g); objs.push(ob); return ob;
+}
+function dropObj(o) { o.alive = false; world.remove(o.g); }
+function resetZoneObjects(fromK) {
+  for (const o of objs) if (o.k >= fromK || o.x < camL - 6) world.remove(o.g);
+  for (let i = objs.length - 1; i >= 0; i--) if (objs[i].k >= fromK || !objs[i].alive || objs[i].x < camL - 6) objs.splice(i, 1);
+  for (let k = fromK; k < zonesMade; k++) for (const o of templates[k]) if (o.t !== 'pillar') makeObj(o, k);
+}
+
+/* ---------- ship ---------- */
+const ship = { x: 0, y: 0, rx: 4, vx: 0, vy: 0, inv: 0, alive: true };
+const shipG = new THREE.Group(); world.add(shipG);
+{
+  const sh = new THREE.Shape(); sh.moveTo(1, 0); sh.lineTo(-.7, .5); sh.lineTo(-.4, 0); sh.lineTo(-.7, -.5); sh.lineTo(1, 0);
+  const g = new THREE.ExtrudeGeometry(sh, { depth: .3, bevelEnabled: true, bevelThickness: .05, bevelSize: .05, bevelSegments: 1 }); g.translate(0, 0, -.15);
+  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0xdffeff, emissive: 0x2ef2ff, emissiveIntensity: .6, roughness: .3, metalness: .3 }));
+  const e = new THREE.LineSegments(new THREE.EdgesGeometry(g, 30), new THREE.LineBasicMaterial({ color: 0x2ef2ff }));
+  const h = new THREE.Sprite(haloMat(0x2ef2ff, .35)); h.scale.setScalar(3);
+  shipG.add(m, e, h); shipG.userData.mat = m.material;
+}
+const flame = new THREE.Sprite(haloMat(0xffb02e, .9)); flame.position.set(-.75, 0, 0); shipG.add(flame);
+
+/* shots */
+const bullets = [], bombs = [], eshots = [];
+const bulletGeo = new THREE.BoxGeometry(.6, .1, .1), bombGeo = new THREE.SphereGeometry(.2, 10, 8), eshotGeo = new THREE.SphereGeometry(.22, 10, 8);
+const bulletMat = new THREE.MeshBasicMaterial({ color: 0xdffeff }), bombMat = new THREE.MeshBasicMaterial({ color: 0xffc94a }), eshotMat = new THREE.MeshBasicMaterial({ color: 0xff7ab0 });
+function shotMesh(geo, mat, halo, size) { const g = new THREE.Group(); g.add(new THREE.Mesh(geo, mat)); const h = new THREE.Sprite(haloMat(halo, .6)); h.scale.setScalar(size); g.add(h); world.add(g); return g; }
+function clearShots() { for (const a of [bullets, bombs, eshots]) { for (const s of a) world.remove(s.g); a.length = 0; } }
+
+/* particles */
+const PN = 1400, pPos = new Float32Array(PN * 3).fill(9999), pCol = new Float32Array(PN * 3), pBase = new Float32Array(PN * 3), pVel = new Float32Array(PN * 2), pLife = new Float32Array(PN), pMax = new Float32Array(PN);
+const pGeo = new THREE.BufferGeometry();
+pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3)); pGeo.setAttribute('color', new THREE.BufferAttribute(pCol, 3));
+const parts = new THREE.Points(pGeo, new THREE.PointsMaterial({ size: .45, map: glow, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+parts.frustumCulled = false; world.add(parts);
+let pNext = 0;
+function emit(x, y, vx, vy, color, life) { const i = pNext; pNext = (pNext + 1) % PN; tc.set(color); pPos.set([x, y, .2], i * 3); pVel.set([vx, vy], i * 2); pBase.set([tc.r, tc.g, tc.b], i * 3); pLife[i] = pMax[i] = life; }
+function burst(x, y, color, n, spd) { if (reduce) n = Math.ceil(n / 3); for (let k = 0; k < n; k++) { const a = Math.random() * TAU, v = spd * rnd(.2, 1); emit(x, y, Math.cos(a) * v, Math.sin(a) * v, color, rnd(.35, .8)); } }
+function updateParts(dt) {
+  const damp = Math.exp(-dt * 2.5);
+  for (let i = 0; i < PN; i++) {
+    if (pLife[i] <= 0) continue;
+    pLife[i] -= dt; const j = i * 3, v = i * 2;
+    if (pLife[i] <= 0) { pPos[j] = 9999; continue; }
+    pVel[v] *= damp; pVel[v + 1] = pVel[v + 1] * damp - 4 * dt;
+    pPos[j] += pVel[v] * dt; pPos[j + 1] += pVel[v + 1] * dt;
+    const f = Math.min(1, pLife[i] / pMax[i] * 1.6);
+    pCol[j] = pBase[j] * f; pCol[j + 1] = pBase[j + 1] * f; pCol[j + 2] = pBase[j + 2] * f;
+  }
+  pGeo.attributes.position.needsUpdate = true; pGeo.attributes.color.needsUpdate = true;
+}
+
+/* ---------- state ---------- */
+let phase = 'fly', phaseT = 0, demo = true, paused = false, t = 0, msgT = 0;
+let score = 0, lives = LIVES, level = 1, fuel = TANK, camL = 0, camY = 0, scroll = 7, fireCD = 0, bombCD = 0, lowWarned = false, shake = 0;
+let stats = { tanks: 0, kills: 0, zones: 0 };
+const view = { w: 40, h: 24 };
+const input = { x: 0, y: 0, fire: false };
+const keys = {};
+const touch = { id: null, lx: 0, ly: 0, tx: 0, ty: 0 };
+
+/* ---------- audio ---------- */
+let ac = null, muted = false, noiseBuf = null;
+function audio() {
+  if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; } }
+  if (ac.state === 'suspended') ac.resume().catch(() => {});
+}
+function tone(f, dur, type = 'square', vol = .1, slide = 0, delay = 0) {
+  if (!ac || muted || demo) return;
+  const t0 = ac.currentTime + delay, o = ac.createOscillator(), g = ac.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, t0);
+  if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, f * slide), t0 + dur);
+  g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(.0001, t0 + dur);
+  o.connect(g).connect(ac.destination); o.start(t0); o.stop(t0 + dur + .02);
+}
+function noise(dur, vol, f = 1800) {
+  if (!ac || muted || demo) return;
+  if (!noiseBuf) { noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+  const t0 = ac.currentTime, s = ac.createBufferSource(), fl = ac.createBiquadFilter(), g = ac.createGain();
+  s.buffer = noiseBuf; fl.type = 'lowpass'; fl.frequency.setValueAtTime(f, t0); fl.frequency.exponentialRampToValueAtTime(60, t0 + dur);
+  g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(.0001, t0 + dur);
+  s.connect(fl).connect(g).connect(ac.destination); s.start(t0); s.stop(t0 + dur + .02);
+}
+const sfx = {
+  shoot: () => tone(1300, .05, 'square', .025, .6),
+  bomb: () => tone(600, .25, 'triangle', .04, .4),
+  boom: () => { noise(.35, .14, 1400); tone(90, .3, 'sine', .1, .5); },
+  fuel: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, .09, 'triangle', .07, 0, i * .05)),
+  zap: () => tone(400, .12, 'sawtooth', .03, .5),
+  launch: () => { noise(.5, .07, 900); tone(160, .5, 'sawtooth', .04, 3); },
+  low: () => [880, 660, 880].forEach((f, i) => tone(f, .1, 'square', .06, 0, i * .14)),
+  zone: () => [392, 523, 659, 784, 1047].forEach((f, i) => tone(f, .12, 'square', .06, 0, i * .08)),
+  die: () => { noise(.9, .2, 2000); tone(220, .8, 'sawtooth', .1, .2); },
+  end: () => [392, 330, 262, 196].forEach((f, i) => tone(f, .3, 'triangle', .1, 0, i * .18))
+};
+
+/* ---------- rules ---------- */
+function addScore(n) { if (!demo) score += n; }
+const zoneOf = x => Math.max(0, Math.floor(x / ZL));
+function ensureZones() { while (zonesMade * ZL < camL + view.w + 80) { const k = zonesMade; genZone(k); for (const o of templates[k]) if (o.t !== 'pillar') makeObj(o, k); } }
+function respawn() {
+  const k = level - 1;
+  camL = k * ZL; ship.rx = 4; ship.x = camL + ship.rx; ship.y = (ceilAt(ship.x + 4) + floorAt(ship.x + 4)) / 2; ship.vx = ship.vy = 0;
+  camY = (ceilAt(camL + view.w / 2) + floorAt(camL + view.w / 2)) / 2;
+  fuel = TANK; lowWarned = false; ship.inv = 2.2; ship.alive = true; phase = 'fly'; phaseT = 0;
+  scroll = Math.min(13, 6.5 + .55 * (level - 1));
+  clearShots(); ensureZones(); resetZoneObjects(k);
+  for (let i = pillars.length - 1; i >= 0; i--) if (pillars[i].k < k - 1) { world.remove(pillars[i].g); pillars.splice(i, 1); }
+  touch.tx = ship.rx; touch.ty = ship.y;
+}
+function die(why) {
+  if (!ship.alive || ship.inv > 0) return;
+  ship.alive = false; phase = 'dead'; phaseT = 0; shake = 1;
+  burst(ship.x, ship.y, 0x2ef2ff, 70, 12); burst(ship.x, ship.y, 0xffb02e, 40, 8); sfx.die();
+  if (!demo) { lives--; msg(lives > 0 ? 'Ship lost' : 'Last ship lost', why, 1.6, 0xff3d7f); }
+}
+function kill(o, pts, color) {
+  dropObj(o); addScore(pts); stats.kills += demo ? 0 : 1;
+  burst(o.x, o.y, color, 30, 9); sfx.boom();
+}
+function hitObj(o, bomb) {
+  if (o.t === 'fuel') { dropObj(o); addScore(150); if (!demo) stats.tanks++; fuel = Math.min(TANK, fuel + REFILL); lowWarned = fuel < TANK * .25 && lowWarned; burst(o.x, o.y, 0xffc94a, 34, 9); sfx.fuel(); if (!demo) msg('', `+${REFILL} fuel`, .6, 0xffc94a); }
+  else if (o.t === 'turret') kill(o, 300, 0xff3d7f);
+  else if (o.t === 'rocket') kill(o, o.fly ? 400 : 200, 0xffb02e);
+  else if (o.t === 'drone') kill(o, 250, 0xc04dff);
+}
+function zoneClear() {
+  const k = level - 1, bonus = 1000 * level + Math.round(fuel) * 10;
+  if (!demo) { score += bonus; stats.zones++; msg(`Zone ${level} clear`, `+${bonus.toLocaleString()} · Next: ${ZNAME[zoneInfo[k + 1].type]}`, 2, ZCOL[zoneInfo[k + 1].type]); sfx.zone(); }
+  level++; scroll = Math.min(13, 6.5 + .55 * (level - 1));
+  for (let i = pillars.length - 1; i >= 0; i--) if (pillars[i].k < k) { world.remove(pillars[i].g); pillars.splice(i, 1); }
+}
+const wallHit = (x, y) => y > ceilAt(x) || y < floorAt(x) || inPillar(x, y);
+const shipPts = () => [[ship.x + .95, ship.y], [ship.x - .65, ship.y + .45], [ship.x - .65, ship.y - .45], [ship.x + .2, ship.y + .25], [ship.x + .2, ship.y - .25]];
+
+/* ---------- demo pilot ---------- */
+function demoThink() {
+  let lo = -1e9, hi = 1e9;
+  for (let x = ship.x + 1; x <= ship.x + 8; x += .5) { lo = Math.max(lo, floorAt(x)); hi = Math.min(hi, ceilAt(x)); }
+  for (const p of pillars) if (p.x1 > ship.x - .8 && p.x0 < ship.x + 7) { if (p.fl) lo = Math.max(lo, p.y1); else hi = Math.min(hi, p.y0); }
+  let ty = (lo + hi) / 2;
+  for (const s of eshots) { const dx = s.x - ship.x, dy = s.y - ship.y; if (Math.abs(dx) < 4 && Math.abs(dy) < 1.6) ty += dy > 0 ? -1.5 : 1.5; }
+  for (const o of objs) if (o.alive && (o.t === 'drone' || (o.t === 'rocket' && o.fly))) { const dx = o.x - ship.x, dy = o.y - ship.y; if (dx > -1.5 && dx < 5 && Math.abs(dy) < 2.2) ty += dy > 0 ? -2.4 : 2.4; }
+  ty = clamp(ty, lo + .9, hi - .9);
+  input.y = clamp((ty - ship.y) * .9, -1, 1);
+  input.x = clamp((view.w * .26 - ship.rx) * .4, -1, 1);
+  input.fire = true;
+}
+
+/* ---------- update ---------- */
+function update(dt) {
+  t += dt; phaseT += dt;
+  if (msgT > 0 && (msgT -= dt) <= 0) $('#msg').classList.remove('on');
+  shake *= Math.exp(-dt * 6);
+  if (phase === 'over') return;
+  if (phase === 'dead') {
+    if (phaseT > 1.7) { if (demo) newWorld(); else if (lives > 0) respawn(); else return gameOver(); }
+    updateWorld(dt, false); return;
+  }
+  if (demo) demoThink(); else readInput();
+  /* fly */
+  const out = fuel <= 0;
+  const ix = out ? 0 : input.x, iy = out ? 0 : input.y;
+  ship.vx += (ix * 9 - ship.vx) * Math.min(1, dt * 9);
+  ship.vy += (iy * 11 - ship.vy) * Math.min(1, dt * 10);
+  if (out) ship.vy = Math.max(-9, ship.vy - 14 * dt);
+  camL += scroll * dt;
+  ship.rx = clamp(ship.rx + ship.vx * dt, 1.5, view.w * .62);
+  ship.x = camL + ship.rx;
+  ship.y = clamp(ship.y + ship.vy * dt, camY - view.h / 2 + 1, camY + view.h / 2 - 1);
+  ship.inv = Math.max(0, ship.inv - dt);
+  if (!demo) {
+    fuel = Math.max(0, fuel - BURN * dt);
+    if (fuel < TANK * .25 && !lowWarned) { lowWarned = true; msg('Low fuel', 'Shoot a fuel tank', 1.4, 0xffc94a); sfx.low(); }
+    if (fuel <= 0 && !out) msg('Out of fuel', '', 1.4, 0xff3d7f);
+  }
+  /* fire: shots ahead and bombs below */
+  fireCD -= dt; bombCD -= dt;
+  if (input.fire && !out) {
+    if (fireCD <= 0) { fireCD = .13; const g = shotMesh(bulletGeo, bulletMat, 0x2ef2ff, 1); bullets.push({ x: ship.x + 1, y: ship.y, vx: scroll + 30, life: .8, g }); sfx.shoot(); }
+    if (bombCD <= 0 && bombs.length < 2) { bombCD = .5; const g = shotMesh(bombGeo, bombMat, 0xffc94a, 1.3); bombs.push({ x: ship.x - .2, y: ship.y - .4, vx: scroll + 2.5, vy: -1, g }); sfx.bomb(); }
+  }
+  /* the cave */
+  for (const p of shipPts()) if (wallHit(p[0], p[1])) { if (ship.inv > 0) { ship.y = clamp(ship.y, floorAt(ship.x) + .6, ceilAt(ship.x) - .6); } else { die(out ? 'Out of fuel' : 'Hit the rock'); break; } }
+  /* zones */
+  if (ship.alive && ship.x >= level * ZL) zoneClear();
+  updateWorld(dt, true);
+}
+function updateWorld(dt, live) {
+  ensureZones();
+  /* camera height follows the cave */
+  let sum = 0, n = 0; for (let x = camL; x <= camL + view.w; x += 2) { sum += (ceilAt(x) + floorAt(x)) / 2; n++; }
+  camY += (sum / n - camY) * Math.min(1, dt * 1.5);
+  const L = camL - 2, R = camL + view.w + 2;
+  /* objects */
+  for (const o of objs) {
+    if (!o.alive || o.x < L || o.x > R + 6) continue;
+    if (o.t === 'turret' && live) {
+      const dx = ship.x - o.x, dy = ship.y - o.y;
+      o.piv.rotation.z = clamp(Math.atan2(dy, dx) - Math.PI / 2 * o.s, -1.3, 1.3);
+      if (dy * o.s > 0 && o.x < R - 2 && Math.hypot(dx, dy) < 24 && (o.cd -= dt) <= 0) {
+        o.cd = rnd(1.5, 2.6) / (1 + .08 * (level - 1));
+        const d = Math.hypot(dx, dy) || 1, sp = Math.min(12, 6.5 + .35 * level);
+        const g = shotMesh(eshotGeo, eshotMat, 0xff3d7f, 1.2);
+        eshots.push({ x: o.x, y: o.y + .5 * o.s, vx: dx / d * sp, vy: dy / d * sp, g, life: 5 }); sfx.zap();
+      }
+    } else if (o.t === 'rocket') {
+      if (!o.fly && live && o.x - ship.x < o.trig && o.x - ship.x > -2) { o.fly = true; o.flame.material.opacity = .9; sfx.launch(); }
+      if (o.fly) { o.vy = Math.min(17, o.vy + 22 * dt); o.y += o.vy * dt; emit(o.x + rnd(-.15, .15), o.y - .7, rnd(-1, 1), -rnd(2, 5), 0xffb02e, .4); if (o.y > ceilAt(o.x) - .6) { burst(o.x, o.y, 0xffb02e, 24, 7); dropObj(o); if (o.x < R) sfx.boom(); continue; } }
+    } else if (o.t === 'drone') {
+      o.ph += dt; o.x -= 1.2 * dt;
+      if (live) o.by += clamp(ship.y - o.by, -1, 1) * 1.4 * dt;
+      o.by = clamp(o.by, floorAt(o.x) + 1, ceilAt(o.x) - 1);
+      o.y = o.by + Math.sin(o.ph * 2.2) * .7;
+      o.m.rotation.y += dt * 2; o.ring.rotation.x = Math.sin(o.ph) * .8; o.ring.rotation.y += dt * 3;
+    }
+    o.g.position.set(o.x, o.y, 0);
+    if (live && ship.alive && Math.hypot(o.x - ship.x, o.y - ship.y) < o.r + .55) { if (ship.inv <= 0) { hitObj(o); die(o.t === 'fuel' ? 'Flew into a fuel tank' : o.t === 'turret' ? 'Hit a turret' : o.t === 'rocket' ? 'Hit by a rocket' : 'Hit a drone'); } }
+  }
+  for (let i = objs.length - 1; i >= 0; i--) if (!objs[i].alive || objs[i].x < camL - 8) { if (objs[i].alive) world.remove(objs[i].g); objs.splice(i, 1); }
+  /* your shots */
+  for (let i = bullets.length - 1; i >= 0; i--) {
+    const b = bullets[i]; b.x += b.vx * dt; b.life -= dt; let gone = b.life <= 0 || b.x > R + 2;
+    if (!gone && wallHit(b.x, b.y)) { gone = true; burst(b.x, b.y, 0x9ff8ff, 5, 4); }
+    if (!gone) for (const o of objs) if (o.alive && Math.abs(o.x - b.x) < o.r + .3 && Math.abs(o.y - b.y) < o.r + .15) { hitObj(o); gone = true; break; }
+    if (gone) { world.remove(b.g); bullets.splice(i, 1); } else b.g.position.set(b.x, b.y, 0);
+  }
+  for (let i = bombs.length - 1; i >= 0; i--) {
+    const b = bombs[i]; b.vy -= 18 * dt; b.vx += (scroll - b.vx) * dt * .5; b.x += b.vx * dt; b.y += b.vy * dt; let boom = wallHit(b.x, b.y) || b.y < camY - view.h;
+    if (!boom) for (const o of objs) if (o.alive && Math.hypot(o.x - b.x, o.y - b.y) < o.r + .25) { boom = true; break; }
+    if (boom) {
+      burst(b.x, b.y, 0xffc94a, 18, 6); if (b.x < R) sfx.boom();
+      for (const o of objs) if (o.alive && Math.hypot(o.x - b.x, o.y - b.y) < o.r + 1.3) hitObj(o, true);
+      world.remove(b.g); bombs.splice(i, 1);
+    } else b.g.position.set(b.x, b.y, 0);
+  }
+  for (let i = eshots.length - 1; i >= 0; i--) {
+    const s = eshots[i]; s.x += s.vx * dt; s.y += s.vy * dt; s.life -= dt;
+    let gone = s.life <= 0 || s.x < L - 4 || wallHit(s.x, s.y);
+    if (!gone && live && ship.alive && Math.hypot(s.x - ship.x, s.y - ship.y) < .7) { gone = true; die('Hit by turret fire'); }
+    if (gone) { world.remove(s.g); eshots.splice(i, 1); } else s.g.position.set(s.x, s.y, 0);
+  }
+}
+
+/* ---------- render ---------- */
+function render(dt) {
+  syncChunks();
+  shipG.visible = ship.alive && (ship.inv <= 0 || Math.floor(t * 10) % 2 === 0);
+  shipG.position.set(ship.x, ship.y, 0); shipG.rotation.z = clamp(ship.vy * .03, -.35, .35); shipG.rotation.x = -ship.vy * .03;
+  const thrust = fuel > 0 ? .7 + Math.max(0, ship.vx) * .06 + Math.random() * .25 : 0;
+  flame.scale.set(1.2 * thrust + .1, .6 * thrust + .1, 1); flame.material.opacity = fuel > 0 ? .9 : 0;
+  if (dt && ship.alive && fuel > 0 && Math.random() < .6) emit(ship.x - .8, ship.y + rnd(-.1, .1), -rnd(3, 6), rnd(-.5, .5), 0xffb02e, .25);
+  /* crystals in the far wall wrap around as the cave moves */
+  for (let i = 0; i < BN; i++) { const j = i * 3; if (bPos[j] < camL - 30) bPos[j] += BSPAN; else if (bPos[j] > camL + BSPAN - 30) bPos[j] -= BSPAN; }
+  bGeo.attributes.position.needsUpdate = true;
+  backWall.position.set(camL + view.w / 2, camY, -8);
+  updateParts(dt);
+  const d = view.h / 2 / Math.tan(THREE.MathUtils.degToRad(20));
+  camera.position.set(camL + view.w / 2, camY, d); camera.lookAt(camL + view.w / 2, camY, 0);
+  if (shake > .02 && !reduce) { camera.position.x += (Math.random() - .5) * shake; camera.position.y += (Math.random() - .5) * shake; }
+  hud();
+  renderer.render(scene, camera);
+}
+const hudC = {};
+function setText(id, v) { if (hudC[id] !== v) { hudC[id] = v; $(id).textContent = v; } }
+function hud() {
+  $('#touchHint').hidden = !(touchUI && !demo && phase === 'fly' && touch.id == null && phaseT < 6);
+  if (demo) return;
+  setText('#score', score.toLocaleString());
+  const k = level - 1, zt = zoneInfo[k] ? ZNAME[zoneInfo[k].type] : '';
+  setText('#zone', `Zone ${level} · ${zt}`);
+  const f = Math.round(fuel) / TANK;
+  if (hudC.fuel !== f) { hudC.fuel = f; $('#fuel i').style.transform = `scaleX(${f})`; $('#fuel').classList.toggle('low', fuel < TANK * .25); $('#fuel').setAttribute('aria-label', `Fuel ${Math.round(f * 100)}%`); }
+  if (hudC.lives !== lives) { hudC.lives = lives; $('#lives').innerHTML = '<i></i>'.repeat(Math.max(0, lives)); $('#lives').setAttribute('aria-label', `${lives} ship${lives === 1 ? '' : 's'} left`); }
+}
+function msg(title, sub, dur, color) {
+  $('#msgT').textContent = title; $('#msgS').textContent = sub || '';
+  $('#msg').style.setProperty('--mc', '#' + new THREE.Color(color || 0x2ef2ff).getHexString());
+  $('#msg').classList.add('on'); msgT = dur;
+}
+
+/* ---------- view size ---------- */
+function fit() {
+  const w = innerWidth, h = innerHeight, a = w / h;
+  renderer.setSize(w, h, false);
+  camera.aspect = a; camera.updateProjectionMatrix();
+  view.h = 24; view.w = view.h * a;
+  if (view.w < 22) { view.w = 22; view.h = view.w / a; }
+}
+addEventListener('resize', fit);
+
+/* ---------- flow ---------- */
+const menu = $('#menu'), pauseOv = $('#pause'), overOv = $('#over'), scoresOv = $('#scores'), pauseBtn = $('#pauseBtn');
+$('#tkeys').hidden = !touchUI; $('#kkeys').hidden = touchUI;
+function showGameUI(on) { pauseBtn.hidden = $('#hud').hidden = !on; for (const k in hudC) delete hudC[k]; }
+function clearParts() { pLife.fill(0); pPos.fill(9999); pGeo.attributes.position.needsUpdate = true; }
+function clearInput() { input.x = input.y = 0; input.fire = false; for (const k in keys) keys[k] = false; touch.id = null; }
+function newWorld() {
+  for (const [, g] of chunks) world.remove(g); chunks.clear();
+  for (const o of objs) world.remove(o.g); objs.length = 0;
+  for (const p of pillars) world.remove(p.g); pillars.length = 0;
+  ceilA = []; floorA = []; zoneInfo = []; templates = []; zonesMade = 0; seed = (Math.random() * 1e9) | 0;
+  clearShots(); clearParts();
+  level = 1; lives = LIVES; camL = 0;
+  genZone(0); genZone(1);
+  respawn();
+}
+function start() {
+  audio(); demo = false; paused = false; clearInput();
+  score = 0; lastId = null; stats = { tanks: 0, kills: 0, zones: 0 };
+  menu.hidden = pauseOv.hidden = overOv.hidden = scoresOv.hidden = true; showGameUI(true);
+  newWorld(); ship.inv = 1.5;
+  msg('Zone 1', touchUI ? 'Drag to steer · you fire while touching' : 'Arrows to fly · hold Space to fire', 2, 0x2ef2ff);
+}
+function toMenu() {
+  demo = true; paused = false; clearInput();
+  pauseOv.hidden = overOv.hidden = scoresOv.hidden = true; menu.hidden = false; showGameUI(false);
+  $('#msg').classList.remove('on');
+  newWorld(); $('#start').focus();
+}
+function togglePause(force) {
+  if (demo || phase === 'over') return;
+  paused = force != null ? force : !paused;
+  pauseOv.hidden = !paused;
+  if (paused) { clearInput(); $('#resume').focus(); }
+}
+function gameOver() {
+  phase = 'over';
+  $('#final').textContent = `You reached zone ${level}.`;
+  $('#bd').innerHTML = `<span>Zones cleared</span><b>${esc(fmt(stats.zones))}</b><span>Fuel tanks</span><b>${esc(fmt(stats.tanks))}</b><span>Targets destroyed</span><b>${esc(fmt(stats.kills))}</b><span class="tot">Score</span><b class="tot">${esc(fmt(score))}</b>`;
+  scoreGame();
+  overOv.hidden = false; showGameUI(false);
+  if (!$('#saveForm').hidden && !touchUI) $('#nameIn').focus(); else $('#again').focus();
+  sfx.end();
+}
+
+/* ---------- leaderboard (kept in this browser; falls back to memory if storage is blocked) ---------- */
+const HS_KEY = 'neonCavernScores', HS_MAX = 10;
+let memScores = [], lastId = null, scoresFrom = 'menu', saved = false;
+const fmt = n => n.toLocaleString();
+const esc = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+function loadScores() {
+  try {
+    const a = JSON.parse(localStorage.getItem(HS_KEY) || '[]');
+    if (Array.isArray(a)) return a.filter(e => e && Number.isFinite(e.s)).slice(0, HS_MAX);
+  } catch (e) {}
+  return memScores.slice();
+}
+function storeScores(a) { memScores = a.slice(); try { localStorage.setItem(HS_KEY, JSON.stringify(a)); } catch (e) {} }
+function rankFor(total) {
+  if (total <= 0) return 0;
+  const a = loadScores(), i = a.findIndex(e => total > e.s), r = (i < 0 ? a.length : i) + 1;
+  return r <= HS_MAX ? r : 0;
+}
+function renderBoard() {
+  const a = loadScores();
+  $('#reset').hidden = !a.length; $('#confirmReset').hidden = true;
+  $('#board').innerHTML = a.length ? `<table class="tbl"><thead><tr><th class="n">#</th><th>Name</th><th class="n">Score</th><th>Reached</th><th>Date</th></tr></thead><tbody>${
+    a.map((e, i) => `<tr class="${e.id === lastId ? 'me' : ''}"><td class="n">${i + 1}</td><td class="nm">${esc(e.n)}</td><td class="n">${esc(fmt(e.s))}</td><td>Zone ${esc(Math.max(1, e.w | 0))}</td><td>${esc(new Date(e.t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }))}</td></tr>`).join('')
+  }</tbody></table>` : '<p class="empty">No scores yet. Play a game to get on the board.</p>';
+}
+function showScores(from) {
+  scoresFrom = from; renderBoard();
+  menu.hidden = overOv.hidden = true; scoresOv.hidden = false; scoresOv.scrollTop = 0; $('#back').focus({ preventScroll: true });
+}
+function hideScores() { scoresOv.hidden = true; (scoresFrom === 'over' ? overOv : menu).hidden = false; }
+function saveScore(e) {
+  e.preventDefault();
+  if (saved || !score) return;
+  const name = $('#nameIn').value.trim().slice(0, 12) || 'Player';
+  S.name = name; savePrefs();
+  const entry = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), n: name, s: score, w: level, t: Date.now() };
+  const a = loadScores(), i = a.findIndex(x => entry.s > x.s);
+  a.splice(i < 0 ? a.length : i, 0, entry);
+  storeScores(a.slice(0, HS_MAX));
+  saved = true; lastId = entry.id;
+  $('#saveForm').hidden = true;
+  const note = $('#rankNote'); note.hidden = false;
+  note.textContent = `Saved as ${name}, #${(i < 0 ? a.length - 1 : i) + 1} on this device.`;
+  $('#nameIn').blur();
+  showScores('over');
+}
+function scoreGame() {
+  const form = $('#saveForm'), note = $('#rankNote');
+  form.hidden = note.hidden = true; saved = false;
+  const r = rankFor(score);
+  if (r) {
+    $('#newRank').textContent = r === 1 ? 'New best score on this device' : `New high score: #${r}`;
+    $('#nameIn').value = S.name || '';
+    form.hidden = false;
+  } else {
+    const a = loadScores();
+    note.textContent = score > 0 && a.length >= HS_MAX ? `Not in the top 10 this time. 10th place is ${fmt(a[HS_MAX - 1].s)}.` : 'Shoot something to get on the board.';
+    note.hidden = false;
+  }
+}
+
+$('#start').addEventListener('click', start);
+$('#again').addEventListener('click', start);
+$('#resume').addEventListener('click', () => togglePause(false));
+$('#quit1').addEventListener('click', toMenu);
+$('#quit2').addEventListener('click', toMenu);
+$('#hs1').addEventListener('click', () => { audio(); showScores('menu'); });
+$('#hs2').addEventListener('click', () => showScores('over'));
+$('#back').addEventListener('click', hideScores);
+$('#saveForm').addEventListener('submit', saveScore);
+$('#reset').addEventListener('click', () => { $('#reset').hidden = true; $('#confirmReset').hidden = false; $('#noReset').focus(); });
+$('#noReset').addEventListener('click', () => { $('#confirmReset').hidden = true; $('#reset').hidden = false; $('#reset').focus(); });
+$('#yesReset').addEventListener('click', () => { storeScores([]); lastId = null; renderBoard(); $('#back').focus(); });
+const muteBtn = $('#mute');
+function toggleMute() { muted = !muted; muteBtn.textContent = muted ? 'Sound off' : 'Sound on'; }
+muteBtn.addEventListener('click', () => { audio(); toggleMute(); muteBtn.blur(); });
+pauseBtn.addEventListener('click', () => togglePause(true));
+
+const playing = () => !demo && !paused && phase !== 'over';
+function readInput() {
+  if (touch.id != null) {
+    input.x = clamp((touch.tx - ship.rx) / 1.2, -1, 1);
+    input.y = clamp((touch.ty - ship.y) / 1.2, -1, 1);
+    input.fire = true;
+    return;
+  }
+  input.x = (keys.ArrowRight || keys.KeyD ? 1 : 0) - (keys.ArrowLeft || keys.KeyA ? 1 : 0);
+  input.y = (keys.ArrowUp || keys.KeyW ? 1 : 0) - (keys.ArrowDown || keys.KeyS ? 1 : 0);
+  input.fire = !!(keys.Space || keys.KeyJ);
+}
+const GAME_KEYS = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'KeyW', 'KeyA', 'KeyS', 'KeyD', 'Space', 'KeyJ'];
+addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT') return;
+  const game = playing();
+  if (GAME_KEYS.includes(e.code) && (game || e.code !== 'Space' || document.activeElement?.tagName !== 'BUTTON')) e.preventDefault();
+  audio();
+  if (game && GAME_KEYS.includes(e.code)) { keys[e.code] = true; return; }
+  if (e.repeat) return;
+  if (e.code === 'Escape' && !scoresOv.hidden) hideScores();
+  else if (e.code === 'KeyP' || e.code === 'Escape') togglePause();
+  else if (e.code === 'KeyM') toggleMute();
+  else if (e.code === 'Enter' && document.activeElement?.tagName !== 'BUTTON' && (!menu.hidden || !overOv.hidden)) start();
+});
+addEventListener('keyup', e => { keys[e.code] = false; });
+addEventListener('blur', () => { clearInput(); togglePause(true); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) togglePause(true); });
+
+/* touch: drag anywhere and the ship follows the finger's movement */
+canvas.addEventListener('pointerdown', e => {
+  e.preventDefault(); audio();
+  if (!playing() || touch.id != null) return;
+  touch.id = e.pointerId; touch.lx = e.clientX; touch.ly = e.clientY; touch.tx = ship.rx; touch.ty = ship.y;
+  try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+});
+canvas.addEventListener('pointermove', e => {
+  if (e.pointerId !== touch.id) return;
+  const k = view.w / innerWidth * 1.5;
+  touch.tx = clamp(touch.tx + (e.clientX - touch.lx) * k, 1.5, view.w * .62);
+  touch.ty = clamp(touch.ty - (e.clientY - touch.ly) * k, camY - view.h / 2 + 1, camY + view.h / 2 - 1);
+  touch.lx = e.clientX; touch.ly = e.clientY;
+});
+const endTouch = e => { if (e.pointerId !== touch.id) return; touch.id = null; input.x = input.y = 0; input.fire = false; };
+canvas.addEventListener('pointerup', endTouch);
+canvas.addEventListener('pointercancel', endTouch);
+canvas.addEventListener('lostpointercapture', endTouch);
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+document.addEventListener('gesturestart', e => e.preventDefault());
+
+/* ---------- loop ---------- */
+fit(); newWorld();
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(.033, (now - last) / 1000); last = now;
+  if (!paused) update(dt);
+  render(paused ? 0 : dt);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+}
+}
+</script>
+</body>
+</html>
