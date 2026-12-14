@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Studio 7 Arcade | Games &amp; Countdown</title>
-<meta name="description" content="Play Neon Rally, the Neon Coil snake arena, the Rimfall tube shooter, the Space Shooter rock blaster, the Skyguard missile defense game, the Neon Swarm formation shooter, the Shatterline brick breaker, the Neon Labyrinth maze chase, the Lightclaim territory game, the Neon Crossing lane crossing game, the Neon Stack falling blocks game, the Neon Descent gravity lander, the Neon Flip pinball table, the Neon Cavern cave flyer, the Stormydoku logic puzzle and Mexican Train dominoes, or celebrate midnight with a neon 3D New Year's Eve countdown clock and fireworks in the Studio 7 Arcade.">
+<meta name="description" content="Play Neon Rally, the Neon Coil snake arena, the Rimfall tube shooter, the Space Shooter rock blaster, the Skyguard missile defense game, the Neon Swarm formation shooter, the Shatterline brick breaker, the Neon Labyrinth maze chase, the Lightclaim territory game, the Neon Crossing lane crossing game, the Neon Stack falling blocks game, the Neon Descent gravity lander, the Neon Flip pinball table, the Neon Cavern cave flyer, the Neon Relic jungle expedition, the Stormydoku logic puzzle and Mexican Train dominoes, or celebrate midnight with a neon 3D New Year's Eve countdown clock and fireworks in the Studio 7 Arcade.">
 <style>
 :root{color-scheme:dark;--bg:#04070d;--surface:#0a1422;--ink:#e8f6ff;--muted:#a6b9cd;--cyan:#2ef2ff;--pink:#ff3d7f;--line:#29415b}
 *{box-sizing:border-box}
@@ -836,6 +836,85 @@ footer p{margin:0}
         <h3 id="neon-cavern-title">Neon <span>Cavern</span></h3>
         <p class="description">Steer a small ship through a glowing cave that never stops moving and keeps speeding up. Shoot ahead and bomb below, hit the fuel tanks before your tank runs dry, and get past turrets, rising rockets, drifting drones and pillar mazes.</p>
         <a class="play" href="neon-cavern.html">Play Neon Cavern <span aria-hidden="true">&rarr;</span></a>
+      </div>
+    </article>
+    <article class="game" aria-labelledby="neon-relic-title">
+      <div class="preview" aria-hidden="true">
+        <svg viewBox="0 0 480 300" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <filter id="glow15" x="-60%" y="-60%" width="220%" height="220%">
+              <feGaussianBlur stdDeviation="5"/>
+            </filter>
+            <clipPath id="rlClip"><rect x="40" y="20" width="400" height="262"/></clipPath>
+            <linearGradient id="rlSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#05030d"/><stop offset=".7" stop-color="#170c36"/><stop offset="1" stop-color="#0b1a22"/></linearGradient>
+          </defs>
+          <g clip-path="url(#rlClip)">
+          <rect x="40" y="20" width="400" height="262" fill="url(#rlSky)"/>
+          <circle cx="392" cy="58" r="22" fill="#b98cff" opacity=".3" filter="url(#glow15)"/>
+          <circle cx="392" cy="58" r="14" fill="#4a4078"/>
+          <circle cx="392" cy="58" r="17" fill="none" stroke="#ff7ad9" stroke-width="1.2" opacity=".6"/>
+          <g fill="#fff" opacity=".5"><circle cx="90" cy="40" r="1"/><circle cx="250" cy="34" r="1.2"/><circle cx="330" cy="52" r="1"/><circle cx="430" cy="96" r="1"/><circle cx="60" cy="88" r="1"/></g>
+          <path d="M 40 132 L 80 118 L 110 124 L 136 104 L 150 104 L 158 94 L 172 94 L 182 104 L 210 112 L 260 98 L 300 116 L 350 106 L 400 122 L 440 112 V 196 H 40 Z" fill="#0c0722"/>
+          <path d="M 40 132 L 80 118 L 110 124 L 136 104 L 150 104 L 158 94 L 172 94 L 182 104 L 210 112 L 260 98 L 300 116 L 350 106 L 400 122 L 440 112" fill="none" stroke="#b04dff" stroke-width="1.4" opacity=".55"/>
+          <g fill="#07120f"><rect x="64" y="30" width="10" height="166"/><rect x="228" y="44" width="8" height="152"/><rect x="314" y="36" width="10" height="160"/><rect x="420" y="40" width="9" height="156"/></g>
+          <g fill="none" stroke="#3dff9e" stroke-width="1.3" opacity=".55"><path d="M 66 40 V 196 M 72 34 V 196 M 230 50 V 196 M 316 42 V 196 M 322 40 V 196 M 422 46 V 196"/></g>
+          <g fill="none" stroke="#3dff9e" stroke-width="2" stroke-linecap="round" opacity=".8">
+            <path d="M 69 32 Q 46 30 40 52"/><path d="M 69 32 Q 96 22 112 44"/><path d="M 69 32 Q 74 16 96 18"/>
+            <path d="M 232 46 Q 206 38 196 60"/><path d="M 232 46 Q 258 36 272 56"/>
+            <path d="M 319 38 Q 294 28 286 50"/><path d="M 319 38 Q 344 28 360 48"/><path d="M 319 38 Q 318 22 340 22"/>
+            <path d="M 424 42 Q 404 34 396 54"/><path d="M 424 42 Q 440 36 440 50"/>
+          </g>
+          <g fill="none" stroke="#2ef2ff" stroke-width="1.6" stroke-linecap="round" opacity=".55"><path d="M 140 26 Q 120 22 110 40"/><path d="M 140 26 Q 162 20 176 38"/><path d="M 150 30 Q 160 34 164 50"/></g>
+          <rect x="40" y="196" width="400" height="86" fill="#0b0716"/>
+          <rect x="120" y="196" width="78" height="10" fill="#2a0e48"/>
+          <path d="M 120 196 V 206 H 198 V 196" fill="none" stroke="#b04dff" stroke-width="2.4"/>
+          <path d="M 120 199 H 198" stroke="#b04dff" stroke-width="6" opacity=".45" filter="url(#glow15)"/>
+          <rect x="290" y="196" width="92" height="28" fill="#0b4a7a" opacity=".6"/>
+          <path d="M 290 196 V 224 H 382 V 196" fill="none" stroke="#2ebcff" stroke-width="2.4"/>
+          <path d="M 290 200 H 382" stroke="#2ebcff" stroke-width="1.6" opacity=".8"/>
+          <g transform="translate(346 212) rotate(-24)"><path d="M -26 2 L -16 -4 L 4 -6 L 10 -2 L 10 4 L -24 4 Z" fill="#0d2a08" stroke="#9dff3d" stroke-width="2"/><path d="M 10 -2 L 30 -14 L 32 -10 L 12 2" fill="#0d2a08" stroke="#c8ff6a" stroke-width="2"/><path d="M 10 4 L 30 4 L 30 0" fill="none" stroke="#9dff3d" stroke-width="2"/><circle cx="14" cy="-6" r="2.4" fill="#ff3d3d"/></g>
+          <ellipse cx="314" cy="198" rx="14" ry="3.4" fill="#052a18" stroke="#3dff9e" stroke-width="2"/>
+          <ellipse cx="356" cy="200" rx="14" ry="3.4" fill="#052a18" stroke="#3dff9e" stroke-width="2" transform="rotate(8 356 200)"/>
+          <circle cx="318" cy="195" r="2.4" fill="#ff7ad9"/>
+          <g fill="none" stroke="#3dff9e" stroke-linecap="round">
+            <path d="M 40 196 H 120 M 198 196 H 290 M 382 196 H 440" stroke-width="9" opacity=".3" filter="url(#glow15)"/>
+            <path d="M 40 196 H 120 M 198 196 H 290 M 382 196 H 440" stroke-width="2.6"/>
+          </g>
+          <g stroke="#3dff9e" stroke-width="1.4" opacity=".8" stroke-linecap="round"><path d="M 52 196 l -2 -6 M 55 196 l 1 -7 M 214 196 l -2 -6 M 217 196 l 1 -6 M 262 196 l -1 -7 M 400 196 l -2 -6 M 403 196 l 1 -7"/></g>
+          <path d="M 150 26 L 188 146" stroke="#47ff9a" stroke-width="2" opacity=".9"/>
+          <g fill="#47ff9a" opacity=".7"><circle cx="160" cy="58" r="2.2"/><circle cx="168" cy="84" r="2.2"/><circle cx="176" cy="110" r="2.2"/></g>
+          <circle cx="186" cy="164" r="18" fill="#2ef2ff" opacity=".16" filter="url(#glow15)"/>
+          <g fill="#0a2430" stroke="#2ef2ff" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">
+            <path d="M 186 166 L 188 148 M 190 166 L 189 148" fill="none"/>
+            <rect x="182" y="164" width="11" height="14" rx="2"/>
+            <rect x="177" y="166" width="5" height="9" fill="#2a0a1a" stroke="#ff3d7f"/>
+            <circle cx="188" cy="159" r="6"/>
+            <path d="M 185 178 L 182 190 L 186 191 M 191 178 L 194 189 L 198 189" fill="none"/>
+          </g>
+          <path d="M 189 157 H 194" stroke="#ffc94a" stroke-width="2.6" stroke-linecap="round"/>
+          <g transform="translate(86 186)"><circle r="10" fill="#ff8a3d" opacity=".3" filter="url(#glow15)"/><circle r="9" fill="#1a0c04" stroke="#ff8a3d" stroke-width="2.2"/><path d="M -6 -6 L 6 6 M 6 -6 L -6 6" stroke="#ff8a3d" stroke-width="1.4"/></g>
+          <g transform="translate(410 178)"><circle r="14" fill="#ffc94a" opacity=".45" filter="url(#glow15)"/><path d="M -7 8 L -5 0 L -8 -3 L -5 -9 L 0 -12 L 5 -9 L 8 -3 L 5 0 L 7 8 Z" fill="#0a2a18" stroke="#3dff9e" stroke-width="2"/><path d="M -3 -5 H -1 M 1 -5 H 3" stroke="#3dff9e" stroke-width="1.4"/></g>
+          <path d="M 222 196 V 236 M 238 196 V 236" stroke="#ffc94a" stroke-width="1.6" opacity=".7"/>
+          <g stroke="#ffc94a" stroke-width="2"><path d="M 226 196 V 268 M 234 196 V 268"/><path d="M 226 204 H 234 M 226 214 H 234 M 226 224 H 234 M 226 234 H 234 M 226 244 H 234 M 226 254 H 234 M 226 264 H 234"/></g>
+          <path d="M 56 236 H 222 M 238 236 H 440 M 56 236 V 270 M 56 270 H 440" fill="none" stroke="#2ef2ff" stroke-width="8" opacity=".25" filter="url(#glow15)"/>
+          <path d="M 56 236 H 222 M 238 236 H 440 M 56 236 V 270 H 440" fill="none" stroke="#2ef2ff" stroke-width="2.4"/>
+          <g fill="none" stroke="#7ad9ff" stroke-width="1.2" opacity=".6"><path d="M 90 256 l 4 -8 l 4 8 Z M 300 250 l 3 -7 l 3 7 Z M 390 258 l 4 -8 l 4 8 Z"/></g>
+          <g transform="translate(150 266)"><path d="M -8 0 A 8 7 0 0 1 8 0 Z" fill="#06202a" stroke="#5be0ff" stroke-width="2"/><path d="M -10 2 L -6 -1 M 10 2 L 6 -1 M 8 -4 L 13 -8" stroke="#5be0ff" stroke-width="1.4"/><circle cx="2" cy="-6" r="6" fill="#9ff8ff" opacity=".4" filter="url(#glow15)"/></g>
+          <g transform="translate(330 256)"><circle r="13" fill="#ffc94a" opacity=".45" filter="url(#glow15)"/><path d="M 0 -9 L 6 0 L 0 9 L -6 0 Z" fill="#06202a" stroke="#2ef2ff" stroke-width="2"/><path d="M -6 0 H 6" stroke="#2ef2ff" stroke-width="1.2"/></g>
+          </g>
+          <rect x="40" y="20" width="400" height="262" fill="none" stroke="#3dff9e" stroke-width="9" opacity=".3" filter="url(#glow15)"/>
+          <rect x="40" y="20" width="400" height="262" fill="none" stroke="#3dff9e" stroke-width="3"/>
+        </svg>
+      </div>
+      <div class="details">
+        <ul class="tags" aria-label="Game features">
+          <li>Arcade</li>
+          <li>1 player</li>
+          <li>3D</li>
+        </ul>
+        <h3 id="neon-relic-title">Neon <span>Relic</span></h3>
+        <p class="description">Explore a glowing night jungle of 48 screens and find 16 relics before the 15-minute clock runs out. Jump pits and rolling logs, swing on vines over tar, hop lily pads past snapping crocodiles, and take the tunnels to skip ahead.</p>
+        <a class="play" href="neon-relic.html">Play Neon Relic <span aria-hidden="true">&rarr;</span></a>
       </div>
     </article>
     <article class="game" aria-labelledby="stormydoku-title">
