@@ -71,8 +71,13 @@ kbd{font:inherit;font-weight:700;color:var(--ink);border:1px solid rgba(232,246,
 #meta{max-width:calc(100vw - 230px)}
 #save{color:#3dff9e;font-weight:700}
 #tiltW{color:var(--c2);font-weight:700}
-#power{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));width:12px;height:120px;border-radius:6px;background:rgba(232,246,255,.14);overflow:hidden;z-index:2;pointer-events:none}
-#power i{position:absolute;left:0;right:0;bottom:0;height:100%;background:linear-gradient(#ff3d7f,#fff3c4 60%,#2ef2ff);transform-origin:bottom;border-radius:6px}
+#power{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));width:18px;z-index:2;pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:7px}
+#power span{font:400 8px/1 var(--arcade);letter-spacing:.06em;color:var(--dim);white-space:nowrap}
+#power b{display:block;position:relative;width:18px;height:160px;border-radius:9px;background:rgba(232,246,255,.12);box-shadow:0 0 0 1px rgba(232,246,255,.28);overflow:hidden;transition:box-shadow .15s}
+#power b::after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(to top,transparent 0 15px,rgba(4,7,13,.75) 15px 16px)}
+#power i{position:absolute;left:0;right:0;bottom:0;height:100%;background:linear-gradient(#ff3d7f,#ffd23f 50%,#2ef2ff)}
+#power.full b{box-shadow:0 0 0 1px #ff3d7f,0 0 14px #ff3d7f}
+#power.full span{color:#ff3d7f}
 #touchHint{position:fixed;left:0;right:0;bottom:max(18px,env(safe-area-inset-bottom));text-align:center;font-size:14px;color:var(--dim);pointer-events:none;z-index:1}
 #ball{font:400 11px/1.4 var(--arcade);letter-spacing:.04em;color:var(--ink)}
 .blink{font:400 13px/1.4 var(--arcade);letter-spacing:.08em;color:var(--gold);text-shadow:0 0 10px rgba(255,201,74,.6);margin:14px 0 0;animation:blink 1.1s steps(1) infinite}
@@ -91,7 +96,7 @@ kbd{font:inherit;font-weight:700;color:var(--ink);border:1px solid rgba(232,246,
   <div id="score">0</div>
   <div id="meta"><span id="ball">Ball 1 of 3</span><span id="lvl">Level 1</span><span id="mult">×1</span><span id="locks" aria-label="Locked balls"><i></i><i></i><i></i></span><span id="save"></span><span id="tiltW"></span></div>
 </div>
-<div id="power" hidden><i></i></div>
+<div id="power" hidden aria-hidden="true"><span>POWER</span><b><i></i></b></div>
 <div id="touchHint" hidden>Hold, then let go to launch</div>
 <div class="top"><button id="pauseBtn" type="button" hidden>Pause</button><button id="mute" type="button">Sound on</button></div>
 
@@ -463,6 +468,10 @@ const insMult = [2, 3, 4, 5].map((m, i) => ins('mult', -2.4 + i * 1.6, 11.6, .3,
 const insLoop = ins('loop', -8.15, 15.6, .36, 'arrow', 0);
 const insAgain = ins('again', 0, 2.7, .38, 'circle', 0, 'SHOOT AGAIN', 0, -.78);
 const insSave = ins('save', 0, .9, .26, 'circle', 0, 'SAVE', 1.05, 0);
+/* the launch power meter: a column of arrows in the shooter lane that fill as you pull the plunger */
+const insPow = Array.from({ length: 10 }, (_, i) => Object.assign(ins('power', LANE_X, 3.2 + i * .95, .3, 'arrow', 0), { k: i / 9 }));
+const POW_C = [new THREE.Color(0x2ef2ff), new THREE.Color(0xffd23f), new THREE.Color(0xff3d7f)];
+const powColor = k => (k < .5 ? POW_C[0].clone().lerp(POW_C[1], k * 2) : POW_C[1].clone().lerp(POW_C[2], (k - .5) * 2)).getHex();
 function insPath(g, it, k) {
   /* the insert's outline on the canvas, scaled by k */
   const cx = px(it.x), cy = py(it.y), r = it.r * PX * k;
@@ -774,7 +783,7 @@ const allLights = INS.map(it => {
   return L;
 });
 const byIt = it => allLights.find(L => L.it === it);
-Object.assign(lights, { lanes: insLanes.map(byIt), drops: insDrops.map(byIt), lock: insLock.map(byIt), ramp: byIt(insRamp), mult: insMult.map(byIt), loop: byIt(insLoop), again: byIt(insAgain), save: byIt(insSave) });
+Object.assign(lights, { lanes: insLanes.map(byIt), drops: insDrops.map(byIt), lock: insLock.map(byIt), ramp: byIt(insRamp), mult: insMult.map(byIt), loop: byIt(insLoop), again: byIt(insAgain), save: byIt(insSave), power: insPow.map(byIt) });
 
 function applyTheme(i) {
   theme = i; const T = THEMES[i];
@@ -784,7 +793,7 @@ function applyTheme(i) {
   M.accent.color.setHex(T.accent); accentLine.color.setHex(T.accent);
   for (const b of bumpers) { b.cap.material.color.setHex(T.cap); b.cap.material.emissive.setHex(T.cap); b.halo.material.color.setHex(T.accent); }
   for (const r of slingRub) r.material.emissive.setHex(T.accent);
-  for (const L of allLights) { const c = T.ins[L.it.role]; L.cOn.setHex(c).lerp(WHITE, .3); L.cOff.setHex(c).multiplyScalar(.42); L.halo.material.color.setHex(c); }
+  for (const L of allLights) { const c = L.it.role === 'power' ? powColor(L.it.k) : T.ins[L.it.role]; L.cOn.setHex(c).lerp(WHITE, .3); L.cOff.setHex(c).multiplyScalar(.42); L.halo.material.color.setHex(c); }
   lights.ramp.cRamp = new THREE.Color(T.ins.ramp).lerp(WHITE, .3);
   setLights();
 }
@@ -1202,6 +1211,13 @@ function render(dt) {
   lights.mult.forEach((L, i) => L.set(mult >= i + 2));
   lights.loop.set((lights.loop.flash = Math.max(0, (lights.loop.flash || 0) - dt)) > 0, false); if (!lights.loop.on) lights.loop.set(Math.sin(t * 3) > .6);
   lights.again.set(extraLit, true); lights.save.set(saveT > 0, saveT < 2.5);
+  const serving = phase === 'serve' || balls.some(b => b.live && b.lane && b.y < 3);
+  lights.power.forEach((L, i) => {
+    if (!serving) L.set(false);
+    else if (power >= 1) L.set(true, true);
+    else if (power > 0) L.set(power * 10 > i + .15);
+    else L.set(!reduce && i === Math.floor(t * 9) % 14);
+  });
   for (const L of allLights) {
     const vis = L.on && (!L.blink || Math.floor(t * 6) % 2 === 0);
     L.disk.material.color.copy(vis ? L.cOn : L.cOff); L.halo.material.opacity = vis ? .5 * giK : 0;
@@ -1230,7 +1246,7 @@ const hudC = {};
 function setText(id, v) { if (hudC[id] !== v) { hudC[id] = v; $(id).textContent = v; } }
 function hud() {
   const serving = !demo && (phase === 'serve' || balls.some(b => b.live && b.lane && b.y < 3));
-  $('#power').hidden = !serving; if (serving) $('#power i').style.transform = `scaleY(${Math.max(.02, power).toFixed(3)})`;
+  $('#power').hidden = !serving; if (serving) { $('#power i').style.clipPath = `inset(${((1 - Math.max(.02, power)) * 100).toFixed(1)}% 0 0 0)`; $('#power').classList.toggle('full', power >= 1); }
   $('#touchHint').hidden = !(serving && touchUI && !charging);
   if (demo) return;
   setText('#score', score.toLocaleString());
