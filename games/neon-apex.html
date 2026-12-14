@@ -71,15 +71,15 @@ kbd{font:inherit;font-weight:700;color:var(--ink);border:1px solid rgba(232,246,
 #msg.on{opacity:1}
 #msg b{display:block;font-size:clamp(30px,7vw,48px);line-height:1.05;color:#fff;text-shadow:0 0 22px var(--mc,#2ef2ff)}
 #msg span{display:block;margin-top:6px;font-size:clamp(15px,3.4vw,19px);color:var(--gold)}
-#lights{position:fixed;left:50%;top:18%;transform:translateX(-50%);display:flex;gap:10px;pointer-events:none;z-index:2}
+#lights{position:fixed;left:50%;top:calc(max(10px,env(safe-area-inset-top)) + 84px);transform:translateX(-50%);display:flex;gap:10px;pointer-events:none;z-index:2}
 #lights i{width:22px;height:22px;border-radius:50%;border:2px solid rgba(232,246,255,.35);background:rgba(6,8,18,.5)}
 #lights i.r{background:#ff3d5a;border-color:#ff8a9a;box-shadow:0 0 16px #ff3d5a}
 #lights i.g{background:#3dff8a;border-color:#b8ffd0;box-shadow:0 0 16px #3dff8a}
 #fade{position:fixed;inset:0;background:#05030d;opacity:0;pointer-events:none;z-index:4}
 .pop{position:fixed;left:0;top:0;pointer-events:none;font:400 11px/1 var(--arcade);color:var(--pc,#ffc94a);text-shadow:0 0 8px var(--pc,#ffc94a);white-space:nowrap;z-index:1;opacity:0}
-@media (max-width:700px){#clock{top:calc(max(12px,env(safe-area-inset-top)) + 60px)}#mini{width:92px;height:92px}}
+@media (max-width:700px){#clock{top:calc(max(12px,env(safe-area-inset-top)) + 60px)}#mini{width:92px;height:92px}#lights{top:calc(max(12px,env(safe-area-inset-top)) + 134px)}}
 @media (max-width:480px){.card{padding:20px 14px}.tbl{font-size:13px}.tbl td,.tbl th{padding:6px 4px}}
-@media (max-height:520px){.card{padding:14px 20px;max-width:780px}h1{font-size:36px}h2{font-size:30px}p{margin-bottom:6px}.go{margin:10px auto 4px;min-height:44px;padding:8px 32px;font-size:18px}.keys{margin-top:8px;font-size:13px}#msg{top:22%}#mini{width:84px;height:84px}}
+@media (max-height:520px){.card{padding:14px 20px;max-width:780px}h1{font-size:36px}h2{font-size:30px}p{margin-bottom:6px}.go{margin:10px auto 4px;min-height:44px;padding:8px 32px;font-size:18px}.keys{margin-top:8px;font-size:13px}#msg{top:40%}#mini{width:84px;height:84px}}
 .blink{font:400 13px/1.4 var(--arcade);letter-spacing:.08em;color:var(--gold);text-shadow:0 0 10px rgba(255,201,74,.6);margin:14px 0 0;animation:blink 1.1s steps(1) infinite}
 @keyframes blink{50%{opacity:0}}
 @media (prefers-reduced-motion:reduce){.blink{animation:none}}
@@ -225,7 +225,7 @@ const CAR_COL = [0xff3d7f, 0xffc94a, 0x9dff3d, 0xb36bff, 0xff9a3d, 0x3d8bff, 0xf
 const PLAYER_COL = 0x2ef2ff;
 /* what each circuit asks of you. Circuit 1 is gentle: slower rivals, a generous clock and softer knocks */
 const paceOf = c => Math.min(.955, .8 + .035 * (c - 1));
-const clockOf = c => c === 1 ? [1.72, 1.3] : c === 2 ? [1.56, 1.22] : c === 3 ? [1.46, 1.15] : c === 4 ? [1.38, 1.1] : [1.32, 1.06];
+const clockOf = c => c === 1 ? [1.72, 1.3] : c === 2 ? [1.56, 1.22] : c === 3 ? [1.46, 1.15] : c === 4 ? [1.42, 1.12] : [1.36, 1.09];
 const crashAt = c => c === 1 ? 16 : 12;
 const FINISH = [10000, 7000, 5000, 4000, 3000, 2000, 1000, 500], QUAL = [4000, 3000, 2000, 1500, 1000, 500, 250, 0];
 const ord = n => n + (n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2 && n !== 12 ? 'nd' : n % 10 === 3 && n !== 13 ? 'rd' : 'th');
@@ -409,7 +409,7 @@ const roadMat = new THREE.ShaderMaterial({
         if (sm < 2.4) { float ch = mod(floor(sm / 1.2) + floor((d + 24.) / 1.2), 2.); c = mix(c, vec3(.92), ch * .85); }
         if (sm > L - 66. && fract((L - sm - 2.) / 8.) < .07 && ad > 1.2 && ad < 6.2) c = mix(c, cLine, .5);
       } else if (ad < ${(HW + CURB).toFixed(1)}) {
-        c = mix(cA, cB, mod(floor(s / 3.), 2.)) * .85;
+        c = mix(cA, cB, mod(floor(s / 3.), 2.)) * .5;
       } else {
         c = cRoad * .55;
         vec2 g = abs(fract(vec2(s / 4., d / 4.) + .5) - .5);
@@ -462,8 +462,8 @@ const skyMat = new THREE.ShaderMaterial({
       float disc = 1. - smoothstep(.135, .14, a);
       float yy = (d.y - sunD.y) / .14;
       float cut = yy < .05 ? step(.38 + yy * .25, fract(yy * 7.)) : 1.;
-      col += mix(sunC2, sunC, smoothstep(-1., 1., yy)) * disc * cut * .9;
-      col += sunC * .35 * exp(-a * 6.) + hz * .25 * exp(-max(d.y, 0.) * 9.);
+      col += mix(sunC2, sunC, smoothstep(-1., 1., yy)) * disc * cut * .55;
+      col += sunC * .22 * exp(-a * 6.) + hz * .25 * exp(-max(d.y, 0.) * 9.);
       gl_FragColor = vec4(col, 1.);
     }`
 });
@@ -1133,8 +1133,8 @@ function setHTML(id, v) { if (hudC[id] !== v) { hudC[id] = v; $(id).innerHTML = 
 function hud() {
   if (demo) return;
   setHTML('#sc', fmt(score));
-  setHTML('#lp', stage === 'qual' ? `CIRCUIT <b>${circuit}</b> · QUALIFYING` : `LAP <b>${Math.min(P.lap + 1, LAPS)}/${LAPS}</b>`);
-  setHTML('#ps', stage === 'qual' ? `<b>${TR.name.toUpperCase()}</b>` : `POS <b>${P.pos}/${NRIV + 1}</b>`);
+  setHTML('#lp', stage === 'qual' ? `<b>QUALIFYING</b>` : `LAP <b>${Math.min(P.lap + 1, LAPS)}/${LAPS}</b>`);
+  setHTML('#ps', stage === 'qual' ? `CIRCUIT <b>${circuit}</b>` : `POS <b>${P.pos}/${NRIV + 1}</b>`);
   setHTML('#kmh', String(Math.round(P.v * KMH)));
   setHTML('#gr', P.gear ? 'HI' : 'LO');
   setHTML('#clk', String(Math.max(0, Math.ceil(clock))));
