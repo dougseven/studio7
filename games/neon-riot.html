@@ -218,7 +218,7 @@ const themeOf = w => THEMES[Math.floor((w - 1) / 5) % THEMES.length];
 function comp(w) {
   const bw = w % 5 === 0;
   return {
-    swarm: bw ? 6 + w : Math.min(46, 12 + 3 * w),
+    swarm: bw ? 6 + w : w === 1 ? 10 : w === 2 ? 13 : Math.min(46, 12 + 3 * w),
     spark: w < 2 ? 3 : Math.min(14, 4 + w),
     crew: bw ? 9 : Math.min(8, 3 + Math.ceil(w / 2)),
     brute: bw ? Math.min(10, 4 + Math.floor(w / 5)) : w >= 2 ? Math.min(5, w >> 1) : 0,
@@ -607,7 +607,9 @@ function startWave(w) {
   const C = comp(w);
   for (let i = 0; i < C.spark; i++) { const p = spot(4.5); sparks.push({ x: p.x, z: p.z, ph: rnd(0, TAU) }); }
   for (let i = 0; i < C.crew; i++) { const p = spot(3); crew.push(mkCrew(p.x, p.z)); }
-  for (const [type, n, minD] of [['brute', C.brute, 8], ['hive', C.hive, 9], ['lancer', C.lancer, 9], ['snatch', C.snatch, 8], ['swarm', C.swarm, 7]]) for (let i = 0; i < n; i++) { const p = spot(minD); foes.push(mkFoe(type, p.x, p.z, rnd(0, .7))); }
+  /* the first two waves start farther out and warp in over a few seconds, so a new player meets a few at a time */
+  const spread = w === 1 ? 3 : w === 2 ? 2 : .7, sd = w <= 2 ? 9 : 7;
+  for (const [type, n, minD] of [['brute', C.brute, 8], ['hive', C.hive, 9], ['lancer', C.lancer, 9], ['snatch', C.snatch, 8], ['swarm', C.swarm, sd]]) for (let i = 0; i < n; i++) { const p = spot(minD); foes.push(mkFoe(type, p.x, p.z, rnd(0, spread))); }
   if (!demo) { msg(`Wave ${w}`, w % 5 === 0 ? `Brute wave · ${themeOf(w).name}` : themeOf(w).name, 1.6, w % 5 === 0 ? 0x7dff4a : 0xff4fd8); sfx.wave(); }
 }
 
@@ -630,7 +632,7 @@ function think(f, dt) {
   const tx = alive() ? P.x : f.x + Math.cos(f.hd) * 3, tz = alive() ? P.z : f.z + Math.sin(f.hd) * 3;
   f.ct -= dt;
   if (f.type === 'swarm') {
-    const sp = Math.min(6.4, 2.6 + .28 * wave) * (1 + Math.min(.7, waveT / 45));
+    const sp = Math.min(6.4, 2.6 + .28 * wave) * (1 + Math.min(wave === 1 ? .35 : wave === 2 ? .5 : .7, waveT / 45));
     const j = Math.sin(t * 3 + f.ph) * 1.6;
     steer(f, tx + j * Math.cos(f.ph), tz + j * Math.sin(f.ph), sp, dt, 4);
   } else if (f.type === 'brute') {
