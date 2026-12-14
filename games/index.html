@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Studio 7 Arcade | Games &amp; Countdown</title>
-<meta name="description" content="Play Neon Rally, the Neon Coil snake arena, the Rimfall tube shooter, the Space Shooter rock blaster, the Skyguard missile defense game, the Neon Swarm formation shooter, the Shatterline brick breaker, the Neon Labyrinth maze chase, the Lightclaim territory game, the Neon Crossing lane crossing game, the Neon Stack falling blocks game, the Neon Descent gravity lander, the Neon Flip pinball table, the Neon Cavern cave flyer, the Neon Relic jungle expedition, the Stormydoku logic puzzle and Mexican Train dominoes, or celebrate midnight with a neon 3D New Year's Eve countdown clock and fireworks in the Studio 7 Arcade.">
+<meta name="description" content="Play Neon Rally, the Neon Coil snake arena, the Rimfall tube shooter, the Space Shooter rock blaster, the Skyguard missile defense game, the Neon Swarm formation shooter, the Shatterline brick breaker, the Neon Labyrinth maze chase, the Lightclaim territory game, the Neon Crossing lane crossing game, the Neon Stack falling blocks game, the Neon Descent gravity lander, the Neon Flip pinball table, the Neon Cavern cave flyer, the Neon Relic jungle expedition, the Neon Skyriders flying arena, the Stormydoku logic puzzle and Mexican Train dominoes, or celebrate midnight with a neon 3D New Year's Eve countdown clock and fireworks in the Studio 7 Arcade.">
 <style>
 :root{color-scheme:dark;--bg:#04070d;--surface:#0a1422;--ink:#e8f6ff;--muted:#a6b9cd;--cyan:#2ef2ff;--pink:#ff3d7f;--line:#29415b}
 *{box-sizing:border-box}
@@ -915,6 +915,84 @@ footer p{margin:0}
         <h3 id="neon-relic-title">Neon <span>Relic</span></h3>
         <p class="description">Explore a glowing night jungle of 48 screens and find 16 relics before the 15-minute clock runs out. Jump pits and rolling logs, swing on vines over tar, hop lily pads past snapping crocodiles, and take the tunnels to skip ahead.</p>
         <a class="play" href="neon-relic.html">Play Neon Relic <span aria-hidden="true">&rarr;</span></a>
+      </div>
+    </article>
+    <article class="game" aria-labelledby="neon-skyriders-title">
+      <div class="preview" aria-hidden="true">
+        <svg viewBox="0 0 480 300" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <filter id="glow16" x="-60%" y="-60%" width="220%" height="220%">
+              <feGaussianBlur stdDeviation="5"/>
+            </filter>
+            <clipPath id="skClip"><rect x="40" y="20" width="400" height="262"/></clipPath>
+            <linearGradient id="skBg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#05030d"/><stop offset=".6" stop-color="#140830"/><stop offset="1" stop-color="#3a0a26"/></linearGradient>
+            <linearGradient id="skGey" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ffe0a0"/><stop offset=".6" stop-color="#ff6a3d"/><stop offset="1" stop-color="#ff6a3d" stop-opacity="0"/></linearGradient>
+          </defs>
+          <g clip-path="url(#skClip)">
+          <rect x="40" y="20" width="400" height="262" fill="url(#skBg)"/>
+          <g fill="#07040f" stroke-width="1.2" opacity=".9">
+            <path d="M 70 246 L 92 150 L 112 246 Z M 128 246 L 146 120 L 164 246 Z M 318 246 L 338 132 L 356 246 Z M 380 246 L 396 168 L 412 246 Z" stroke="#3a1f7a"/>
+            <path d="M 104 34 L 114 86 L 124 34 Z M 352 34 L 360 74 L 368 34 Z M 214 34 L 222 64 L 230 34 Z" stroke="#6a1650"/>
+          </g>
+          <path d="M 40 20 H 440 V 34 L 425 40 L 410 33 L 395 41 L 380 33 L 365 40 L 350 33 L 335 41 L 320 33 L 305 40 L 290 33 L 275 41 L 260 33 L 245 40 L 230 33 L 215 41 L 200 33 L 185 40 L 170 33 L 155 41 L 140 33 L 125 40 L 110 33 L 95 41 L 80 33 L 65 40 L 50 33 L 40 38 Z" fill="#0a0520" stroke="#7a4dff" stroke-width="1.8"/>
+          <rect x="40" y="244" width="400" height="40" fill="#4a0a2e"/>
+          <g fill="#ff3d7f" opacity=".55" filter="url(#glow16)"><ellipse cx="80" cy="256" rx="26" ry="5"/><ellipse cx="150" cy="268" rx="22" ry="4"/><ellipse cx="350" cy="262" rx="30" ry="5"/><ellipse cx="430" cy="252" rx="18" ry="4"/></g>
+          <g fill="#ffb06a" opacity=".7"><ellipse cx="96" cy="258" rx="8" ry="1.6"/><ellipse cx="342" cy="264" rx="10" ry="1.8"/><ellipse cx="160" cy="270" rx="6" ry="1.4"/></g>
+          <path d="M 40 245 Q 60 241 80 245 T 120 245 T 160 245 T 200 245 T 240 245 T 280 245 T 320 245 T 360 245 T 400 245 T 440 245" fill="none" stroke="#ff3d7f" stroke-width="2.2"/>
+          <rect x="392" y="150" width="20" height="96" fill="url(#skGey)" opacity=".75" filter="url(#glow16)"/>
+          <rect x="396" y="160" width="12" height="86" fill="url(#skGey)"/>
+          <g fill="#ffb03d"><circle cx="396" cy="162" r="2.2"/><circle cx="410" cy="154" r="1.8"/><circle cx="402" cy="146" r="1.6"/></g>
+          <g fill="#0b1c2a" stroke="#4de1ff" stroke-width="2" stroke-linejoin="round">
+            <path d="M 40 152 H 112 L 108 160 L 96 168 L 86 160 L 70 170 L 58 160 L 40 162 Z"/>
+            <path d="M 368 152 H 440 V 162 L 424 160 L 410 170 L 398 160 L 386 167 L 372 160 Z"/>
+            <path d="M 192 120 H 288 L 284 128 L 268 138 L 256 128 L 240 140 L 224 128 L 210 137 L 196 128 Z"/>
+            <path d="M 84 84 H 156 L 152 92 L 138 101 L 126 92 L 112 100 L 98 92 L 88 92 Z"/>
+            <path d="M 324 84 H 396 L 392 92 L 378 100 L 366 92 L 352 101 L 338 92 L 328 92 Z"/>
+          </g>
+          <path d="M 40 152 H 112 M 368 152 H 440 M 192 120 H 288 M 84 84 H 156 M 324 84 H 396" stroke="#4de1ff" stroke-width="7" opacity=".3" filter="url(#glow16)"/>
+          <path d="M 40 152 H 112 M 368 152 H 440 M 192 120 H 288 M 84 84 H 156 M 324 84 H 396" stroke="#d8fbff" stroke-width="1.4"/>
+          <path d="M 172 228 H 308 L 300 282 H 180 Z" fill="#0c0820" stroke="#9d6bff" stroke-width="2"/>
+          <path d="M 172 228 H 308" stroke="#9d6bff" stroke-width="8" opacity=".3" filter="url(#glow16)"/>
+          <path d="M 172 228 H 308" stroke="#e8dcff" stroke-width="1.4"/>
+          <ellipse cx="240" cy="228" rx="18" ry="4" fill="none" stroke="#2ef2ff" stroke-width="1.8" opacity=".8"/>
+          <g transform="translate(360 77) scale(-.85 .85)" stroke-linejoin="round" stroke-linecap="round">
+            <path d="M -6 -2 L 8 -2 L -4 -20 L -10 -14 Z" fill="#141a24" stroke="#b4c2d8" stroke-width="2"/>
+            <path d="M -22 -6 L -6 -10 L 14 -8 L 22 -4 L 10 0 L -12 0 Z" fill="#141a24" stroke="#b4c2d8" stroke-width="2"/>
+            <rect x="-5" y="-22" width="8" height="12" fill="#141a24" stroke="#7d8fb0" stroke-width="2"/><circle cx="-1" cy="-26" r="4.5" fill="#141a24" stroke="#7d8fb0" stroke-width="2"/>
+            <path d="M -2 -16 L 28 -13" stroke="#7d8fb0" stroke-width="2"/><circle cx="20" cy="-6" r="2" fill="#ff3d3d"/>
+          </g>
+          <g transform="translate(150 196)"><circle r="12" fill="#ffe36b" opacity=".45" filter="url(#glow16)"/><path d="M 0 -9 L 6 0 L 0 9 L -6 0 Z" fill="#2a2208" stroke="#ffe36b" stroke-width="2"/><path d="M -6 0 H 6" stroke="#ffe36b" stroke-width="1.2"/><path d="M 4 -18 L 2 -12 M -3 -20 L -2 -13" stroke="#ffe36b" stroke-width="1.2" opacity=".6"/></g>
+          <circle cx="206" cy="160" r="26" fill="#2ef2ff" opacity=".16" filter="url(#glow16)"/>
+          <g transform="translate(204 168)" stroke-linejoin="round" stroke-linecap="round">
+            <path d="M -8 -2 L 10 -2 L -6 -30 Z" fill="#06202a" stroke="#2ef2ff" stroke-width="2"/>
+            <path d="M -26 -2 L -8 -7 L 14 -8 L 26 -3 L 12 2 L -10 2 Z" fill="#06202a" stroke="#2ef2ff" stroke-width="2"/>
+            <path d="M -26 -2 L -42 2" stroke="#2ef2ff" stroke-width="1.8"/>
+            <rect x="-5" y="-21" width="9" height="13" fill="#2a2208" stroke="#ffc94a" stroke-width="2"/><circle cx="-0.5" cy="-26" r="5" fill="#2a2208" stroke="#ffc94a" stroke-width="2"/>
+            <path d="M -2 -15 L 30 -11" stroke="#ffc94a" stroke-width="2.2"/><circle cx="30" cy="-11" r="4" fill="#ffc94a" opacity=".7" filter="url(#glow16)"/>
+          </g>
+          <circle cx="262" cy="184" r="24" fill="#ffb03d" opacity=".14" filter="url(#glow16)"/>
+          <g transform="translate(264 192) scale(-1 1)" stroke-linejoin="round" stroke-linecap="round">
+            <path d="M -6 -2 L 8 -2 L 2 12 L -4 8 L -8 16 Z" fill="#241606" stroke="#ffb03d" stroke-width="2"/>
+            <path d="M -22 -6 L -6 -10 L 14 -8 L 22 -4 L 10 0 L -12 0 Z" fill="#241606" stroke="#ffb03d" stroke-width="2"/>
+            <rect x="-5" y="-22" width="8" height="12" fill="#241606" stroke="#ff7a2e" stroke-width="2"/><circle cx="-1" cy="-26" r="4.5" fill="#241606" stroke="#ff7a2e" stroke-width="2"/>
+            <path d="M -2 -16 L 28 -14" stroke="#ff7a2e" stroke-width="2"/><circle cx="20" cy="-6" r="2" fill="#ff3d3d"/>
+          </g>
+          <g stroke="#ffffff" stroke-width="2" stroke-linecap="round"><path d="M 234 164 L 234 154 M 234 164 L 243 160 M 234 164 L 242 171 M 234 164 L 226 172"/></g>
+          <circle cx="234" cy="164" r="9" fill="#ffffff" opacity=".5" filter="url(#glow16)"/>
+          </g>
+          <rect x="40" y="20" width="400" height="262" fill="none" stroke="#ff3dd2" stroke-width="9" opacity=".3" filter="url(#glow16)"/>
+          <rect x="40" y="20" width="400" height="262" fill="none" stroke="#ff3dd2" stroke-width="3"/>
+        </svg>
+      </div>
+      <div class="details">
+        <ul class="tags" aria-label="Game features">
+          <li>Arcade</li>
+          <li>1 or 2 players</li>
+          <li>3D</li>
+        </ul>
+        <h3 id="neon-skyriders-title">Neon <span>Skyriders</span></h3>
+        <p class="description">Ride a glowing manta over a sea of plasma and meet rival riders lance to lance: the higher rider wins. Grab the cores they drop before they hatch, and survive wave after wave as the plasma rises. Play solo, or with a friend as a team or as rivals.</p>
+        <a class="play" href="neon-skyriders.html">Play Neon Skyriders <span aria-hidden="true">&rarr;</span></a>
       </div>
     </article>
     <article class="game" aria-labelledby="stormydoku-title">
