@@ -325,8 +325,10 @@ const MG = {
   pack: partGeo([[-.44, .92], [-.24, .92], [-.24, 1.34], [-.44, 1.3]], .32, [[[-.44, 1.12], [-.24, 1.12]]], .024),
   helm: partGeo([...arc(.26, -.25, Math.PI + .25, 14, 0, 1.6)], .4, [arc(.18, .5, 2.4, 8, 0, 1.6)], .024),
   visor: partGeo([[.04, 1.53], [.28, 1.55], [.27, 1.71], [.06, 1.72]], .44, [], .022),
-  leg: partGeo([[-.1, 0], [.1, 0], [.1, -.68], [.22, -.75], [.22, -.86], [-.11, -.86]], .16, [[[-.1, -.42], [.1, -.42]]], .022),
-  arm: partGeo([[-.07, .02], [.07, .02], [.06, -.58], [-.06, -.58]], .14, [], .022),
+  thigh: partGeo([[-.1, .02], [.1, .02], [.09, -.45], [-.09, -.45]], .16, [], .022),
+  shin: partGeo([[-.09, .02], [.09, .02], [.1, -.25], [.22, -.32], [.22, -.43], [-.11, -.43]], .15, [[[-.09, -.2], [.1, -.2]]], .022),
+  uArm: partGeo([[-.07, .03], [.07, .03], [.065, -.3], [-.065, -.3]], .14, [], .022),
+  fArm: partGeo([[-.065, .02], [.065, .02], [.06, -.3], [-.06, -.3]], .13, [], .022),
   croc: partGeo([[-1.45, -.02], [-1.0, .18], [-.3, .3], [.35, .3], [.62, .2], [.62, -.14], [-.6, -.16], [-1.45, -.06]], .62,
     [[[-1.2, .14], [-1.05, .26], [-.9, .2], [-.7, .33], [-.5, .3], [-.3, .4], [-.1, .33], [.1, .42], [.3, .33]]]),
   jawLo: partGeo([[0, -.14], [.95, -.1], [1.05, -.03], [1.0, .01], [0, .01]], .5, [], .04),
@@ -428,15 +430,25 @@ function frond(x, y, z, len, ang, droop, c, k = .55) {
   return new THREE.Mesh(tubeGeo(segs, .045), dimMat(c, k));
 }
 function makeExplorerModel(scale = 1) {
+  /* jointed: hips and knees, shoulders and elbows, a body that leans from the hips, a head that tilts and turns, a pack that sways.
+     Parts are made in whole-figure coordinates, so each pivot group holds an inner group shifted back by the pivot */
   const g = new THREE.Group(), b = new THREE.Group(); g.add(b);
-  const legs = [], arms = [];
-  for (const [z, k] of [[-.1, 0x1fa8b8], [.1, 0x2ef2ff]]) { const p = new THREE.Group(); p.position.set(0, .86, z); p.add(neon(MG.leg, k)); b.add(p); legs.push(p); }
-  b.add(neon(MG.torso, 0x2ef2ff), neon(MG.pack, 0xff3d7f), neon(MG.helm, 0x2ef2ff), neon(MG.visor, 0xffc94a));
-  for (const [z, k] of [[-.24, 0x1fa8b8], [.24, 0x2ef2ff]]) { const p = new THREE.Group(); p.position.set(.02, 1.32, z); p.add(neon(MG.arm, k)); b.add(p); arms.push(p); }
-  const lamp = new THREE.Sprite(haloMat(0xffc94a, .7)); lamp.scale.setScalar(.45); lamp.position.set(.3, 1.66, .1); b.add(lamp);
-  const lan = new THREE.Sprite(haloMat(0xffc94a, .35)); lan.scale.setScalar(.6); lan.position.set(.22, .92, .25); b.add(lan);
+  const pivot = (parent, x, y, z = 0) => { const o = new THREE.Group(), i = new THREE.Group(); o.position.set(x, y, z); i.position.set(-x, -y, 0); o.add(i); parent.add(o); return [o, i]; };
+  const legs = [], knees = [], arms = [], elbows = [];
+  for (const [z, k] of [[-.1, 0x1fa8b8], [.1, 0x2ef2ff]]) {
+    const h = new THREE.Group(); h.position.set(0, .86, z); h.add(neon(MG.thigh, k)); b.add(h); legs.push(h);
+    const kn = new THREE.Group(); kn.position.y = -.43; kn.add(neon(MG.shin, k)); h.add(kn); knees.push(kn);
+  }
+  const [up, upI] = pivot(b, 0, .86), [head, headI] = pivot(upI, .02, 1.42), [pack, packI] = pivot(upI, -.3, 1.32);
+  upI.add(neon(MG.torso, 0x2ef2ff)); packI.add(neon(MG.pack, 0xff3d7f)); headI.add(neon(MG.helm, 0x2ef2ff), neon(MG.visor, 0xffc94a));
+  for (const [z, k] of [[-.24, 0x1fa8b8], [.24, 0x2ef2ff]]) {
+    const s = new THREE.Group(); s.position.set(.02, 1.32, z); s.add(neon(MG.uArm, k)); upI.add(s); arms.push(s);
+    const e = new THREE.Group(); e.position.y = -.28; e.add(neon(MG.fArm, k)); s.add(e); elbows.push(e);
+  }
+  const lamp = new THREE.Sprite(haloMat(0xffc94a, .7)); lamp.scale.setScalar(.45); lamp.position.set(.3, 1.66, .1); headI.add(lamp);
+  const lan = new THREE.Sprite(haloMat(0xffc94a, .35)); lan.scale.setScalar(.6); lan.position.set(.22, .92, .25); upI.add(lan);
   g.scale.setScalar(scale);
-  return { g, b, legs, arms, lamp };
+  return { g, b, legs, knees, arms, elbows, up, head, pack, lamp };
 }
 function makeCroc() {
   const g = new THREE.Group(), body = neon(MG.croc, COL.croc), head = new THREE.Group(); head.position.set(.6, .02, 0);
@@ -1049,23 +1061,99 @@ function animateChunks(dt) {
     if (dt && d.tar && Math.random() < .2 && !reduce) emit(rnd(d.tar.x0 + .3, d.tar.x1 - .3), -.15, rnd(-2, 1.5), 0, rnd(.4, 1), COL.tar, .6, 0);
   }
 }
+/* the explorer's pose: each frame works out a target pose for the joints, then eases the joints toward it */
+const JK = ['h0', 'h1', 'k0', 'k1', 's0', 's1', 'e0', 'e1', 'lean', 'head', 'hy', 'pack', 'by', 'sy', 'rz'];
+const J = {}, JT = {}; for (const k of JK) J[k] = JT[k] = k === 'sy' ? 1 : 0;
+const AN = { prev: 'ground', airVy: 0, land: 9, landA: 0, jump: 9, face: 1, turn: 9, idle: 0, q: 0, qv: 0, bPrev: 0, om: 0, stunDir: 1 };
+const ease = k => k * k * (3 - 2 * k);
 function renderPlayer(dt) {
-  const E = EX, st = P.state;
-  E.g.visible = !(phase === 'dead' && (P.why === 'croc' || P.why === 'beetle' || (P.why === 'water' && phaseT > .35))) && !(P.inv > 0 && phase === 'play' && Math.floor(t * 12) % 2 === 0);
+  const E = EX, st = P.state, T = JT, dead = phase === 'dead';
+  E.g.visible = !(dead && (P.why === 'croc' || P.why === 'beetle' || (P.why === 'water' && phaseT > .35))) && !(P.inv > 0 && phase === 'play' && Math.floor(t * 12) % 2 === 0);
   const yawT = P.face > 0 ? 0 : Math.PI; exYaw += (yawT - exYaw) * Math.min(1, dt * 14 || 1); E.g.rotation.y = exYaw;
-  let L0 = 0, L1 = 0, A0 = .1, A1 = -.1, rz = 0, by = 0, px = P.x, py = P.y, pz = 0;
-  if (st === 'ground' || (phase === 'dead' && P.why === 'croc')) {
-    const sp = Math.abs(P.vx) / RUN; runPh += Math.abs(P.vx) * dt * 2.3;
-    const a = Math.sin(runPh) * .85 * Math.min(1, sp);
-    L0 = a; L1 = -a; A0 = -a * .8; A1 = a * .8; by = Math.abs(Math.cos(runPh)) * .06 * sp;
-    if (sp < .1) { A0 = .08 + Math.sin(t * 2) * .04; A1 = -.06; }
-  } else if (st === 'air' || (phase === 'dead' && P.why === 'pit')) { L0 = .7; L1 = -.35; A0 = 2.5; A1 = 2.1; }
-  else if (st === 'climb') { const a = Math.sin(climbPh); A0 = 2.7 + a * .35; A1 = 2.7 - a * .35; L0 = a * .45; L1 = -a * .45; pz = .55; }
-  else if (st === 'vine') { const v = vineAt(P.vine.j, P.vine.s, t); A0 = A1 = Math.PI; L0 = .25 + v.th * .4; L1 = -.05 + v.th * .4; rz = v.th * P.face; by = -HAND; px = P.x; py = P.y + HAND; }
-  else if (st === 'stun') { rz = 1.35; L0 = .3; L1 = -.2; A0 = 1.5; A1 = 1.8; by = .12; }
-  else if (phase === 'dead') { A0 = A1 = 2.9; L0 = .2; L1 = -.2; }
-  E.legs[0].rotation.z = L0; E.legs[1].rotation.z = L1; E.arms[0].rotation.z = A0; E.arms[1].rotation.z = A1;
-  E.b.position.y = by; E.g.position.set(px, py, pz); E.g.rotation.z = rz;
+  /* moments that shape the pose: take-off, landing, turning round, catching a vine, being knocked down */
+  if (dt) {
+    if (st === 'air') AN.airVy = P.vy;
+    if (AN.prev === 'air' && st === 'ground') { AN.land = 0; AN.landA = clamp(-AN.airVy / 12, .3, 1); }
+    if (AN.prev !== 'air' && st === 'air' && P.vy > 1) AN.jump = 0;
+    if (st === 'ground' && P.face !== AN.face) AN.turn = 0;
+    if (st === 'vine' && AN.prev !== 'vine') { const v = vineAt(P.vine.j, P.vine.s, t); AN.bPrev = v.th * P.face; AN.q = AN.bPrev + .55; AN.qv = 0; }
+    if (st === 'stun' && AN.prev !== 'stun') AN.stunDir = Math.sign(P.vx) === P.face ? -1 : 1;
+    AN.face = P.face; AN.prev = st; AN.land += dt; AN.jump += dt; AN.turn += dt;
+  }
+  for (const k of JK) T[k] = 0; T.sy = 1; T.k0 = T.k1 = -.08; T.s0 = .1; T.s1 = -.1; T.e0 = T.e1 = .3;
+  let px = P.x, py = P.y, pz = 0, still = false;
+  if (st === 'ground') {
+    const sp = Math.min(1, Math.abs(P.vx) / RUN); runPh += Math.abs(P.vx) * dt * 2.3;
+    if (sp > .08) {
+      for (let i = 0; i < 2; i++) {
+        const ph = runPh + i * Math.PI, s = Math.sin(ph), c = Math.cos(ph);
+        T['h' + i] = s * .8 * sp; T['k' + i] = -sp * (.12 + 1.25 * Math.max(0, c) ** 1.4);
+        T['s' + i] = -s * .75 * sp + .05; T['e' + i] = .35 + sp + Math.max(0, -s) * .25 * sp;
+      }
+      const b2 = Math.cos(2 * runPh);
+      T.by = (.035 * b2 - .03) * sp; T.lean = -(.17 + .03 * b2) * sp; T.head = .1 * sp; T.pack = .1 * Math.sin(2 * runPh - 1.2) * sp; T.sy = 1 + .025 * b2 * sp;
+    } else {
+      /* standing: breathing, a slow shift of weight, and now and then a look round at the jungle */
+      still = true;
+      const br = Math.sin(t * 2.1), ws = Math.sin(t * .63) * .05, gc = AN.idle % 6.5, gl = gc > 2.5 && gc < 4.3 ? Math.sin(Math.PI * (gc - 2.5) / 1.8) : 0;
+      T.h0 = .05 + ws; T.h1 = -.05 + ws; T.k0 = -.06; T.k1 = -.1;
+      T.s0 = .12 + br * .035; T.s1 = -.08 - br * .03; T.e0 = .3 + br * .03; T.e1 = .22;
+      T.lean = .015 * br; T.by = -.006 + .006 * br; T.sy = 1 + .012 * br;
+      T.hy = -P.face * gl * .75; T.head = .12 * gl; T.pack = -.02 * br;
+    }
+    if (AN.land < .34) {
+      /* landing: a short squat that springs back */
+      const k = AN.land / .34, q = AN.landA * (1 - k) ** 1.6;
+      T.sy *= 1 - .17 * q; T.by -= .16 * q; T.k0 -= .95 * q; T.k1 -= .95 * q; T.h0 += .5 * q; T.h1 += .5 * q; T.lean -= .22 * q; T.s0 += .35 * q; T.s1 += .35 * q; T.head += .1 * q; T.pack += .2 * q;
+      if (k > .5) T.sy += .035 * AN.landA * Math.sin(Math.PI * (k - .5) / .5);
+    }
+    if (AN.turn < .18) { const k = 1 - AN.turn / .18; T.by -= .05 * k; T.sy *= 1 - .05 * k; T.lean -= .1 * k; }
+  } else if (st === 'air') {
+    /* knees tuck on the way up, legs reach for the ground on the way down */
+    const w = (clamp(P.vy / JV, -1, 1) + 1) / 2, L = (a, b) => b + (a - b) * w;
+    T.h0 = L(.95, .45); T.k0 = L(-1.25, -.35); T.h1 = L(.15, -.2); T.k1 = L(-.95, -.55);
+    T.s0 = L(2.3, 1.7); T.e0 = L(.25, .3); T.s1 = L(1.3, 2.3); T.e1 = L(.6, .3);
+    T.lean = L(-.08, .05); T.head = .1; T.pack = L(-.12, .15);
+    T.sy = 1 + .13 * Math.max(0, 1 - AN.jump / .24) ** 2 + .04 * Math.max(0, -P.vy / JV - .3);
+  } else if (st === 'climb') {
+    /* hand over hand, the opposite knee stepping up */
+    const a = Math.sin(climbPh), u0 = (1 - a) / 2, u1 = (1 + a) / 2;
+    T.s0 = 2.45 + a * .45; T.s1 = 2.45 - a * .45; T.e0 = .55 - a * .45; T.e1 = .55 + a * .45;
+    T.h0 = .15 + u0 * .95; T.k0 = -(.2 + u0 * 1.35); T.h1 = .15 + u1 * .95; T.k1 = -(.2 + u1 * 1.35);
+    T.lean = .04; T.head = .18; T.by = .03 * Math.abs(Math.cos(climbPh)); pz = .55;
+  } else if (st === 'vine') {
+    /* hanging from the hands: the legs are a weight on a spring, trailing the swing and catching up; knees bend at each end of the swing */
+    const v = vineAt(P.vine.j, P.vine.s, t), b = v.th * P.face;
+    if (dt) { AN.om = (b - AN.bPrev) / dt; AN.bPrev = b; const w = 7, c = 2 * .22 * w; AN.qv += (-(w * w) * (AN.q - b) - c * AN.qv) * dt; AN.q += AN.qv * dt; }
+    const off = clamp((AN.q - b) * 2.2, -.9, .9), end = 1 - Math.min(1, Math.abs(AN.om) / 1.12);
+    T.s0 = T.s1 = Math.PI; T.e0 = .12; T.e1 = .18;
+    T.h0 = .3 + off + .25 * end; T.h1 = -.02 + off * .8 + .15 * end; T.k0 = -(.2 + .6 * end); T.k1 = -(.35 + .55 * end);
+    T.rz = b; T.head = -b * .4 + .1; T.pack = -off * .5; px = P.x; py = P.y + HAND;
+  } else if (st === 'stun') {
+    /* knocked down: topple, lie a moment kicking, then push back up through a crouch */
+    const k = clamp(1 - P.stun / .8, 0, 1), d = AN.stunDir;
+    if (k < .35) { const e = k / .35; T.rz = 1.45 * d * (1 - (1 - e) ** 2); T.by = .25 * Math.sin(Math.PI * e); T.s0 = 2.2; T.s1 = 1.6; T.e0 = T.e1 = .5; T.h0 = .8; T.h1 = .3; T.k0 = T.k1 = -.4; T.head = .3 * d; }
+    else if (k < .6) { T.rz = 1.45 * d; T.by = .05; T.s0 = 1.9; T.s1 = 1.3; T.h0 = .6 + .3 * Math.sin(t * 14); T.h1 = .2 + .3 * Math.cos(t * 14); T.k0 = T.k1 = -.6; T.head = .2 * d; }
+    else { const e = ease((k - .6) / .4), r = 1 - e; T.rz = 1.45 * d * r; T.by = -.15 * Math.sin(Math.PI * e); T.k0 = T.k1 = -1.2 * r - .08; T.h0 = T.h1 = .7 * r; T.lean = -.4 * r; T.s0 = .6 * r + .1; T.s1 = .9 * r - .1; }
+  } else if (dead) {
+    if (P.why === 'pit') {
+      /* tumbling into a pit: arms and legs flailing */
+      T.s0 = 2.6 + .6 * Math.sin(t * 20); T.s1 = 2.4 + .6 * Math.cos(t * 20); T.e0 = T.e1 = .4;
+      T.h0 = .5 + .5 * Math.sin(t * 16); T.h1 = .5 * Math.cos(t * 16) - .1; T.k0 = T.k1 = -.7; T.head = .25; T.sy = 1.06;
+    } else {
+      /* sinking: arms up, thrashing slowly */
+      T.s0 = 2.8 + .25 * Math.sin(t * 7); T.s1 = 2.8 + .25 * Math.cos(t * 7); T.e0 = T.e1 = .2;
+      T.h0 = .2 + .2 * Math.sin(t * 5); T.h1 = -.2 + .2 * Math.cos(t * 5); T.k0 = T.k1 = -.3; T.head = .3;
+    }
+  }
+  AN.idle = still && dt ? AN.idle + dt : still ? AN.idle : 0;
+  /* ease toward the target; squash and bounce follow faster so landings keep their snap. A paused frame holds the pose */
+  for (const k of JK) { const r = k === 'sy' || k === 'by' ? 40 : 24; J[k] += (T[k] - J[k]) * (dt ? 1 - Math.exp(-dt * r) : 0); }
+  E.legs[0].rotation.z = J.h0; E.legs[1].rotation.z = J.h1; E.knees[0].rotation.z = J.k0; E.knees[1].rotation.z = J.k1;
+  E.arms[0].rotation.z = J.s0; E.arms[1].rotation.z = J.s1; E.elbows[0].rotation.z = J.e0; E.elbows[1].rotation.z = J.e1;
+  E.up.rotation.z = J.lean; E.head.rotation.z = J.head; E.head.rotation.y = J.hy; E.pack.rotation.z = J.pack;
+  const sx = 1 / Math.sqrt(J.sy); E.b.scale.set(sx, J.sy, sx);
+  E.b.position.y = J.by + (st === 'vine' ? -HAND : 0); E.g.position.set(px, py, pz); E.g.rotation.z = J.rz;
   E.lamp.material.opacity = .7 + Math.sin(t * 9) * .15;
 }
 function render(dt) {
