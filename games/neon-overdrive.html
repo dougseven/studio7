@@ -224,19 +224,19 @@ const TPL = [
 ];
 function roadAt(s) {
   const k = Math.max(0, Math.floor(s / LS)), loc = s - k * LS, F = TPL[k % 4];
-  let hw = 8, m = 0, wb = 0, wt = 0, water = false;
+  let hw = 8, m = 0, wb = 0, wt = 0, water = false, L = 4;
   for (const f of F) {
     if (loc < f.a - 2 || loc > f.b + 2) continue;
-    if (f.t === 'river') { if (loc >= f.a && loc < f.b) water = true; hw += 2 * sstep(f.a, f.a + 50, loc) * (1 - sstep(f.b - 50, f.b, loc)); continue; }
+    if (f.t === 'river') { if (loc >= f.a && loc < f.b) water = true; const w = sstep(f.a, f.a + 50, loc) * (1 - sstep(f.b - 50, f.b, loc)); hw += 2 * w; L += w; continue; }
     const r = f.t === 'bridge' ? 30 : f.t === 'narrow' ? 50 : 70, w = sstep(f.a, f.a + r, loc) * (1 - sstep(f.b - r, f.b, loc));
     if (f.t === 'fork') { m += 10 * w; hw += 5 * w; }
-    else if (f.t === 'isle') { m += 8 * w; hw += 4 * w; }
-    else if (f.t === 'narrow') hw -= 3 * w;
-    else if (f.t === 'bridge') { hw -= 2.5 * w; wb = w; }
+    else if (f.t === 'isle') { m += 8 * w; hw += 4 * w; L += w; }
+    else if (f.t === 'narrow') { hw -= 3 * w; L -= w; }
+    else if (f.t === 'bridge') { hw -= 2.5 * w; wb = w; L -= w; }
     else if (f.t === 'tunnel') wt = w;
   }
   const amp = Math.min(7, 2.5 + k * 1.5) * (1 - .85 * wb) * (1 - .5 * wt);
-  return { cx: amp * (.65 * Math.sin(s / 170) + .35 * Math.sin(s / 71 + 2)), hw, m, wb, wt, water, k, th: k % 4 };
+  return { cx: amp * (.65 * Math.sin(s / 170) + .35 * Math.sin(s / 71 + 2)), hw, m, wb, wt, water, L, k, th: k % 4 };
 }
 /* how far x is inside the drivable road (negative: off it) */
 function edgeDist(R, x) {
@@ -248,9 +248,20 @@ function laneClamp(R, x, mg) {
   if (R.m > .05) { const a = R.cx - R.m / 2 - mg, b = R.cx + R.m / 2 + mg; if (x > a && x < b) x = x < R.cx ? a : b; }
   return clamp(x, R.cx - R.hw + mg, R.cx + R.hw - mg);
 }
+/* lanes: R.L lanes in all (half each side of a median), equal width; a fractional count is an outside lane that is ending.
+   One carriageway counts from its left edge (the ending lane is on the right); split ones count outward from the median.
+   The road shader draws its dashes on the same boundaries. */
+function carriageways(R) {
+  if (R.m > .05) { const W = R.hw - R.m / 2, n = R.L / 2; return [[R.cx - R.m / 2, -1, W, n], [R.cx + R.m / 2, 1, W, n]]; }
+  return [[R.cx - R.hw, 1, 2 * R.hw, R.L]];
+}
 function lanesX(R) {
-  const out = [], iv = R.m > .6 ? [[R.cx - R.hw, R.cx - R.m / 2], [R.cx + R.m / 2, R.cx + R.hw]] : [[R.cx - R.hw, R.cx + R.hw]];
-  for (const [a, b] of iv) { const n = Math.max(1, Math.round((b - a) / 4)); for (let i = 0; i < n; i++) out.push(a + (i + .5) * (b - a) / n); }
+  const out = [];
+  for (const [x0, d, W, n] of carriageways(R)) {
+    const u = W / n, full = Math.floor(n + 1e-6), f = n - full;
+    for (let i = 0; i < full; i++) out.push(x0 + d * (i + .5) * u);
+    if (f > .6) out.push(x0 + d * (full + f / 2) * u);
+  }
   return out;
 }
 const nearest = (arr, x) => arr.reduce((a, v) => Math.abs(v - x) < Math.abs(a - x) ? v : a, arr[0]);
@@ -409,7 +420,7 @@ function makeDrone(kind) {
 
 /* ---------- the road surface: one strip per part, rebuilt every frame from the course ---------- */
 const NR = Math.ceil((AHEAD + BACK) / STEP) + 2, RSN = 5, RE = 7;
-const sPos = new Float32Array(NR * RSN * 2 * 3), sSK = new Float32Array(NR * RSN * 2 * 3), sHM = new Float32Array(NR * RSN * 2 * 2);
+const sPos = new Float32Array(NR * RSN * 2 * 3), sSK = new Float32Array(NR * RSN * 2 * 3), sHM = new Float32Array(NR * RSN * 2 * 3);
 const ePos = new Float32Array(NR * RE * 2 * 3), eCol = new Float32Array(NR * RE * 2 * 3);
 function stripIndex(nStrips) {
   const idx = [];
@@ -417,22 +428,23 @@ function stripIndex(nStrips) {
   return idx;
 }
 const roadGeo = new THREE.BufferGeometry();
-roadGeo.setAttribute('position', new THREE.BufferAttribute(sPos, 3)); roadGeo.setAttribute('sk', new THREE.BufferAttribute(sSK, 3)); roadGeo.setAttribute('hm', new THREE.BufferAttribute(sHM, 2));
+roadGeo.setAttribute('position', new THREE.BufferAttribute(sPos, 3)); roadGeo.setAttribute('sk', new THREE.BufferAttribute(sSK, 3)); roadGeo.setAttribute('hm', new THREE.BufferAttribute(sHM, 3));
 roadGeo.setIndex(stripIndex(RSN));
 const FOGC = new THREE.Color(0x05030d);
 const roadMat = new THREE.ShaderMaterial({
   uniforms: { time: { value: 0 }, fogC: { value: FOGC }, fogN: { value: 70 }, fogF: { value: 120 }, lane: { value: new THREE.Color() }, isle: { value: new THREE.Color() } },
   side: THREE.DoubleSide,
-  vertexShader: `attribute vec3 sk; attribute vec2 hm; varying vec3 vSK; varying vec2 vHM; varying float vD;
+  vertexShader: `attribute vec3 sk; attribute vec3 hm; varying vec3 vSK; varying vec3 vHM; varying float vD;
     void main(){ vSK = sk; vHM = hm; vec4 mv = modelViewMatrix * vec4(position, 1.); vD = -mv.z; gl_Position = projectionMatrix * mv; }`,
-  fragmentShader: `uniform float time, fogN, fogF; uniform vec3 fogC, lane, isle; varying vec3 vSK; varying vec2 vHM; varying float vD;
+  fragmentShader: `uniform float time, fogN, fogF; uniform vec3 fogC, lane, isle; varying vec3 vSK; varying vec3 vHM; varying float vD;
     void main(){
       float s = vSK.x, u = vSK.y, k = vSK.z; vec3 c;
       if (k < .5) {
         c = vec3(.03, .03, .055) + vec3(.012, .01, .03) * step(.5, fract(s / 9. + floor(u / 2.) * .37));
-        float ed = vHM.x - abs(u); if (vHM.y > .3) ed = min(ed, abs(u) - vHM.y * .5);
-        float ln = abs(fract(u / 4. + .5) - .5) * 4.;
-        c += lane * (1. - smoothstep(.07, .13, ln)) * step(.45, fract(s / 7.)) * step(1.4, ed) * .5;
+        float hw = vHM.x, m = vHM.y, W, n, x;
+        if (m > .05) { W = hw - m * .5; n = vHM.z * .5; x = abs(u) - m * .5; } else { W = 2. * hw; n = vHM.z; x = u + hw; }
+        float lw = W / n, ln = abs(fract(x / lw + .5) - .5) * lw, ed = min(x, W - x);
+        c += lane * (1. - smoothstep(.07, .13, ln)) * step(.45, fract(s / 7.)) * step(.5, ed) * .5;
       } else if (k < 1.5) {
         float w = sin(s * .31 + time * 2.1 + sin(u * .45) * 2.) * sin(u * .7 - time * 1.2 + s * .09);
         c = vec3(.01, .045, .085) + vec3(0., .05, .09) * (.5 + .5 * sin(s * .07 + u * .21 + time * .6)) + vec3(.1, .5, .7) * pow(max(0., w), 7.) * .55;
@@ -465,10 +477,10 @@ ground.position.y = -.08; ground.frustumCulled = false; scene.add(ground);
 const ecA = new THREE.Color(), ecB = new THREE.Color(), WHITE = new THREE.Color(0xffffff), SHORE = new THREE.Color(0x9ff4ff);
 const TCOL = THEMES.map(T => ({ edge: new THREE.Color(T.edge), ground: new THREE.Color(T.ground), grid: new THREE.Color(T.grid), lane: new THREE.Color(T.lane), isle: new THREE.Color(T.isle) }));
 function setS(i, j, xa, xb, y, z, s, kind, R) {
-  const b = (i * RSN + j) * 2, p = b * 3, q = b * 2;
+  const b = (i * RSN + j) * 2, p = b * 3, q = b * 3;
   sPos[p] = xa; sPos[p + 1] = y; sPos[p + 2] = z; sPos[p + 3] = xb; sPos[p + 4] = y; sPos[p + 5] = z;
   sSK[p] = s; sSK[p + 1] = xa - R.cx; sSK[p + 2] = kind; sSK[p + 3] = s; sSK[p + 4] = xb - R.cx; sSK[p + 5] = kind;
-  sHM[q] = R.hw; sHM[q + 1] = R.m; sHM[q + 2] = R.hw; sHM[q + 3] = R.m;
+  sHM[q] = R.hw; sHM[q + 1] = R.m; sHM[q + 2] = R.L; sHM[q + 3] = R.hw; sHM[q + 4] = R.m; sHM[q + 5] = R.L;
 }
 function setE(i, j, x0, y0, x1, y1, z, c) {
   const b = (i * RE + j) * 2 * 3;
@@ -838,11 +850,12 @@ function think(c, dt) {
     if (c.lcT <= 0) { c.lcT = rnd(5, 11); const L = lanesX(Rf).map(x => x - Rf.cx).filter(u => Math.abs(u - c.lu) > 2 && Math.abs(u - c.lu) < 6); if (L.length) c.lu = pick(L); }
     for (const o of cars) if (o !== c && o.s > c.s && o.s - c.s < c.l + o.l + 6 && Math.abs(o.x - c.x) < 1.9) tv = Math.min(tv, o.v - 1);
     if (alive && dps > 0 && dps < c.l + PL + 5 && Math.abs(dpx) < 1.9) tv = Math.min(tv, P.v - 1);
+    tx = nearest(lanesX(Rf), tx); c.lu = tx - Rf.cx;
     if (c.type === 'hau' && alive && dps < -6 && dps > -40) tx = P.x;
   } else {
     if (!alive) c.mode = 'cruise';
     else if (c.mode === 'cruise') c.mode = 'chase';
-    if (c.mode === 'cruise') tv = c.cv;
+    if (c.mode === 'cruise') { tv = c.cv; tx = nearest(lanesX(Rf), tx); c.lu = tx - Rf.cx; }
     else if (c.mode === 'chase') {
       if (!c.side) c.side = c.x < P.x ? -1 : 1;
       tx = P.x + c.side * 2.6; tv = P.v + clamp(dps * 1.4, -16, 18);
