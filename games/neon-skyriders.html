@@ -2,13 +2,19 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#05030d">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Neon Arcade">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<script src="vendor/app.js" defer></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#05030d">
 <title>Neon Skyriders</title>
 <meta name="claude:search" content="Neon Skyriders is an original 3D neon flying arena game built with Three.js. Ride a glowing manta through a crystal cavern above a sea of plasma. Flap to climb, steer with momentum, and meet rival drone riders lance to lance: the higher rider wins the clash. Knocked-out riders drop glowing cores that hatch into tougher riders unless you grab them first. Waves grow from grey to amber to magenta riders, with survival waves and core waves, ledges that change shape between waves, and a plasma sea that rises and throws up geysers if a wave drags on. Three lives, extra lives every 20,000 points, solo or two players on one keyboard as a team or as rivals, a retro screen option, a self-playing demo and a top 10 high-score list kept on each device. Plays with the keyboard or on-screen touch buttons, with synthesized sound.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=Press+Start+2P&display=swap" rel="stylesheet">
+<link href="vendor/fonts/arcade.css" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--arcade:"Press Start 2P","Chakra Petch",monospace;--c1:#2ef2ff;--c2:#ff3d7f;--gold:#ffc94a;--ink:#e8f6ff;--dim:rgba(232,246,255,.62);--bg:#05030d}
 *{box-sizing:border-box;min-width:0}
@@ -86,6 +92,7 @@ kbd{font:inherit;font-weight:700;color:var(--ink);border:1px solid rgba(232,246,
 #pad button.on{background:rgba(46,242,255,.3);border-color:var(--c1)}
 #pad #bF{width:88px;height:88px;border-color:rgba(46,242,255,.55);color:var(--c1)}
 @media (max-height:420px){#pad button{width:58px;height:58px}#pad #bF{width:76px;height:76px}}
+.retroRow{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}a.arcadeLink{display:inline-flex;align-items:center;text-decoration:none}
 </style>
 </head>
 <body>
@@ -118,7 +125,7 @@ kbd{font:inherit;font-weight:700;color:var(--ink);border:1px solid rgba(232,246,
   <p class="blink" aria-hidden="true">PRESS START</p>
   <div class="row"><button type="button" id="start" class="go">Start</button><button type="button" id="hs1" class="go alt">High scores</button></div>
   <div class="row row2" id="twoRow"><button type="button" id="start2" class="go alt">2 players: team</button><button type="button" id="start3" class="go alt">2 players: rivals</button></div>
-  <div class="retroRow"><button type="button" class="mini retroBtn" aria-pressed="true">Retro screen: on</button></div>
+  <div class="retroRow"><a class="mini arcadeLink" href="index.html">&larr; Arcade</a><button type="button" class="mini retroBtn" aria-pressed="true">Retro screen: on</button></div>
   <p class="sm" id="rot" hidden>Tip: turn your phone sideways to see the arena bigger.</p>
   <ul class="keys" id="tkeys" hidden>
     <li>Arrows at the bottom left steer. Tap <b>FLAP</b> to beat your wings, or hold it to keep flapping.</li>
@@ -168,7 +175,7 @@ kbd{font:inherit;font-weight:700;color:var(--ink);border:1px solid rgba(232,246,
   <div class="row"><button type="button" id="back" class="go">Back</button></div>
 </div></section>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="vendor/three/three-r128.min.js"></script>
 <script>
 {
 const $ = s => document.querySelector(s);

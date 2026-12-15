@@ -2,13 +2,19 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#05030d">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Neon Arcade">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<script src="vendor/app.js" defer></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#05030d">
 <title>Neon Horizon</title>
 <meta name="claude:search" content="Neon Horizon is an original 3D neon side-scrolling planet defender built with Three.js. Fly a fighter low over a small glowing planet whose surface wraps all the way around, so flying far enough one way brings you back. Harvesters beam colonists up out of their domes and carry them toward orbit; shoot a harvester and catch the colonist before they hit the ground, then set them down safely. A harvester that reaches orbit turns into a fast raider. Seeders lay floating mines, clusters burst into homing darts, and if a wave drags on, the unkillable Warden comes after you. A scanner across the top shows the whole planet, and nova bombs clear the screen. Every wave you clear pays a bonus for each colonist still alive, and the planet changes colour every five waves. Original synth music, a retro screen option, a self-playing demo and a top 10 high-score list kept on each device. Plays with the keyboard, a game controller, or an on-screen stick with fire and nova buttons.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=Press+Start+2P&display=swap" rel="stylesheet">
+<link href="vendor/fonts/arcade.css" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--arcade:"Press Start 2P","Chakra Petch",monospace;--c1:#2ef2ff;--c2:#ff3d7f;--gold:#ffc94a;--ink:#e8f6ff;--dim:rgba(232,246,255,.62);--bg:#05030d;--stk:min(132px,33vw)}
 *{box-sizing:border-box;min-width:0}
@@ -94,6 +100,7 @@ kbd{font:inherit;font-weight:700;color:var(--ink);border:1px solid rgba(232,246,
 #bB:disabled{opacity:.35}
 #bB small{display:block;font-size:12px;margin-top:2px}
 @media (max-height:420px){:root{--stk:112px}#bB{width:54px;height:54px}}
+.retroRow{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}a.arcadeLink{display:inline-flex;align-items:center;text-decoration:none}
 </style>
 </head>
 <body>
@@ -123,7 +130,7 @@ kbd{font:inherit;font-weight:700;color:var(--ink);border:1px solid rgba(232,246,
   </div>
   <p class="blink" aria-hidden="true">PRESS START</p>
   <div class="row"><button type="button" id="start" class="go">Start</button><button type="button" id="hs1" class="go alt">High scores</button></div>
-  <div class="retroRow"><button type="button" class="mini retroBtn" aria-pressed="true">Retro screen: on</button></div>
+  <div class="retroRow"><a class="mini arcadeLink" href="index.html">&larr; Arcade</a><button type="button" class="mini retroBtn" aria-pressed="true">Retro screen: on</button></div>
   <p class="hint" id="rot" hidden>Best played with your phone turned sideways.</p>
   <ul class="keys" id="tkeys" hidden>
     <li>Push the pad left or right to fly and turn, up or down to climb and dive. Hold <b>FIRE</b> to shoot.</li>
@@ -175,7 +182,7 @@ kbd{font:inherit;font-weight:700;color:var(--ink);border:1px solid rgba(232,246,
   <div class="row"><button type="button" id="back" class="go">Back</button></div>
 </div></section>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="vendor/three/three-r128.min.js"></script>
 <script>
 {
 const $ = s => document.querySelector(s);

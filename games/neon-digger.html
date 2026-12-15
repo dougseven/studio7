@@ -2,13 +2,19 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#05030d">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Neon Arcade">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<script src="vendor/app.js" defer></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#05030d">
 <title>Neon Digger</title>
 <meta name="claude:search" content="Neon Digger is an original 3D neon digging game built with Three.js, seen side-on as a slice of glowing underground layers. Steer a small drill robot through the ground, carving tunnels wherever it goes. Crawlers chase you through the tunnels, and wisps can fade out and drift straight through solid ground before turning solid again. Freeze a creature with three hits of your short frost beam and it shatters, or dig out the ground under a boulder so it falls and crushes whatever is below, with a growing bonus for crushing several at once. Glowing energy cells buried in the ground are worth bonus points, and collecting every cell on a level pays extra. Clear every creature to finish a level; later levels bring more creatures, faster ones and more wisps. Three lives with extra lives at 20,000 points and every 40,000 after, original synth music, a retro screen option, a self-playing demo and a top 10 high-score list kept on each device. Plays with the keyboard, a game controller, or an on-screen pad and fire button.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=Press+Start+2P&display=swap" rel="stylesheet">
+<link href="vendor/fonts/arcade.css" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--arcade:"Press Start 2P","Chakra Petch",monospace;--c1:#2ef2ff;--c2:#ff3d7f;--gold:#ffc94a;--ink:#e8f6ff;--dim:rgba(232,246,255,.62);--bg:#05030d;--stk:min(132px,33vw)}
 *{box-sizing:border-box;min-width:0}
@@ -89,6 +95,7 @@ kbd{font:inherit;font-weight:700;color:var(--ink);border:1px solid rgba(232,246,
 #fB{width:calc(var(--stk) * .8);height:calc(var(--stk) * .8);border:1px solid rgba(159,244,255,.7);color:#bff8ff}
 #fB.on{background:rgba(159,244,255,.3)}
 @media (max-height:420px){:root{--stk:112px}}
+.retroRow{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}a.arcadeLink{display:inline-flex;align-items:center;text-decoration:none}
 </style>
 </head>
 <body>
@@ -115,7 +122,7 @@ kbd{font:inherit;font-weight:700;color:var(--ink);border:1px solid rgba(232,246,
   </div>
   <p class="blink" aria-hidden="true">PRESS START</p>
   <div class="row"><button type="button" id="start" class="go">Start</button><button type="button" id="hs1" class="go alt">High scores</button></div>
-  <div class="retroRow"><button type="button" class="mini retroBtn" aria-pressed="true">Retro screen: on</button></div>
+  <div class="retroRow"><a class="mini arcadeLink" href="index.html">&larr; Arcade</a><button type="button" class="mini retroBtn" aria-pressed="true">Retro screen: on</button></div>
   <ul class="keys" id="tkeys" hidden>
     <li>Push the pad at the bottom left to dig up, down, left or right. Tap or hold <b>FROST</b> to fire the beam the way you face.</li>
     <li>Three hits shatter a creature. Dig under a boulder and step aside to drop it.</li>
@@ -166,7 +173,7 @@ kbd{font:inherit;font-weight:700;color:var(--ink);border:1px solid rgba(232,246,
   <div class="row"><button type="button" id="back" class="go">Back</button></div>
 </div></section>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="vendor/three/three-r128.min.js"></script>
 <script>
 {
 const $ = s => document.querySelector(s);

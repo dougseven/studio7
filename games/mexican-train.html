@@ -2,11 +2,18 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#05030d">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Neon Arcade">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<script src="vendor/app.js" defer></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mexican Train dominoes</title>
 <meta name="claude:search" content="A 3D Mexican Train dominoes game for one player against 1 to 7 computer opponents at Normal or Hard difficulty. Lay tiles on your own train, the Mexican Train or any open train branching from the central hub, cover doubles, and finish with the lowest score. Rendered on a cobalt felt table with colored-pip dominoes, spiraling trains and little locomotive markers, with clacking tiles and train whistles.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@500;700;800&display=swap">
+<link rel="stylesheet" href="vendor/fonts/train.css">
 <style>
 :root{color-scheme:dark;--room:#1c1013;--panel:#2b1a1f;--panel2:#3a242b;--ink:#fbf3e6;--muted:#d6c3b0;--pink:#ff4f8b;--teal:#2ec4b6;--felt:#1d4e93;--line:rgba(255,255,255,.14)}
 :root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
@@ -87,6 +94,7 @@ tr.win td{color:var(--pink);font-weight:800}
 #logBtn{display:none}
 @media(max-width:700px){#logBtn{display:inline-block}#log{display:none}#log.show{display:block;width:calc(100% - 24px);max-height:50%}.logo{font-size:21px}#info{font-size:14px;gap:10px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+a.arcadeLink{display:inline-flex;align-items:center;text-decoration:none;color:inherit}
 </style>
 </head>
 <body>
@@ -95,7 +103,7 @@ tr.win td{color:var(--pink);font-weight:800}
     <span class="logo">Mexican <i>Train</i></span>
     <div id="info"><span id="roundInfo"></span><span id="boneInfo"></span></div>
     <div id="players"></div>
-    <nav><button class="ghost" id="logBtn">Log</button><button class="ghost" id="rulesBtn">Rules</button><button class="ghost" id="newBtn">New game</button></nav>
+    <nav><a class="ghost arcadeLink" href="index.html">&larr; Arcade</a><button class="ghost" id="logBtn">Log</button><button class="ghost" id="rulesBtn">Rules</button><button class="ghost" id="newBtn">New game</button></nav>
   </header>
   <div id="stage">
     <canvas id="board" aria-label="Domino table"></canvas>
@@ -120,7 +128,7 @@ tr.win td{color:var(--pink);font-weight:800}
   <div class="field"><span>Game length</span><div class="seg" id="optLen"><button data-v="full">Full game</button><button data-v="quick">Quick · 3 rounds</button></div></div>
   <div class="field"><span>Difficulty</span><div class="seg" id="optLevel"><button data-v="normal">Normal</button><button data-v="hard">Hard</button></div></div>
   <div class="field"><span>Opponent speed</span><div class="seg" id="optSpeed"><button data-v="slow">Relaxed</button><button data-v="normal">Normal</button><button data-v="fast">Fast</button></div></div>
-  <div class="row"><button class="btn go" id="startBtn">Deal the tiles</button><button class="btn soft" id="setupRules">How to play</button><button class="btn soft" id="backBtn" hidden>Back to game</button></div>
+  <div class="row"><button class="btn go" id="startBtn">Deal the tiles</button><button class="btn soft" id="setupRules">How to play</button><a class="btn soft arcadeLink" href="index.html">&larr; Arcade</a><button class="btn soft" id="backBtn" hidden>Back to game</button></div>
 </div></div>
 
 <div class="modal" id="roundEnd"><div class="card">
@@ -143,8 +151,8 @@ tr.win td{color:var(--pink);font-weight:800}
   <div class="row"><button class="btn" id="rulesClose">Got it</button></div>
 </div></div>
 
-<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script src="vendor/three/three-r147.min.js"></script>
+<script src="vendor/three/OrbitControls-r147.js"></script>
 <script>
 // Mexican Train rules engine. Pure data, no DOM: the state object is plain JSON.
 const MT = (() => {

@@ -2,13 +2,19 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#05030d">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Neon Arcade">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<script src="vendor/app.js" defer></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#04070d">
 <title>Stormydoku</title>
 <meta name="description" content="Stormydoku is a cozy 3D logic puzzle built with Three.js, starring Stormy, a chocolate French Bulldog. Place one Stormy in every row, column and colored patch so that no two Stormys touch, even at the corners. Fresh puzzles every game on four sizes, with hints, undo and best times. Plays with a mouse, keyboard or touch on phones and tablets.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="vendor/fonts/fredoka.css" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--bg:#04070d;--surface:#0a1422;--ink:#e8f6ff;--dim:rgba(232,246,255,.64);--line:#29415b;--cyan:#2ef2ff;--pink:#ff3d7f;--warm:#ffcf9e;--cell-ink:#1a1220}
 *{box-sizing:border-box;min-width:0}
@@ -195,7 +201,7 @@ footer{padding:14px 0 max(18px,env(safe-area-inset-bottom));text-align:center;co
   </div>
 </div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="vendor/three/three-r128.min.js"></script>
 <script>
 {
 const $ = s => document.querySelector(s);
