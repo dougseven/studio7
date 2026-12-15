@@ -2,13 +2,19 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#05030d">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Neon Arcade">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<script src="vendor/app.js" defer></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#05030d">
 <title>Neon Apex</title>
 <meta name="claude:search" content="Neon Apex is an original 3D neon circuit racer built with Three.js, seen from just behind the car. Each circuit starts with a qualifying lap against the clock that sets your place on the starting grid, then a three-lap race against seven rival cars on a closed track that curves, climbs and dips. Every lap you finish adds time to the clock, and the run ends when the clock runs out. Take corners too fast and the car slides wide toward the barriers; run onto the shoulder and you slow right down; hit a barrier or the back of a rival too hard and you spin out. Four circuits, Metro Ring, Dune Run, Tideline and Glacier Pass, each with its own look, and the rivals get quicker and the clock tighter every circuit. Automatic or manual low and high gears, a track map, original synth music with an engine note that follows your revs, a retro screen option, a self-playing demo and a top 10 high-score list kept on each device. Plays with the keyboard, a game controller with analog triggers, or on-screen steering, gas and brake controls.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=Press+Start+2P&display=swap" rel="stylesheet">
+<link href="vendor/fonts/arcade.css" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--arcade:"Press Start 2P","Chakra Petch",monospace;--c1:#2ef2ff;--c2:#ff3d7f;--gold:#ffc94a;--ink:#e8f6ff;--dim:rgba(232,246,255,.62);--bg:#05030d;--stk:min(132px,33vw)}
 *{box-sizing:border-box;min-width:0}
@@ -100,6 +106,7 @@ kbd{font:inherit;font-weight:700;color:var(--ink);border:1px solid rgba(232,246,
 #sB{position:absolute;right:max(14px,env(safe-area-inset-right));bottom:calc(max(14px,env(safe-area-inset-bottom)) + var(--stk) * .78 + 12px);width:56px;height:56px;border:1px solid rgba(255,201,74,.55);color:var(--gold);font-size:12px}
 #sB.on{background:rgba(255,201,74,.3)}
 @media (max-height:420px){:root{--stk:112px}#kB{width:56px;height:56px}#sB{width:50px;height:50px}}
+.retroRow{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}a.arcadeLink{display:inline-flex;align-items:center;text-decoration:none}
 </style>
 </head>
 <body>
@@ -134,7 +141,7 @@ kbd{font:inherit;font-weight:700;color:var(--ink);border:1px solid rgba(232,246,
   </div>
   <p class="blink" aria-hidden="true">PRESS START</p>
   <div class="row"><button type="button" id="start" class="go">Start</button><button type="button" id="hs1" class="go alt">High scores</button></div>
-  <div class="retroRow"><button type="button" class="mini retroBtn" aria-pressed="true">Retro screen: on</button><button type="button" class="mini" id="gearBtn" aria-pressed="false">Gears: automatic</button></div>
+  <div class="retroRow"><a class="mini arcadeLink" href="index.html">&larr; Arcade</a><button type="button" class="mini retroBtn" aria-pressed="true">Retro screen: on</button><button type="button" class="mini" id="gearBtn" aria-pressed="false">Gears: automatic</button></div>
   <ul class="keys" id="tkeys" hidden>
     <li>Slide the pad at the bottom left to steer. Hold <b>GAS</b> to speed up and <b>BRAKE</b> to slow down.</li>
     <li>Ease off before sharp corners or you'll slide wide. Hitting a barrier or a car's tail too hard spins you out.</li>
@@ -185,7 +192,7 @@ kbd{font:inherit;font-weight:700;color:var(--ink);border:1px solid rgba(232,246,
   <div class="row"><button type="button" id="back" class="go">Back</button></div>
 </div></section>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="vendor/three/three-r128.min.js"></script>
 <script>
 {
 const $ = s => document.querySelector(s);

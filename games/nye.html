@@ -2,12 +2,18 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#05030d">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Neon Arcade">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<script src="vendor/app.js" defer></script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>New Year's Eve countdown</title>
 <meta name="claude:search" content="A 3D New Year's Eve countdown clock built with Three.js in a neon arcade style. Glowing cyan seven-segment digits with hot pink colons count the days, hours, minutes and seconds to midnight on January 1 in the viewer's own time zone, over a neon-outlined city and a glowing grid floor, with a chrome crystal ball that drops during the final 10-second countdown. At midnight the new year appears and a big multicolor neon fireworks show with sound begins; tap the sky to launch your own fireworks, or preview the celebration at any time.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&display=swap" rel="stylesheet">
+<link href="vendor/fonts/arcade.css" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--bg:#04070d;--ink:#e8f6ff;--c1:#2ef2ff;--c2:#ff3d7f}
 *{box-sizing:border-box;min-width:0}
@@ -29,6 +35,7 @@ footer{position:fixed;bottom:0;left:0;right:0;text-align:center;padding:0 16px m
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 @media(max-aspect-ratio:17/20){#greet{top:auto;bottom:calc(66px + env(safe-area-inset-bottom))}}
 @media(prefers-reduced-motion:reduce){#greet{transition:none}}
+a.arcadeLink{display:inline-flex;align-items:center;text-decoration:none;font:500 15px "Chakra Petch",system-ui,sans-serif;color:var(--ink);background:rgba(4,9,18,.6);border:1px solid rgba(46,242,255,.45);border-radius:999px;min-height:44px;padding:0 18px;box-sizing:border-box}
 </style>
 </head>
 <body>
@@ -40,6 +47,7 @@ footer{position:fixed;bottom:0;left:0;right:0;text-align:center;padding:0 16px m
     <p id="sub">Midnight, January 1, in your time zone</p>
   </div>
   <nav>
+    <a class="arcadeLink" href="index.html">&larr; Arcade</a>
     <button id="snd" type="button" aria-pressed="true">Sound on</button>
     <button id="pre" type="button">Preview midnight</button>
     <button id="fs" type="button">Full screen</button>
@@ -49,7 +57,7 @@ footer{position:fixed;bottom:0;left:0;right:0;text-align:center;padding:0 16px m
 <footer id="hint">Tap the sky to launch a firework · tap anywhere to start the sound</footer>
 <p class="sr" id="sr" role="timer"></p>
 
-<script src="https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.min.js"></script>
+<script src="vendor/three/three-r158.min.js"></script>
 <script>
 {
 const T=THREE,$=s=>document.querySelector(s);

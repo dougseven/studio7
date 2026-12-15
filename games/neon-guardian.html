@@ -2,13 +2,19 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#05030d">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Neon Arcade">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<script src="vendor/app.js" defer></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#05030d">
 <title>Neon Guardian</title>
 <meta name="claude:search" content="Neon Guardian is an original first-person 3D neon wireframe flight shooter built with Three.js. Each wave has three phases. In the outer ring, three-bladed drones swoop in and fire glowing plasma bolts, and you can shoot the bolts out of the sky as well as the drones. Over the fortress moon you skim low across a glowing grid and shoot the beacons off the tops of crystal towers, with a bonus for hitting every one. Then you dive into a winding canyon, steering around energy gates and wall turrets, to reach the reactor core in a cavern at the end and hit it to finish the wave. Six shields to start, one back for every wave cleared, and every wave brings more drones, faster bolts and a tighter canyon. Original synth music, a retro screen option, a self-playing demo and a top 10 high-score list kept on each device. Plays with the keyboard, the mouse, a game controller, or an on-screen stick and fire button.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=Press+Start+2P&display=swap" rel="stylesheet">
+<link href="vendor/fonts/arcade.css" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--arcade:"Press Start 2P","Chakra Petch",monospace;--c1:#2ef2ff;--c2:#ff3d7f;--gold:#ffc94a;--ink:#e8f6ff;--dim:rgba(232,246,255,.62);--bg:#05030d;--stk:min(132px,33vw)}
 *{box-sizing:border-box;min-width:0}
@@ -94,6 +100,7 @@ kbd{font:inherit;font-weight:700;color:var(--ink);border:1px solid rgba(232,246,
 #xh{position:fixed;left:0;top:0;width:44px;height:44px;margin:-22px 0 0 -22px;pointer-events:none;z-index:2}
 #hit{position:fixed;inset:0;pointer-events:none;z-index:1;opacity:0;background:radial-gradient(ellipse at center,rgba(255,40,80,0) 45%,rgba(255,40,80,.55))}
 #fade{position:fixed;inset:0;background:#05030d;opacity:0;pointer-events:none;z-index:4}
+.retroRow{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}a.arcadeLink{display:inline-flex;align-items:center;text-decoration:none}
 </style>
 </head>
 <body>
@@ -123,7 +130,7 @@ kbd{font:inherit;font-weight:700;color:var(--ink);border:1px solid rgba(232,246,
   </div>
   <p class="blink" aria-hidden="true">PRESS START</p>
   <div class="row"><button type="button" id="start" class="go">Start</button><button type="button" id="hs1" class="go alt">High scores</button></div>
-  <div class="retroRow"><button type="button" class="mini retroBtn" aria-pressed="true">Retro screen: on</button></div>
+  <div class="retroRow"><a class="mini arcadeLink" href="index.html">&larr; Arcade</a><button type="button" class="mini retroBtn" aria-pressed="true">Retro screen: on</button></div>
   <ul class="keys" id="tkeys" hidden>
     <li>Push the stick to steer and aim the crosshair. Hold <b>FIRE</b> to shoot.</li>
     <li>Shoot the glowing bolts before they reach you. In the canyon, fly through the open half of each gate.</li>
@@ -173,7 +180,7 @@ kbd{font:inherit;font-weight:700;color:var(--ink);border:1px solid rgba(232,246,
   <div class="row"><button type="button" id="back" class="go">Back</button></div>
 </div></section>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="vendor/three/three-r128.min.js"></script>
 <script>
 {
 const $ = s => document.querySelector(s);
