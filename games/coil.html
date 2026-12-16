@@ -100,7 +100,7 @@ kbd{font:inherit;font-weight:700;color:var(--ink);border:1px solid rgba(232,246,
 #nameIn{width:5.2em;text-align:center;text-transform:uppercase;font:400 18px/1 var(--arcade);letter-spacing:.12em;padding:8px 6px}
 #nameIn::placeholder{color:rgba(232,246,255,.35)}
 .tbl .nm{font:400 12px/1.6 var(--arcade);letter-spacing:.08em}
-.retroRow{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}a.arcadeLink{display:inline-flex;align-items:center;text-decoration:none}
+.retroRow{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}a.arcadeLink{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}.go.alt.arcadeLink,.mini.arcadeLink{border-color:var(--c1);color:var(--c1)}
 </style>
 </head>
 <body>
@@ -144,7 +144,7 @@ kbd{font:inherit;font-weight:700;color:var(--ink);border:1px solid rgba(232,246,
 <section id="pause" class="ov" hidden><div class="card">
   <h2>Paused</h2>
   <button type="button" id="resume" class="go">Resume</button>
-  <button type="button" id="quit1" class="go alt">Quit to menu</button>
+  <div class="row"><button type="button" id="quit1" class="go alt">Quit to menu</button><a class="go alt arcadeLink" href="index.html">&larr; Arcade</a></div>
   <div class="retroRow"><button type="button" class="mini retroBtn" aria-pressed="true">Retro screen: on</button></div>
 </div></section>
 
@@ -162,7 +162,7 @@ kbd{font:inherit;font-weight:700;color:var(--ink);border:1px solid rgba(232,246,
   <div class="row">
     <button type="button" id="again" class="go">Play again</button>
     <button type="button" id="hs2" class="go alt">High scores</button>
-    <button type="button" id="quit2" class="go alt">Menu</button>
+    <button type="button" id="quit2" class="go alt">Menu</button><a class="go alt arcadeLink" href="index.html">&larr; Arcade</a>
   </div>
 </div></section>
 
