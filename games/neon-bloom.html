@@ -85,7 +85,7 @@ kbd{font:inherit;font-weight:700;color:var(--ink);border:1px solid rgba(232,246,
 #hint{position:fixed;left:0;right:0;bottom:max(14px,env(safe-area-inset-bottom));text-align:center;font-size:14px;color:var(--dim);pointer-events:none;z-index:2;transition:opacity .4s}
 @media (max-height:520px){#hint{bottom:auto;top:max(10px,env(safe-area-inset-top));left:50%;right:auto;transform:translateX(-50%);width:300px;font-size:12px;line-height:1.35}}
 #fade{position:fixed;inset:0;background:#05030d;opacity:0;pointer-events:none;z-index:4}
-.retroRow{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}a.arcadeLink{display:inline-flex;align-items:center;text-decoration:none}
+.retroRow{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}a.arcadeLink{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}.go.alt.arcadeLink,.mini.arcadeLink{border-color:var(--c1);color:var(--c1)}
 </style>
 </head>
 <body>
@@ -126,7 +126,7 @@ kbd{font:inherit;font-weight:700;color:var(--ink);border:1px solid rgba(232,246,
 <section id="pause" class="ov" hidden><div class="card">
   <h2>Paused</h2>
   <button type="button" id="resume" class="go">Resume</button>
-  <button type="button" id="quit1" class="go alt">Quit to menu</button>
+  <div class="row"><button type="button" id="quit1" class="go alt">Quit to menu</button><a class="go alt arcadeLink" href="index.html">&larr; Arcade</a></div>
   <div class="retroRow"><button type="button" class="mini retroBtn" aria-pressed="true">Retro screen: on</button></div>
 </div></section>
 
@@ -144,7 +144,7 @@ kbd{font:inherit;font-weight:700;color:var(--ink);border:1px solid rgba(232,246,
   <div class="row">
     <button type="button" id="again" class="go">Play again</button>
     <button type="button" id="hs2" class="go alt">High scores</button>
-    <button type="button" id="quit2" class="go alt">Menu</button>
+    <button type="button" id="quit2" class="go alt">Menu</button><a class="go alt arcadeLink" href="index.html">&larr; Arcade</a>
   </div>
 </div></section>
 
