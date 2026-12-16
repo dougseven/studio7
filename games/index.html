@@ -65,6 +65,9 @@ footer p{margin:0}
 .select-hint{margin:0;font:400 9px/1.4 "Press Start 2P",ui-monospace,monospace;color:#ffb03d;text-shadow:0 0 6px rgba(255,176,61,.6)}
 .blink{animation:blink 1s steps(1) infinite}
 @keyframes blink{50%{opacity:0}}
+.cats{display:grid;gap:12px}
+.cat-h{margin:0 4px 6px;font:400 9px/1.4 "Press Start 2P",ui-monospace,monospace;letter-spacing:.08em;color:var(--muted);display:flex;align-items:center;gap:8px}
+.cat-h::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,rgba(166,185,205,.35),transparent)}
 .picks{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;list-style:none;margin:0;padding:0}
 .pick{position:relative;display:flex;align-items:center;justify-content:center;min-height:48px;height:100%;padding:6px 8px;border:1px solid var(--c);border-radius:6px;background:rgba(5,10,20,.85);color:var(--c);font:400 10px/1.5 "Press Start 2P",ui-monospace,monospace;text-align:center;text-decoration:none;text-shadow:0 0 6px var(--c);box-shadow:inset 0 0 10px rgba(255,255,255,.03);transition:background .1s,color .1s}
 .pick:hover,.pick:focus-visible{background:var(--c);color:#03060c;text-shadow:none;box-shadow:0 0 16px var(--c)}
@@ -77,6 +80,8 @@ footer p{margin:0}
   .select-top{margin:0 2px 10px}
   .select h2{font-size:11px}
   .select-hint{font-size:8px}
+  .cats{gap:8px}
+  .cat-h{font-size:8px;margin:0 2px 5px}
   .picks{grid-template-columns:repeat(3,1fr);gap:6px}
   .pick{min-height:44px;padding:4px 5px;font-size:8px;line-height:1.55}
 }
@@ -99,35 +104,56 @@ footer p{margin:0}
 <main class="wrap">
   <section class="select" aria-labelledby="select-heading">
     <div class="select-top"><h2 id="select-heading"><span class="blink" aria-hidden="true">&#9656;</span> SELECT GAME</h2><p class="select-hint" aria-hidden="true">27 GAMES &middot; 1P</p></div>
-    <ul class="picks">
-      <li><a class="pick" href="pong.html" style="--c:#2ef2ff">NEON RALLY</a></li>
-      <li><a class="pick" href="coil.html" style="--c:#ff3d7f">NEON COIL</a></li>
-      <li><a class="pick" href="rimfall.html" style="--c:#c8ff3d">RIMFALL</a></li>
-      <li><a class="pick" href="space-shooter.html" style="--c:#ffb03d">SPACE SHOOTER</a></li>
-      <li><a class="pick" href="skyguard.html" style="--c:#b18cff">SKYGUARD</a></li>
-      <li><a class="pick" href="neon-swarm.html" style="--c:#ff3dd8">NEON SWARM</a></li>
-      <li><a class="pick" href="shatterline.html" style="--c:#2ef2ff">SHATTERLINE</a></li>
-      <li><a class="pick" href="neon-labyrinth.html" style="--c:#ff3d7f">NEON LABYRINTH</a></li>
-      <li><a class="pick" href="lightclaim.html" style="--c:#c8ff3d">LIGHTCLAIM</a></li>
-      <li><a class="pick" href="neon-crossing.html" style="--c:#ffb03d">NEON CROSSING</a></li>
-      <li><a class="pick" href="neon-stack.html" style="--c:#b18cff">NEON STACK</a></li>
-      <li><a class="pick" href="neon-descent.html" style="--c:#ff3dd8">NEON DESCENT</a></li>
-      <li><a class="pick" href="neon-flip.html" style="--c:#2ef2ff">NEON FLIP</a></li>
-      <li><a class="pick" href="neon-cavern.html" style="--c:#ff3d7f">NEON CAVERN</a></li>
-      <li><a class="pick" href="neon-relic.html" style="--c:#c8ff3d">NEON RELIC</a></li>
-      <li><a class="pick" href="neon-skyriders.html" style="--c:#ffb03d">NEON SKYRIDERS</a></li>
-      <li><a class="pick" href="neon-overdrive.html" style="--c:#b18cff">NEON OVERDRIVE</a></li>
-      <li><a class="pick" href="neon-riot.html" style="--c:#ff3dd8">NEON RIOT</a></li>
-      <li><a class="pick" href="neon-horizon.html" style="--c:#2ef2ff">NEON HORIZON</a></li>
-      <li><a class="pick" href="neon-apex.html" style="--c:#ff3d7f">NEON APEX</a></li>
-      <li><a class="pick" href="neon-digger.html" style="--c:#c8ff3d">NEON DIGGER</a></li>
-      <li><a class="pick" href="neon-guardian.html" style="--c:#ffb03d">NEON GUARDIAN</a></li>
-      <li><a class="pick" href="neon-bloom.html" style="--c:#b18cff">NEON BLOOM</a></li>
-      <li><a class="pick" href="neon-tower.html" style="--c:#ff3dd8">NEON TOWER</a></li>
-      <li><a class="pick" href="stormydoku.html" style="--c:#2ef2ff">STORMYDOKU</a></li>
-      <li><a class="pick" href="mexican-train.html" style="--c:#ff3d7f">MEXICAN TRAIN</a></li>
-      <li><a class="pick" href="nye.html" style="--c:#c8ff3d" aria-label="New Year's Eve Countdown">NEW YEAR COUNTDOWN</a></li>
-    </ul>
+    <div class="cats">
+      <div class="cat"><h3 class="cat-h" id="cat-driving">DRIVING</h3>
+      <ul class="picks" aria-labelledby="cat-driving">
+        <li><a class="pick" href="neon-apex.html" style="--c:#2ef2ff">NEON APEX</a></li>
+        <li><a class="pick" href="neon-overdrive.html" style="--c:#ff3d7f">NEON OVERDRIVE</a></li>
+      </ul></div>
+      <div class="cat"><h3 class="cat-h" id="cat-shooters">SHOOTERS</h3>
+      <ul class="picks" aria-labelledby="cat-shooters">
+        <li><a class="pick" href="neon-swarm.html" style="--c:#c8ff3d">NEON SWARM</a></li>
+        <li><a class="pick" href="neon-bloom.html" style="--c:#ffb03d">NEON BLOOM</a></li>
+        <li><a class="pick" href="space-shooter.html" style="--c:#b18cff">SPACE SHOOTER</a></li>
+        <li><a class="pick" href="rimfall.html" style="--c:#ff3dd8">RIMFALL</a></li>
+        <li><a class="pick" href="skyguard.html" style="--c:#2ef2ff">SKYGUARD</a></li>
+        <li><a class="pick" href="neon-riot.html" style="--c:#ff3d7f">NEON RIOT</a></li>
+      </ul></div>
+      <div class="cat"><h3 class="cat-h" id="cat-flying">FLYING</h3>
+      <ul class="picks" aria-labelledby="cat-flying">
+        <li><a class="pick" href="neon-horizon.html" style="--c:#c8ff3d">NEON HORIZON</a></li>
+        <li><a class="pick" href="neon-guardian.html" style="--c:#ffb03d">NEON GUARDIAN</a></li>
+        <li><a class="pick" href="neon-cavern.html" style="--c:#b18cff">NEON CAVERN</a></li>
+        <li><a class="pick" href="neon-skyriders.html" style="--c:#ff3dd8">NEON SKYRIDERS</a></li>
+        <li><a class="pick" href="neon-descent.html" style="--c:#2ef2ff">NEON DESCENT</a></li>
+      </ul></div>
+      <div class="cat"><h3 class="cat-h" id="cat-platform-and-maze">PLATFORM &amp; MAZE</h3>
+      <ul class="picks" aria-labelledby="cat-platform-and-maze">
+        <li><a class="pick" href="neon-tower.html" style="--c:#ff3d7f">NEON TOWER</a></li>
+        <li><a class="pick" href="neon-relic.html" style="--c:#c8ff3d">NEON RELIC</a></li>
+        <li><a class="pick" href="neon-digger.html" style="--c:#ffb03d">NEON DIGGER</a></li>
+        <li><a class="pick" href="neon-labyrinth.html" style="--c:#b18cff">NEON LABYRINTH</a></li>
+        <li><a class="pick" href="neon-crossing.html" style="--c:#ff3dd8">NEON CROSSING</a></li>
+        <li><a class="pick" href="coil.html" style="--c:#2ef2ff">NEON COIL</a></li>
+      </ul></div>
+      <div class="cat"><h3 class="cat-h" id="cat-ball-and-paddle">BALL &amp; PADDLE</h3>
+      <ul class="picks" aria-labelledby="cat-ball-and-paddle">
+        <li><a class="pick" href="pong.html" style="--c:#ff3d7f">NEON RALLY</a></li>
+        <li><a class="pick" href="shatterline.html" style="--c:#c8ff3d">SHATTERLINE</a></li>
+        <li><a class="pick" href="neon-flip.html" style="--c:#ffb03d">NEON FLIP</a></li>
+      </ul></div>
+      <div class="cat"><h3 class="cat-h" id="cat-puzzle">PUZZLE</h3>
+      <ul class="picks" aria-labelledby="cat-puzzle">
+        <li><a class="pick" href="neon-stack.html" style="--c:#b18cff">NEON STACK</a></li>
+        <li><a class="pick" href="lightclaim.html" style="--c:#ff3dd8">LIGHTCLAIM</a></li>
+        <li><a class="pick" href="stormydoku.html" style="--c:#2ef2ff">STORMYDOKU</a></li>
+      </ul></div>
+      <div class="cat"><h3 class="cat-h" id="cat-table-and-extras">TABLE &amp; EXTRAS</h3>
+      <ul class="picks" aria-labelledby="cat-table-and-extras">
+        <li><a class="pick" href="mexican-train.html" style="--c:#ff3d7f">MEXICAN TRAIN</a></li>
+        <li><a class="pick" href="nye.html" style="--c:#c8ff3d" aria-label="New Year's Eve Countdown">NEW YEAR COUNTDOWN</a></li>
+      </ul></div>
+    </div>
   </section>
   <p class="eyebrow">Games &amp; celebrations</p>
   <h1>A little competition.<br>A lot of <span>neon.</span></h1>
@@ -1645,17 +1671,22 @@ footer p{margin:0}
 /* the game selector: arrows (or a controller's d-pad and stick) move the cursor, Enter or A starts the game */
 (function () {
   var picks = [].slice.call(document.querySelectorAll('.pick')), box = document.querySelector('.select');
-  function cols() { var t = picks[0].getBoundingClientRect().top, n = 0; while (n < picks.length && Math.abs(picks[n].getBoundingClientRect().top - t) < 4) n++; return n || 1; }
   function at() { return picks.indexOf(document.activeElement); }
   function inView() { var r = box.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight; }
+  /* the next tile left or right in the same row, or the nearest one in the row above or below */
   function move(dx, dy) {
     var i = at();
-    if (i < 0) { if (!inView()) return false; i = 0; } else {
-      var c = cols(), j = i + dx + dy * c;
-      if (dx && Math.floor(j / c) !== Math.floor(i / c)) j = i;
-      i = Math.max(0, Math.min(picks.length - 1, j));
-    }
-    picks[i].focus({ preventScroll: false }); return true;
+    if (i < 0) { if (!inView()) return false; picks[0].focus(); return true; }
+    var a = picks[i].getBoundingClientRect(), ax = a.left + a.width / 2, best = -1, bs = 1e9;
+    picks.forEach(function (p, j) {
+      if (j === i) return;
+      var b = p.getBoundingClientRect(), bx = b.left + b.width / 2, same = Math.abs(b.top - a.top) < 4, sc;
+      if (dx) { if (!same || (bx - ax) * dx <= 0) return; sc = Math.abs(bx - ax); }
+      else { if ((b.top - a.top) * dy <= 4) return; sc = Math.abs(b.top - a.top) * 1000 + Math.abs(bx - ax); }
+      if (sc < bs) { bs = sc; best = j; }
+    });
+    if (best >= 0) picks[best].focus();
+    return true;
   }
   addEventListener('keydown', function (e) {
     var k = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
