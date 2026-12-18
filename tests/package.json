@@ -1,0 +1,11 @@
+{
+  "name": "neon-arcade-tests",
+  "private": true,
+  "description": "Browser tests for the Neon Arcade games. See README.md.",
+  "scripts": {
+    "test": "node run.js"
+  },
+  "devDependencies": {
+    "playwright": "1.63.0"
+  }
+}
