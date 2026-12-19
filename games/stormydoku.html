@@ -47,6 +47,11 @@ h1 span{color:var(--warm)}
 .stage{position:relative}
 #gl{position:absolute;left:-4%;top:-4%;width:108%;height:108%;touch-action:none;cursor:pointer;-webkit-user-select:none;user-select:none}
 .is3d #board{opacity:0;pointer-events:none}
+body:not(.is3d) #gl,body:not(.is3d) .p3d,.is3d .drawn{display:none!important}
+.hright{display:flex;align-items:center;gap:8px}
+.view{display:flex;border:1px solid rgba(232,246,255,.22);border-radius:999px;padding:3px;background:rgba(10,20,34,.7)}
+.view button{min-height:38px;min-width:44px;padding:0 12px;border:0;border-radius:999px;background:none;font-size:14px;font-weight:600;cursor:pointer}
+.view button[aria-pressed=true]{background:var(--warm);color:#2a1608}
 body{overflow-x:hidden}
 #status,.actions,.opt,#confirm{position:relative;z-index:1}
 #board{--n:8;display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));grid-template-rows:repeat(var(--n),minmax(0,1fr));width:min(94vw,560px,calc(100svh - 300px));min-width:min(94vw,300px);aspect-ratio:1;border:3px solid #0b1220;border-radius:14px;overflow:hidden;background:#0b1220;box-shadow:0 0 0 1px rgba(255,207,158,.18),0 18px 50px rgba(0,0,0,.45),0 0 60px rgba(255,207,158,.08);touch-action:none;user-select:none;-webkit-user-select:none}
@@ -140,7 +145,13 @@ footer{padding:14px 0 max(18px,env(safe-area-inset-bottom));text-align:center;co
 <div class="wrap">
   <header>
     <a class="back" href="./">&larr; Arcade</a>
-    <button type="button" class="icon-btn" id="mute">Sound on</button>
+    <div class="hright">
+      <div class="view" id="view" role="group" aria-label="Board view" hidden>
+        <button type="button" data-v="2d" aria-pressed="false" title="Flat board (V)">2D</button>
+        <button type="button" data-v="3d" aria-pressed="true" title="3D board (V)">3D</button>
+      </div>
+      <button type="button" class="icon-btn" id="mute">Sound on</button>
+    </div>
   </header>
 
   <div class="title"><svg aria-hidden="true"><use href="#frenchie"/></svg><h1>Stormy<span>doku</span></h1></div>
@@ -181,7 +192,7 @@ footer{padding:14px 0 max(18px,env(safe-area-inset-bottom));text-align:center;co
         <li>Every puzzle has exactly one answer, and you can always reach it by logic, no guessing needed.</li>
       </ul>
       <p><b>Tap or click</b> a square once for an ✕ (no Stormy here), twice for a Stormy, and a third time to clear it. <b>Drag</b> across squares to ✕ several at once.</p>
-      <p>Keyboard: arrow keys move, <kbd>Space</kbd> cycles a square, <kbd>X</kbd> marks, <kbd>S</kbd> places a Stormy, <kbd>Backspace</kbd> clears, <kbd>U</kbd> undoes, <kbd>H</kbd> gives a hint.</p>
+      <p>Keyboard: arrow keys move, <kbd>Space</kbd> cycles a square, <kbd>X</kbd> marks, <kbd>S</kbd> places a Stormy, <kbd>Backspace</kbd> clears, <kbd>U</kbd> undoes, <kbd>H</kbd> gives a hint, <kbd>V</kbd> switches between the 2D and 3D board.</p>
     </div>
   </details>
   <footer>Studio 7 Arcade &mdash; starring Stormy the chocolate Frenchie.</footer>
@@ -214,9 +225,9 @@ const COLOR_NAMES = ['pink', 'orange', 'yellow', 'lime', 'mint', 'aqua', 'blue',
 const KEY = 'stormydoku';
 
 /* ---------- saved settings and progress ---------- */
-let prefs = { n: 8, auto: false, muted: false, best: {} };
+let prefs = { n: 8, auto: false, muted: false, best: {}, view: '3d' };
 try { const p = JSON.parse(localStorage.getItem(KEY) || '{}'); prefs = Object.assign(prefs, p); if (typeof prefs.best !== 'object' || !prefs.best) prefs.best = {}; } catch (e) {}
-const savePrefs = () => { try { localStorage.setItem(KEY, JSON.stringify({ n: prefs.n, auto: prefs.auto, muted: prefs.muted, best: prefs.best })); } catch (e) {} };
+const savePrefs = () => { try { localStorage.setItem(KEY, JSON.stringify({ n: prefs.n, auto: prefs.auto, muted: prefs.muted, best: prefs.best, view: prefs.view })); } catch (e) {} };
 
 /* ---------- puzzle generator ---------- */
 function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; }
@@ -543,6 +554,7 @@ addEventListener('keydown', e => {
   const k = e.key.toLowerCase();
   if (k === 'u') undo();
   else if (k === 'h') hint();
+  else if (k === 'v' && !viewEl.hidden) { audio(); setView(V3 ? '2d' : '3d'); }
   else if (e.key === 'Escape') { if (!$('#win').hidden) closeWin(); else hideConfirm(); }
 });
 
@@ -887,6 +899,7 @@ function make3D() {
   /* camera: fit the tilted board inside the canvas */
   const corners = [];
   function fit() {
+    if (!active) return;
     const w = canvas.clientWidth || 300, h = canvas.clientHeight || 300;
     renderer.setSize(w, h, false);
     camera.aspect = w / h; camera.updateProjectionMatrix();
@@ -938,7 +951,9 @@ function make3D() {
   }
 
   /* render on demand so the page doesn't keep a phone busy while you think */
-  function kick(ms) { animEnd = Math.max(animEnd, performance.now() + ms); if (!raf) raf = requestAnimationFrame(loop); }
+  let active = true;
+  function setActive(on) { active = on; if (on) fit(); }
+  function kick(ms) { if (!active) return; animEnd = Math.max(animEnd, performance.now() + ms); if (!raf) raf = requestAnimationFrame(loop); }
   const easeOutBack = t => { const c = 1.9; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); };
   function loop(now) {
     raf = 0;
@@ -984,24 +999,47 @@ function make3D() {
   }
   if (window.ResizeObserver) new ResizeObserver(() => fit()).observe(stage);
   addEventListener('resize', fit);
-  return { canvas, build, sync, hint, win, focus, pick, fit, portrait };
+  return { canvas, build, sync, hint, win, focus, pick, fit, portrait, setActive };
 }
 
-V3 = make3D();
-/* with 3D on, the title and win card show a rendered portrait of the same Stormy as the board */
-if (V3) {
-  try {
-    const url = V3.portrait(256);
-    for (const svg of document.querySelectorAll('.title > svg, #win svg.big')) {
-      const img = new Image(); img.src = url; img.alt = ''; img.className = svg.getAttribute('class') || 'portrait';
-      img.setAttribute('aria-hidden', 'true'); img.draggable = false; svg.replaceWith(img);
+/* ---------- 2D / 3D switch ----------
+   V3 is the 3D board while it's showing, null in 2D: everything above already
+   checks it. GL keeps the 3D board once made, so switching back is instant;
+   it isn't made at all until 3D is first needed. */
+let GL = null;
+const viewEl = $('#view');
+const canDo3D = !!(window.THREE && window.WebGLRenderingContext);
+function setView(v, quiet) {
+  if (v === '3d' && !GL) {
+    GL = make3D();
+    if (!GL) { viewEl.hidden = true; v = '2d'; if (!quiet) setStatus("3D isn't available on this device."); }
+    else {
+      wirePointer(GL.canvas);
+      /* the title and win card show a rendered portrait of the same Stormy as the 3D board */
+      try {
+        const url = GL.portrait(256);
+        for (const svg of document.querySelectorAll('.title > svg, #win svg.big')) {
+          const img = new Image(); img.src = url; img.alt = ''; img.className = (svg.getAttribute('class') || 'portrait') + ' p3d';
+          img.setAttribute('aria-hidden', 'true'); img.draggable = false; svg.classList.add('drawn'); svg.after(img);
+        }
+      } catch (e) { /* keep the drawn Stormy */ }
     }
-  } catch (e) { /* keep the drawn Stormy */ }
+  }
+  const on = v === '3d' && !!GL;
+  document.body.classList.toggle('is3d', on);
+  V3 = on ? GL : null;
+  if (GL) GL.setActive(on);
+  if (on && P) { GL.build(); render(); if (boardEl.contains(document.activeElement)) GL.focus(focusIdx); }
+  viewEl.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === (on ? '3d' : '2d'))));
+  if (!quiet) { prefs.view = on ? '3d' : '2d'; savePrefs(); }
 }
-wirePointer(padEl());
+viewEl.hidden = !canDo3D;
+viewEl.addEventListener('click', e => { const b = e.target.closest('button'); if (b) { audio(); setView(b.dataset.v); } });
+setView(canDo3D && prefs.view !== '2d' ? '3d' : '2d', true);
+wirePointer(boardEl);
 
 /* testing hook */
-window.__stormy = { get is3d() { return !!V3; }, portrait: px => V3 && V3.portrait(px), pick: (x, y) => cellAt(x, y), get P() { return P; }, get cells() { return cells; }, get solved() { return solved; } };
+window.__stormy = { get is3d() { return !!V3; }, get view() { return V3 ? '3d' : '2d'; }, setView, get elapsed() { return currentTime(); }, get hints() { return hints; }, portrait: px => V3 && V3.portrait(px), pick: (x, y) => cellAt(x, y), get P() { return P; }, get cells() { return cells; }, get solved() { return solved; } };
 
 const saved = loadGame();
 if (saved) begin(saved, saved.cells, saved.hints || 0, saved.elapsed || 0);
