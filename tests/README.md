@@ -4,6 +4,12 @@ Browser tests for everything in `games/`. They open each page in Chromium,
 emulating four screens: desktop (1280×800), iPhone 13 upright, iPhone 13
 sideways and iPad. Then they check that the pages and games work.
 
+Most tests draw the page at 1× pixel density (the selector and Stormydoku tests
+use each device's real density). Layout, touch input and the mobile browser are
+the same, since they work in CSS pixels. Without a graphics card, drawing a 3D
+game at an iPad's 2× density takes about a third of a second a frame, which is
+slow enough to make taps and screenshots time out on GitHub's machines.
+
 ## Run them
 
 You need Node.js 22 or newer. Run these once:
@@ -47,6 +53,7 @@ run as `test-output-N`.
 | `pages` | all 4 | For every page: it loads with no errors and fetches nothing from outside the site. The Arcade link is on screen, not covered, and goes back to the arcade. In a game, the menu shows and Start starts the game with a Pause button. On touch screens, the controls are on screen, uncovered, big enough and not on top of each other. |
 | `arcade-buttons` | all 4 | Every arcade game's Pause and Game Over screens have an Arcade button that's on screen and works. |
 | `selector` | all 4 | The SELECT GAME panel: one tile per game, grouped, one colour per group, readable, big enough to tap. Keyboard navigation (desktop) and tapping (iPhone). |
+| `stormydoku-view` | all 4 | Stormydoku's 2D / 3D switch: switching keeps the board, timer and Undo; taps work in both views; the choice survives a reload; the V key. |
 | `offline-app` | all 4 | The Home Screen app: the offline cache installs, the manifest and icons are right, and every page opens with the network cut. On desktop it also checks that `games/sw.js` is up to date. |
 | `neon-apex`, `neon-bloom`, `neon-digger`, `neon-guardian`, `neon-horizon`, `neon-riot`, `neon-tower` | desktop | The game's rules, keyboard and gamepad. |
 | the same 7 games | iPhone ×2, iPad | The game's touch controls. |

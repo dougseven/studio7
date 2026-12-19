@@ -38,8 +38,13 @@ const t = {
   const opts = devices[job.device];
   try {
     if (job.kind === 'game') {
-      const ctx = await browser.newContext({ ...opts, serviceWorkers: 'block' });
+      /* 1x pixel density: see devices.at1x. The checks work in CSS pixels */
+      const ctx = await browser.newContext({ ...devices.at1x(opts), serviceWorkers: 'block' });
       const page = await ctx.newPage();
+      /* screenshots are for looking at afterwards, not checks: if one times out
+         on a slow machine, note it in the log and carry on */
+      const shot = page.screenshot.bind(page);
+      page.screenshot = o => shot({ timeout: 60000, ...o }).catch(e => console.log('screenshot skipped:', e.message.split('\n')[0]));
       const errs = [];
       page.on('pageerror', e => errs.push(e.message));
       page.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
