@@ -4,6 +4,12 @@ Browser tests for everything in `games/`. They open each page in Chromium,
 emulating four screens: desktop (1280×800), iPhone 13 upright, iPhone 13
 sideways and iPad. Then they check that the pages and games work.
 
+Most tests draw the page at 1× pixel density (the selector and Stormydoku tests
+use each device's real density). Layout, touch input and the mobile browser are
+the same, since they work in CSS pixels. Without a graphics card, drawing a 3D
+game at an iPad's 2× density takes about a third of a second a frame, which is
+slow enough to make taps and screenshots time out on GitHub's machines.
+
 ## Run them
 
 You need Node.js 22 or newer. Run these once:
