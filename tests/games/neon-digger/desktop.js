@@ -26,8 +26,13 @@ module.exports = async (page, mode, OUT, t) => {
   await page.keyboard.down('ArrowLeft'); await step(4); s = await S();
   ok('reverseMidCell', midX > 2 && midX < 3 && s.P.dir === 2 && s.P.x < midX, { midX, P: s.P });
   await page.keyboard.up('ArrowLeft'); await page.keyboard.up('ArrowRight');
-  await E(() => window.__K.place(3, 5, 0)); await page.keyboard.down('ArrowRight'); await step(12); await page.keyboard.down('ArrowDown'); await page.keyboard.up('ArrowRight'); await step(50); await page.keyboard.up('ArrowDown');
-  s = await S(); ok('turnAtCentre', s.P.x === 5 && s.P.y > 6, s.P);
+  /* a turn pressed between squares waits for the next square's centre. Where
+     the digger is when Down is pressed depends on how fast the machine is, so
+     read it in the same instant as the press */
+  await E(() => window.__K.place(3, 5, 0)); await page.keyboard.down('ArrowRight'); await step(12);
+  const xAtPress = await E(() => { const K = window.__K; const x = K.P.x; K.press('ArrowDown'); K.press('ArrowRight', false); return x; });
+  await page.keyboard.up('ArrowRight'); await step(50); await E(() => window.__K.press('ArrowDown', false));
+  s = await S(); ok('turnAtCentre', s.P.x === Math.ceil(xAtPress - 1e-9) && s.P.y > 6, { xAtPress, P: s.P });
   // boulders block
   await E(() => { const K = window.__K; K.clean(1); K.rocksAt([[6, 3]]); K.digLine(6, 1, 6, 2); K.place(6, 1, 1); });
   await page.keyboard.down('ArrowDown'); await step(40); await page.keyboard.up('ArrowDown'); s = await S();

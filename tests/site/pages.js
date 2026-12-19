@@ -44,10 +44,14 @@ exports.run = async ({ browser, device, deviceName, t, out, url, games }) => {
       if (!a || !a.inView || !a.clear) { await page.waitForTimeout(1500); a = await findLink(); }
       t.ok(`${f}: Arcade link is on screen and not covered`, a && a.inView && a.clear && /\/games\/(index\.html)?$/.test(a.to), a);
       if (a && a.inView && a.clear) {
-        await Promise.all([page.waitForURL(u => /\/games\/(index\.html)?$/.test(new URL(u).pathname), { timeout: 20000 }).catch(() => {}),
-          page.locator('[data-test-arcade]')[touch ? 'tap' : 'click']({ timeout: 8000 }).catch(() => {})]);
+        /* force: tap at once. The check above already showed the link is on
+           screen and on top; Playwright's own "is it still moving?" wait needs
+           many animation frames, which a busy 3D game on a slow machine can't give */
+        let why = '';
+        await Promise.all([page.waitForURL(u => /\/games\/(index\.html)?$/.test(new URL(u).pathname), { timeout: 30000 }).catch(e => { why += 'never arrived: ' + e.message.split('\n')[0]; }),
+          page.locator('[data-test-arcade]')[touch ? 'tap' : 'click']({ force: true, timeout: 15000 }).catch(e => { why += ' tap failed: ' + e.message.split('\n')[0]; })]);
         await page.waitForLoadState('load').catch(() => {});
-        t.ok(`${f}: Arcade link goes back to the arcade`, /\/games\/(index\.html)?$/.test(new URL(page.url()).pathname) && (await page.title()).includes('Arcade'), page.url());
+        t.ok(`${f}: Arcade link goes back to the arcade`, /\/games\/(index\.html)?$/.test(new URL(page.url()).pathname) && (await page.title()).includes('Arcade'), { url: page.url(), why });
         await page.goto(`${url}/games/${f}`); await page.waitForTimeout(1500);
       }
     }
@@ -56,7 +60,7 @@ exports.run = async ({ browser, device, deviceName, t, out, url, games }) => {
       const menu = await page.evaluate(() => ({ menu: !document.querySelector('#menu').hidden, kk: document.querySelector('#kkeys') && !document.querySelector('#kkeys').hidden, tk: document.querySelector('#tkeys') && !document.querySelector('#tkeys').hidden, hasHints: !!document.querySelector('#kkeys, #tkeys') }));
       t.ok(`${f}: menu is showing`, menu.menu, menu);
       if (menu.hasHints) t.ok(`${f}: menu shows ${touch ? 'touch' : 'keyboard'} controls`, touch ? menu.tk && !menu.kk : menu.kk && !menu.tk, menu);
-      await page.locator('#start')[touch ? 'tap' : 'click']();
+      await page.locator('#start')[touch ? 'tap' : 'click']({ force: true, timeout: 15000 });
       await page.waitForTimeout(1800);
       const st = await page.evaluate(() => { const p = document.querySelector('#pauseBtn'); const r = p && p.getBoundingClientRect(); return { menu: !document.querySelector('#menu').hidden, pause: !!p && !p.hidden && r.width > 0 && r.top >= 0 && r.bottom <= innerHeight && r.right <= innerWidth }; });
       t.ok(`${f}: Start starts the game and shows Pause`, !st.menu && st.pause, st);

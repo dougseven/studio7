@@ -27,6 +27,7 @@ npm test -- neon-tower              # only the tests named neon-tower
 npm test -- pages selector          # several tests by name
 npm test -- --device=iphone         # one screen: desktop, iphone, iphoneL or ipad
 npm test -- --list                  # list the tests without running them
+CPU_SLOWDOWN=4 npm test -- neon-tower   # run 4× slower, to find tests that only pass on a fast machine
 ```
 
 Each test prints `PASS` or `FAIL`, with each failed check and why it failed.

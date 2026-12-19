@@ -62,7 +62,7 @@ exports.run = async ({ browser, device, deviceName, t, url, server, games }) => 
     t.ok(`${f} opens offline with its fonts${info && info.needs3d ? ' and 3D library' : ''}`, r && r.status() === 200 && info.fromCache && !info.badFonts.length && (!info.needs3d || info.three) && !errs.length, { status: r && r.status(), info, errs: errs.slice(0, 2) });
   }
   await page.goto(`${url}/games/neon-tower.html`); await page.waitForTimeout(1500);
-  await Promise.all([page.waitForURL(u => u.toString().endsWith('/games/index.html'), { timeout: 20000 }).catch(() => {}), page.locator('a.arcadeLink').first().click()]);
+  await Promise.all([page.waitForURL(u => u.toString().endsWith('/games/index.html'), { timeout: 30000 }).catch(() => {}), page.locator('a.arcadeLink').first().click({ force: true, timeout: 15000 })]);
   t.ok('the Arcade button returns to the arcade, offline', page.url().endsWith('/games/index.html') && (await page.title()).includes('Arcade'), page.url());
   /* Chromium's offline mode doesn't cover the browser's own "is there a newer
      sw.js?" update checks; on a real phone offline those just fail quietly.

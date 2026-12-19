@@ -24,6 +24,17 @@ const t = {
 
 (async () => {
   const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
+  /* CPU_SLOWDOWN=4 makes every page run 4 times slower, to find tests that only
+     pass on a fast machine */
+  const slow = +process.env.CPU_SLOWDOWN;
+  if (slow > 1) {
+    const newContext = browser.newContext.bind(browser);
+    browser.newContext = async o => {
+      const ctx = await newContext(o);
+      ctx.on('page', async pg => { try { const cdp = await ctx.newCDPSession(pg); await cdp.send('Emulation.setCPUThrottlingRate', { rate: slow }); } catch (e) {} });
+      return ctx;
+    };
+  }
   const opts = devices[job.device];
   try {
     if (job.kind === 'game') {

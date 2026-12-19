@@ -36,7 +36,7 @@ exports.run = async ({ browser, device, deviceName, t, out, url, games }) => {
     const ov = await check(p, '#over');
     t.ok(`${f}: Game Over screen has an Arcade button on screen`, good(ov), ov);
     if (n++ % 5 === 0) {
-      await Promise.all([p.waitForURL(u => u.toString().endsWith('/games/index.html'), { timeout: 20000 }).catch(() => {}), p.locator('#over a.arcadeLink')[device.hasTouch ? 'tap' : 'click']()]);
+      await Promise.all([p.waitForURL(u => u.toString().endsWith('/games/index.html'), { timeout: 30000 }).catch(() => {}), p.locator('#over a.arcadeLink')[device.hasTouch ? 'tap' : 'click']({ force: true, timeout: 15000 })]);
       t.ok(`${f}: the Game Over Arcade button goes back to the arcade`, p.url().endsWith('/games/index.html'), p.url());
     }
     t.ok(`${f}: no errors`, !errs.length, errs.slice(0, 3));
