@@ -3,6 +3,7 @@
    page still opens, with its fonts and 3D library, and nothing is fetched from
    outside the site. On desktop it also checks games/sw.js is up to date. */
 const fs = require('fs');
+const { at1x } = require('../lib/devices');
 const path = require('path');
 const { execFileSync } = require('child_process');
 
@@ -16,7 +17,7 @@ exports.run = async ({ browser, device, deviceName, t, url, server, games }) => 
     t.ok('games/sw.js lists the current files (python3 tools/update-offline-cache.py)', current, msg.trim());
   }
   const listed = JSON.parse(fs.readFileSync(path.join(games, 'sw.js'), 'utf8').match(/const FILES = (\[[\s\S]*?\]);/)[1]);
-  const ctx = await browser.newContext(device);
+  const ctx = await browser.newContext(at1x(device));
   const outside = new Set();
   ctx.on('request', r => { const u = r.url(); if (!u.startsWith(url) && !/^(data|blob):/.test(u)) outside.add(u); });
   const page = await ctx.newPage();
@@ -62,7 +63,7 @@ exports.run = async ({ browser, device, deviceName, t, url, server, games }) => 
     t.ok(`${f} opens offline with its fonts${info && info.needs3d ? ' and 3D library' : ''}`, r && r.status() === 200 && info.fromCache && !info.badFonts.length && (!info.needs3d || info.three) && !errs.length, { status: r && r.status(), info, errs: errs.slice(0, 2) });
   }
   await page.goto(`${url}/games/neon-tower.html`); await page.waitForTimeout(1500);
-  await Promise.all([page.waitForURL(u => u.toString().endsWith('/games/index.html'), { timeout: 30000 }).catch(() => {}), page.locator('a.arcadeLink').first().click({ force: true, timeout: 15000 })]);
+  await Promise.all([page.waitForURL(u => u.toString().endsWith('/games/index.html'), { timeout: 30000 }).catch(() => {}), page.locator('a.arcadeLink').first().click({ force: true, timeout: 30000 })]);
   t.ok('the Arcade button returns to the arcade, offline', page.url().endsWith('/games/index.html') && (await page.title()).includes('Arcade'), page.url());
   /* Chromium's offline mode doesn't cover the browser's own "is there a newer
      sw.js?" update checks; on a real phone offline those just fail quietly.

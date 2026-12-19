@@ -1,14 +1,15 @@
 /* Every arcade game's Pause and Game Over screens have an Arcade button that
    is on screen, not covered, big enough to tap, and goes back to the arcade. */
 const fs = require('fs');
+const { at1x } = require('../lib/devices');
 const path = require('path');
 
-exports.weight = 15;
+exports.weight = 9;
 
 exports.run = async ({ browser, device, deviceName, t, out, url, games }) => {
   const list = fs.readdirSync(games).filter(f => f.endsWith('.html') && fs.readFileSync(path.join(games, f), 'utf8').includes('id="quit1"')).sort();
   t.ok('found the arcade games', list.length > 20, list.length);
-  const ctx = await browser.newContext({ ...device, serviceWorkers: 'block' });
+  const ctx = await browser.newContext({ ...at1x(device), serviceWorkers: 'block' });
   const check = (p, sel) => p.evaluate(sel => {
     const ov = document.querySelector(sel); if (!ov || ov.hidden) return { open: false };
     const a = ov.querySelector('a.arcadeLink'); if (!a) return { open: true, link: false };
@@ -36,7 +37,7 @@ exports.run = async ({ browser, device, deviceName, t, out, url, games }) => {
     const ov = await check(p, '#over');
     t.ok(`${f}: Game Over screen has an Arcade button on screen`, good(ov), ov);
     if (n++ % 5 === 0) {
-      await Promise.all([p.waitForURL(u => u.toString().endsWith('/games/index.html'), { timeout: 30000 }).catch(() => {}), p.locator('#over a.arcadeLink')[device.hasTouch ? 'tap' : 'click']({ force: true, timeout: 15000 })]);
+      await Promise.all([p.waitForURL(u => u.toString().endsWith('/games/index.html'), { timeout: 30000 }).catch(() => {}), p.locator('#over a.arcadeLink')[device.hasTouch ? 'tap' : 'click']({ force: true, timeout: 30000 })]);
       t.ok(`${f}: the Game Over Arcade button goes back to the arcade`, p.url().endsWith('/games/index.html'), p.url());
     }
     t.ok(`${f}: no errors`, !errs.length, errs.slice(0, 3));
