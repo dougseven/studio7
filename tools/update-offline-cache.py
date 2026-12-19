@@ -6,11 +6,14 @@ the vendor files or the icons):
 
     python3 tools/update-offline-cache.py
 
+Add --check to only report whether games/sw.js is up to date (exit code 1 if
+not) without changing it. The tests run it that way.
+
 It lists every file the arcade needs offline and stamps a version made from
 their contents, so phones that installed Neon Arcade fetch the new files the
 next time they open it.
 """
-import hashlib, json, pathlib
+import hashlib, json, pathlib, sys
 
 GAMES = pathlib.Path(__file__).resolve().parent.parent / 'games'
 files = sorted(
@@ -54,5 +57,9 @@ self.addEventListener('fetch', e => {{
   }})));
 }});
 '''
+if '--check' in sys.argv[1:]:
+    current = (GAMES / 'sw.js').read_text() == sw
+    print(f'games/sw.js is {"up to date" if current else "out of date: run python3 tools/update-offline-cache.py"}')
+    sys.exit(0 if current else 1)
 (GAMES / 'sw.js').write_text(sw)
 print(f'games/sw.js: version {version}, {len(names)} files')

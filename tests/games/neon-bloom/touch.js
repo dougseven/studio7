@@ -1,0 +1,46 @@
+module.exports = async (page, mode, OUT, t) => {
+  const E = (f, a) => page.evaluate(f, a);
+  const R = {}, ok = t.ok;
+  const S = () => E(() => window.__K.s);
+  ok('touchHints', await E(() => !document.querySelector('#tkeys').hidden && document.querySelector('#kkeys').hidden));
+  await E(() => { window.__hold = true; });
+  await page.tap('#start'); await page.waitForTimeout(300);
+  ok('dragHintShown', await E(() => !document.querySelector('#hint').hidden));
+  await E(() => window.__K.step(2));
+  const lay = await E(() => {
+    const r = id => { const e = document.querySelector(id).getBoundingClientRect(); return { x0: e.left, x1: e.right, y0: e.top, y1: e.bottom }; };
+    const cam = window.__camera, K = window.__K, sp = (x, z) => { const v = new THREE.Vector3(x, 0, z).project(cam); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; };
+    const X = K.GW / 2, Z = K.GH / 2, c = [sp(-X, -Z), sp(X, -Z), sp(-X, Z), sp(X, Z)];
+    return { c, hud: r('#hud'), top: r('.top'), hint: r('#hint'), W: innerWidth, H: innerHeight, L: K.s.layout };
+  });
+  const fx0 = Math.min(...lay.c.map(p => p[0])), fx1 = Math.max(...lay.c.map(p => p[0])), fy0 = Math.min(...lay.c.map(p => p[1])), fy1 = Math.max(...lay.c.map(p => p[1]));
+  const fr = { x0: fx0, x1: fx1, y0: fy0, y1: fy1 };
+  console.log('LAYOUT', JSON.stringify({ W: lay.W, H: lay.H, field: [fx0, fy0, fx1, fy1].map(Math.round), ppu: +lay.L.ppu.toFixed(1), hud: lay.hud }));
+  const over = (a, b) => a.x1 > b.x0 + 1 && a.x0 < b.x1 - 1 && a.y1 > b.y0 + 1 && a.y0 < b.y1 - 1;
+  ok('fieldOnScreen', fx0 >= 0 && fx1 <= lay.W && fy0 >= 0 && fy1 <= lay.H, fr);
+  const edgeX = (y, side) => { const f = side < 0 ? [lay.c[0], lay.c[2]] : [lay.c[1], lay.c[3]]; const u = (y - f[0][1]) / (f[1][1] - f[0][1]); return f[0][0] + (f[1][0] - f[0][0]) * u; };
+  const clearOf = (bx, side) => { for (let y = Math.max(bx.y0, fy0); y <= Math.min(bx.y1, fy1); y += 2) { const ex = edgeX(y, side); if (side < 0 ? ex < bx.x1 : ex > bx.x0) return false; } return true; };
+  ok('fieldClearOfHud', clearOf(lay.hud, -1) && clearOf(lay.top, 1), { c: lay.c, hud: lay.hud, top: lay.top });
+  ok('nearCellsBigEnough', lay.L.ppu >= 15, lay.L.ppu);
+  // drag on the field moves the ship relative to the finger and fires
+  await E(() => { const K = window.__K; K.clean(1); K.park(); K.quiet(); K.ship(0, K.ZMAX); });
+  const cdp = await page.context().newCDPSession(page);
+  const x0 = lay.W / 2, y0 = (fy0 + fy1) / 2, dx = lay.L.ppu * 3;
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: x0, y: y0, id: 1 }] });
+  await page.waitForFunction(() => window.__K.drag.on, null, { timeout: 10000 });
+  for (let i = 1; i <= 6; i++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x0 + dx * i / 6, y: y0, id: 1 }] });
+  await page.waitForTimeout(100); await E(() => window.__K.step(30));
+  let s = await S(); ok('dragMovesShip', s.P.x > 2.5 && s.P.x < 4.3, s.P);
+  ok('holdFires', s.shots > 0, s.shots);
+  for (let i = 1; i <= 8; i++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x0 + dx, y: y0 - 30 * i, id: 1 }] });
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x0 + dx, y: y0 - 241, id: 1 }] });
+  await page.waitForTimeout(50); await E(() => window.__K.step(30));
+  s = await S(); ok('dragStaysInZone', Math.abs(s.P.z - (await E(() => window.__K.ZMIN))) < .01, s.P);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await page.waitForFunction(() => !window.__K.drag.on, null, { timeout: 10000 });
+  await E(() => window.__K.step(30)); s = await S(); ok('releaseStopsFiring', s.shots === 0, s.shots);
+  await E(() => { const K = window.__K; K.clean(1); K.noMsg(); K.bot(true); K.run(60 * 6); K.bot(false); K.noMsg(); });
+  await page.waitForTimeout(150); await page.screenshot({ path: `${OUT}/nb-${mode}-touch.png` });
+  await page.tap('#pauseBtn'); s = await S(); ok('pauseButton', s.paused);
+  await page.tap('#resume'); s = await S(); ok('resume', !s.paused);
+};

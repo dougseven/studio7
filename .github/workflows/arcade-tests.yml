@@ -1,0 +1,54 @@
+# Runs the Neon Arcade browser tests (tests/) on every pull request that
+# changes the games, the tests or the offline-cache tool, and on main after a
+# merge. The tests are split into 4 parts that run side by side; each part
+# writes its results to the run's summary page. If a part fails, its logs and
+# screenshots are attached to the run as "test-output-N".
+name: Arcade tests
+
+on:
+  pull_request:
+    paths: ['games/**', 'tests/**', 'tools/**', '.github/workflows/arcade-tests.yml']
+  push:
+    branches: [main]
+    paths: ['games/**', 'tests/**', 'tools/**', '.github/workflows/arcade-tests.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: arcade-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Tests (part ${{ matrix.part }} of 4)
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
+    defaults:
+      run:
+        working-directory: tests
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: tests/package-lock.json
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Run tests
+        run: node run.js --shard=${{ matrix.part }}/4
+      - name: Summary
+        if: always()
+        run: cat out/report.md >> "$GITHUB_STEP_SUMMARY" || true
+      - uses: actions/upload-artifact@v6
+        if: failure()
+        with:
+          name: test-output-${{ matrix.part }}
+          path: tests/out/
+          retention-days: 14
