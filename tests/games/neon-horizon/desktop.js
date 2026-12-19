@@ -53,7 +53,11 @@ module.exports = async (page, mode, OUT, t) => {
   await fresh(); await g(X => window.__K.addMine(X + 8, 6), X0); sc0 = (await S()).score; await hold('Space', 15); s = await S(); ok('shootMine', s.mines === 0 && s.score - sc0 >= 25, s);
   // seeders lay mines; clusters burst into darts
   await fresh(); await g(X => { const f = window.__K.addFoe('seeder', X + 12, 10); f.cd = .5; }, X0); await run(60); s = await S(); ok('seederLaysMines', s.mines >= 1, s);
-  await fresh(); await g(X => { const f = window.__K.addFoe('cluster', X + 8, 6); Object.assign(f, { dir: 0 }); }, X0); await hold('Space', 8); s = await S(); ok('clusterDarts', !s.kinds.cluster && s.kinds.dart === 3, s.kinds);
+  await fresh(); await g(X => { const f = window.__K.addFoe('cluster', X + 8, 6); Object.assign(f, { dir: 0 }); }, X0); 
+  /* fire, step and count in one go: on a slow machine the game's own loop can
+     fire extra shots between the test's commands and pick off a dart */
+  const kinds = await g(() => { const K = window.__K; K.keys.Space = true; K.run(8, 1 / 60, 30); K.keys.Space = false; return K.s.kinds; });
+  ok('clusterDarts', !kinds.cluster && kinds.dart === 3, kinds);
   await run(30); let dd = await g(X => window.__K.foes().filter(f => f.type === 'dart').map(f => Math.hypot(window.__K.wd(f.x - window.__K.P().x), f.y - window.__K.P().y)), X0); await g(() => { window.__K.P().inv = 99; }); await run(60); let dd2 = await g(() => window.__K.foes().filter(f => f.type === 'dart').map(f => Math.hypot(window.__K.wd(f.x - window.__K.P().x), f.y - window.__K.P().y)));
   ok('dartsHome', dd2.length && Math.min(...dd2) < Math.min(...dd), { dd, dd2 });
   await run(400); s = await S(); ok('dartsBurnOut', !s.kinds.dart, s.kinds); await g(() => { window.__K.P().inv = 0; });
