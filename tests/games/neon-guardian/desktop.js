@@ -30,8 +30,10 @@ module.exports = async (page, mode, OUT, t) => {
   await page.mouse.down(); await g(() => window.__K.step(20)); s = await g(() => window.__K.s); ok('mouse button fires', s.shots > 0, s.shots);
   await page.mouse.up(); await g(() => window.__K.step(60)); s = await g(() => window.__K.s); ok('release stops firing', s.shots === 0, s.shots);
   // shooting a bolt
-  await g(() => { const K = window.__K; K.clean(1, 0); K.setAim(0, 0); K.setShip(0, 0); K.drones.forEach(d => { d.alive = false; d.m.visible = false; }); K.shootBolt([0, 0, -150], 34); K.keys.Space = true; K.step(40); K.keys.Space = false; });
-  s = await g(() => window.__K.s); ok('lasers shoot down a bolt', s.stats.bolts === 1 && s.bolts === 0 && s.score === 50, [s.stats.bolts, s.bolts, s.score]);
+  // clean() keeps the score, and on a slow machine a drone can be shot in the steps above,
+  // so count only the points this bolt earns
+  const sc0 = await g(() => { const K = window.__K; K.clean(1, 0); K.setAim(0, 0); K.setShip(0, 0); K.drones.forEach(d => { d.alive = false; d.m.visible = false; }); const sc = K.s.score; K.shootBolt([0, 0, -150], 34); K.keys.Space = true; K.step(40); K.keys.Space = false; return sc; });
+  s = await g(() => window.__K.s); ok('lasers shoot down a bolt', s.stats.bolts === 1 && s.bolts === 0 && s.score - sc0 === 50, [s.stats.bolts, s.bolts, s.score - sc0, sc0]);
   // a bolt that reaches you costs a shield
   await g(() => { const K = window.__K; K.step(60); K.setInv(0); K.shootBolt([0, 0, -60], 60); K.step(70); });
   s = await g(() => window.__K.s); ok('bolt hit costs one shield', s.shields === 5 && s.inv > 0, [s.shields, s.inv]);
