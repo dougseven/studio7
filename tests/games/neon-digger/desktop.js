@@ -65,13 +65,13 @@ module.exports = async (page, mode, OUT, t) => {
   await step(70); s = await S(); ok('boulderFalls', s.rocks[0].st === 'fall' || s.rocks[0].st === 'break' || !s.rocks[0].alive, s.rocks[0]);
   await step(60); s = await S(); ok('boulderLands', !s.rocks[0].alive && s.rocks[0].y === 8, s.rocks[0]);
   // crushing: one creature, then two at once
-  await E(() => { const K = window.__K; K.clean(1); K.keepFoes(2); K.rocksAt([[3, 3]]); K.digLine(3, 4, 3, 10); K.digLine(4, 4, 6, 4); K.place(6, 4, 2); K.placeFoe(0, 3, 7); K.placeFoe(1, 3, 9); K.foes[0].wait = K.foes[1].wait = 1e9; });
-  const sc1 = (await S()).score;
+  // read the score in the same call as the set-up: the game's own loop can drop the boulder before a separate read
+  const sc1 = await E(() => { const K = window.__K; K.clean(1); K.keepFoes(2); K.rocksAt([[3, 3]]); K.digLine(3, 4, 3, 10); K.digLine(4, 4, 6, 4); K.place(6, 4, 2); K.placeFoe(0, 3, 7); K.placeFoe(1, 3, 9); K.foes[0].wait = K.foes[1].wait = 1e9; return K.s.score; });
   await step(170); s = await S();
   ok('crushTwo', !s.foes[0].alive && !s.foes[1].alive && s.stats.crushed === 2 && s.score - sc1 === 2500, { f: s.foes, d: s.score - sc1, st: s.stats });
   ok('levelClearAfterCrush', s.phase === 'clear', s.phase);
-  await E(() => { const K = window.__K; K.clean(1); K.keepFoes(1); K.rocksAt([[3, 3]]); K.digLine(3, 4, 3, 8); K.digLine(4, 4, 6, 4); K.place(6, 4, 2); K.placeFoe(0, 3, 7); K.foes[0].wait = 1e9; });
-  const sc2 = (await S()).score; await step(120); s = await S();
+  const sc2 = await E(() => { const K = window.__K; K.clean(1); K.keepFoes(1); K.rocksAt([[3, 3]]); K.digLine(3, 4, 3, 8); K.digLine(4, 4, 6, 4); K.place(6, 4, 2); K.placeFoe(0, 3, 7); K.foes[0].wait = 1e9; return K.s.score; });
+  await step(120); s = await S();
   ok('crushOne', !s.foes[0].alive && s.score - sc2 === 1000, { d: s.score - sc2 });
   // a falling boulder crushes you too
   await E(() => { const K = window.__K; K.clean(1); K.park(); K.setLives(3); K.rocksAt([[3, 3]]); K.digLine(3, 4, 3, 8); K.rocks[0].st = 'fall'; K.crushPending = 1; K.place(3, 6, 1); });

@@ -1,6 +1,6 @@
 /* Neon Arcade offline cache. Made by tools/update-offline-cache.py: run it again
    after changing anything in games/, rather than editing this file. */
-const VERSION = '3bd881e1662c';
+const VERSION = 'c78e38d84696';
 const FILES = [
  "./",
  "coil.html",

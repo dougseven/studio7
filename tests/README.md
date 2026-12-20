@@ -54,6 +54,7 @@ run as `test-output-N`.
 | `arcade-buttons` | all 4 | Every arcade game's Pause and Game Over screens have an Arcade button that's on screen and works. |
 | `selector` | all 4 | The SELECT GAME panel: one tile per game, grouped, one colour per group, readable, big enough to tap. Keyboard navigation (desktop) and tapping (iPhone). |
 | `stormydoku-view` | all 4 | Stormydoku's 2D / 3D switch: switching keeps the board, timer and Undo; taps work in both views; the choice survives a reload; the V key. |
+| `stormydoku-ladder` | all 4 | Stormydoku's size ladder: start on 6×6, a board solved without hints moves you up, with hints you stay; the ladder survives a reload; Start over; 12×12 is made ahead of time and uses 12 colors; finishing 12×12 shows the champion screen and starts again at 6×6; a puzzle in progress from before the ladder is kept. |
 | `offline-app` | all 4 | The Home Screen app: the offline cache installs, the manifest and icons are right, and every page opens with the network cut. On desktop it also checks that `games/sw.js` is up to date. |
 | `neon-apex`, `neon-bloom`, `neon-digger`, `neon-guardian`, `neon-horizon`, `neon-riot`, `neon-tower` | desktop | The game's rules, keyboard and gamepad. |
 | the same 7 games | iPhone ×2, iPad | The game's touch controls. |
