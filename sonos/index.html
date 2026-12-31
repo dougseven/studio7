@@ -365,6 +365,21 @@ const Core = (() => {
     });
   }
 
+  // What a person is sitting on: a piece of furniture made for sitting, the main sofa, or null.
+  const SEATS = new Set(["chair", "armchair", "sofa", "ottoman", "beanbag", "stool", "bed", "other"]);
+  function seatUnder(cfg, seat, p) {
+    const on = (b) => p.x >= b.x0 - 0.1 && p.x <= b.x1 + 0.1 && p.y >= b.y0 - 0.1 && p.y <= b.y1 + 0.1;
+    const item = cfg.items.filter((i) => SEATS.has(i.kind) && on(itemBox(i))).sort((a, b) => a.w * a.d - b.w * b.d)[0];
+    if (item) return { id: item.id };
+    return sofaBoxes(cfg, seat).some(on) ? { sofa: true } : null;
+  }
+  // The point that shows how far that seat has moved, or null when it is no longer in the room.
+  function seatSpot(cfg, seat, under) {
+    if (under.sofa) { const b = sofaBoxes(cfg, seat)[0]; return { x: (b.x0 + b.x1) / 2, y: b.y1 }; }
+    const i = cfg.items.find((q) => q.id === under.id);
+    return i ? { x: i.x, y: i.y } : null;
+  }
+
   /* ---------- screen and soundbar ---------- */
   function screenAt(cfg, swivel) {
     const a = swivel * DEG, half = tvWidth(cfg.tv.size) / 2;
@@ -1331,7 +1346,7 @@ const Core = (() => {
 
   return {
     TV_SIZES, SCREENS, USES, BARS, SURROUNDS, SUBS, KINDS, OPENINGS, COVERS, WALLS, LAYOUTS, LIMITS, PARTS, EAR, C, BACK, SPK_Z,
-    blockedPair, clamp, dist, fmt, label, mean, tvWidth, tvHeight, sizeFor, barHeightFor, wallLength, fitItem, fitOpening, makeCfg, tvXFor, minSeatY, maxSeatY, fitSeat, sofaBoxes, peopleAt, fitPerson,
+    blockedPair, clamp, dist, fmt, label, mean, tvWidth, tvHeight, sizeFor, barHeightFor, wallLength, fitItem, fitOpening, makeCfg, tvXFor, minSeatY, maxSeatY, fitSeat, sofaBoxes, peopleAt, fitPerson, seatUnder, seatSpot,
     screenAt, barAt, itemBox, blocker, bounces, overlap, leaves, wallPoint, wallBox, bassModel, score, scoreSetup, weakest, placeSurrounds, placeSubs, findIdeal, analyze, fitSpeaker,
     effects, steps, recommend, swaps, fitWarnings, findSpace, findWall, clearances, heat, subPlace, surroundPlace, itemName, openingName, wallName, gearName, centreForSize, cap, points,
     startShared, startLayout, validate, merge,
@@ -1362,11 +1377,40 @@ const Core = (() => {
   /* ---------- undo ---------- */
   let history = [], lastKey = null;
   const picture = () => JSON.stringify({ shared: state.shared, layouts: state.layouts, active: state.ui.active });
+  // People moved off their usual sofa spot ride along with whatever they sit on. Riders are picked once,
+  // when an edit begins, so furniture passing over someone during a drag does not collect them.
+  let riders = null;
+  function findRiders() {
+    const out = [], seat = an.user.seat;
+    layout().moved.forEach((m, i) => {
+      const p = m && an.user.people[i], under = p && K.seatUnder(an.cfg, seat, p);
+      if (under) out.push({ i, under, start: { x: p.x, y: p.y }, from: K.seatSpot(an.cfg, seat, under) });
+    });
+    return out;
+  }
+  function carryRiders(quarterTurn) {
+    const cfg = K.makeCfg(shared(), layout()), seat = cfg.seat || an.ideal.seat;
+    for (const r of riders) {
+      const to = K.seatSpot(cfg, seat, r.under);
+      if (!to) continue;
+      if (quarterTurn && r.under.id === quarterTurn) r.start = { x: r.from.x - (r.start.y - r.from.y), y: r.from.y + (r.start.x - r.from.x) };
+      else if (!r.going && dist(to, r.from) < 1e-6) continue;
+      r.going = true;
+      layout().moved[r.i] = K.fitPerson(cfg, { x: r.start.x + to.x - r.from.x, y: r.start.y + to.y - r.from.y });
+    }
+  }
+  const dropRiders = () => { if (!drag) riders = null; };
+  addEventListener("pointerdown", dropRiders, true);
+  addEventListener("focusin", dropRiders, true);
+
   // Runs one edit. Edits that share a key in a row undo together.
   function commit(key, fn, opts = {}) {
-    const before = picture();
+    const before = picture(), people = JSON.stringify(layout().moved), room = JSON.stringify(shared().room);
+    if (!riders || !key || key !== lastKey) riders = findRiders();
     fn();
     if (picture() === before) return;
+    if (JSON.stringify(layout().moved) === people && JSON.stringify(shared().room) === room) carryRiders(opts.turned);
+    if (!key || JSON.stringify(shared().room) !== room) riders = null;
     if (!key || key !== lastKey) { history.push(before); if (history.length > 40) history.shift(); }
     lastKey = key;
     if (opts.say) say(opts.say, true); else if (!opts.live) hideToast();
@@ -1377,7 +1421,7 @@ const Core = (() => {
     if (!history.length) return;
     const s = JSON.parse(history.pop());
     state.shared = s.shared; state.layouts = s.layouts; state.ui.active = s.active;
-    lastKey = null;
+    lastKey = null; riders = null;
     hideToast(); tell("Undone.");
     refresh(0); queueSave();
   }
@@ -1433,7 +1477,7 @@ const Core = (() => {
     };
     state = K.validate(mix(K.validate(state)));
     history = history.map((h) => JSON.stringify(mix(JSON.parse(h))));
-    base = theirs; baseRaw = raw;
+    base = theirs; baseRaw = raw; riders = null;
     if (picture() !== before) refresh(0);
     return true;
   }
@@ -2126,7 +2170,7 @@ const Core = (() => {
     if (!d.on) { if (!cancel) choose(d.what); return; }
     if (cancel) {
       const s = JSON.parse(d.undo.state);
-      state.shared = s.shared; state.layouts = s.layouts; history.length = Math.min(history.length, d.undo.count); lastKey = d.undo.key; view = d.undo.view;
+      state.shared = s.shared; state.layouts = s.layouts; history.length = Math.min(history.length, d.undo.count); lastKey = d.undo.key; view = d.undo.view; riders = null;
     }
     refresh(0); save();
   }
@@ -2161,7 +2205,7 @@ const Core = (() => {
   const actions = {
     undo, view: (v) => { view = v; refresh(0); }, person: (v) => { person = +v; render(); queueSave(); }, select: (v, b) => { const t = things()[[...$("chips").children].indexOf(b)]; sel = sameThing(t, sel) ? null : t; render(); },
     toggle: (v) => { state.ui[v] = !state.ui[v]; render(); queueSave(); },
-    layout: (v) => { state.ui.active = v; lastKey = null; view = "user"; sel = null; refresh(0); queueSave(); tell(`Showing ${K.LAYOUTS[v]}.`); },
+    layout: (v) => { state.ui.active = v; lastKey = null; riders = null; view = "user"; sel = null; refresh(0); queueSave(); tell(`Showing ${K.LAYOUTS[v]}.`); },
     back: () => commit(null, () => { layout().seat = { x: an.user.seat.x, y: K.maxSeatY(an.cfg) }; }),
     toIdeal: () => commit(null, () => { layout().seat = { ...an.ideal.seat }; layout().moved = []; }),
     reset: () => commit(null, () => {
@@ -2182,7 +2226,7 @@ const Core = (() => {
       Object.assign(o, K.findWall(an.cfg, setup.seat, o));
       commit(null, () => { shared().openings.push(o); sel = { type: "opening", id }; }, { say: `${k.name} added on the ${K.wallName(o.wall)}.` });
     },
-    turn: () => commit("thing:item" + sel.id, () => { const i = itemById(sel.id), f = K.fitItem(an.cfg.room, i); i.w = f.d; i.d = f.w; }),
+    turn: () => commit("thing:item" + sel.id, () => { const i = itemById(sel.id), f = K.fitItem(an.cfg.room, i); i.w = f.d; i.d = f.w; }, { turned: sel.id }),
     copy: () => {
       const src = K.fitItem(an.cfg.room, itemById(sel.id)), id = newId(), at = K.findSpace(an.cfg, setup.seat, setup, src);
       commit(null, () => { layout().items.push({ ...clone(itemById(sel.id)), id, x: at.x, y: at.y }); sel = { type: "item", id }; }, { say: `${nameOf(sel)} copied.` });
