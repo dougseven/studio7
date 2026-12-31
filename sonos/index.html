@@ -1,0 +1,2258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sonos seat planner</title>
+<link rel="icon" href="data:,">
+<style>
+:root {
+  color-scheme: light dark;
+  --bg: oklch(1 0 0); --fg: oklch(0.145 0 0); --card: oklch(1 0 0); --muted: oklch(0.97 0 0); --border: oklch(0.556 0 0);
+  --line: oklch(0.88 0 0); --soft: oklch(0.44 0 0); --primary: oklch(0.42 0.17 25); --on-primary: oklch(1 0 0);
+  --surround: oklch(0.6 0.1 184.7); --picture: oklch(0.58 0.14 245); --bass: oklch(0.62 0.12 84.4); --height: oklch(0.6 0.15 0);
+  --item: oklch(0.93 0 0); --item-2: oklch(0.87 0 0); --item-3: oklch(0.81 0 0); --wall-a: oklch(0.965 0 0); --wall-b: oklch(0.94 0 0); --floor: oklch(0.9 0 0); --glass: oklch(0.93 0.04 230);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: oklch(0.145 0 0); --fg: oklch(0.985 0 0); --card: oklch(0.205 0 0); --muted: oklch(0.269 0 0); --border: oklch(0.708 0 0);
+    --line: oklch(0.36 0 0); --soft: oklch(0.78 0 0); --primary: oklch(0.64 0.17 25); --on-primary: oklch(0.145 0 0);
+    --surround: oklch(0.8 0.16 135); --picture: oklch(0.9 0.15 95); --bass: oklch(0.82 0.13 195); --height: oklch(0.72 0.16 340);
+    --item: oklch(0.32 0 0); --item-2: oklch(0.38 0 0); --item-3: oklch(0.44 0 0); --wall-a: oklch(0.27 0 0); --wall-b: oklch(0.24 0 0); --floor: oklch(0.2 0 0); --glass: oklch(0.5 0.05 230);
+  }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+h1, h2, h3, p, ul, ol { margin: 0; }
+h1 { font-size: 1.6rem; line-height: 1.2; font-weight: 650; text-wrap: balance; }
+h2 { font-size: 1.05rem; line-height: 1.3; font-weight: 650; }
+h3 { font-size: 0.85rem; font-weight: 650; color: var(--soft); }
+button, input, select { font: inherit; color: inherit; }
+main { display: grid; gap: 16px; padding: 16px; max-width: 1640px; margin: 0 auto; grid-template-columns: minmax(0, 1fr); }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px; min-width: 0; }
+.stack > * + * { margin-top: 12px; }
+.col { display: grid; gap: 16px; align-content: start; min-width: 0; }
+@media (min-width: 900px) {
+  main { grid-template-columns: 290px minmax(0, 1fr); grid-template-areas: "set hero" "set plan" "set adv" "tab tab"; grid-template-rows: auto auto 1fr auto; }
+  #settings { grid-area: set; } #hero { grid-area: hero; } #planCol { grid-area: plan; } #advice { grid-area: adv; } #tables { grid-area: tab; }
+  #advice { grid-template-columns: repeat(2, minmax(0, 1fr)); } #recCard { grid-column: 1 / -1; }
+}
+@media (min-width: 1320px) {
+  main { grid-template-columns: 290px minmax(0, 1fr) 360px; grid-template-areas: "set hero adv" "set plan adv" "tab tab tab"; grid-template-rows: auto 1fr auto; }
+  #advice { grid-template-columns: minmax(0, 1fr); }
+}
+#banner { grid-column: 1 / -1; border-color: var(--primary); }
+#banner[hidden] { display: none; }
+@media (min-width: 900px) { #banner:not([hidden]) { order: -1; } }
+.btn { min-height: 36px; padding: 6px 12px; border: 1px solid var(--border); border-radius: 7px; background: var(--card); cursor: pointer; }
+.btn:hover { background: var(--muted); }
+.btn[aria-pressed="true"], .btn.main { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
+.btn:disabled { opacity: 0.45; cursor: default; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.row.end { justify-content: space-between; }
+.grow { flex: 1 1 0; min-width: 0; }
+:focus-visible { outline: 3px solid var(--picture); outline-offset: 2px; }
+[tabindex="-1"]:focus { outline: none; }
+select, input[type="number"], input[type="text"] { width: 100%; min-height: 36px; padding: 5px 8px; border: 1px solid var(--border); border-radius: 7px; background: var(--card); }
+input[type="range"] { width: 100%; margin: 0; accent-color: var(--primary); }
+.field { min-width: 0; }
+.field label { display: flex; justify-content: space-between; gap: 8px; font-size: 0.88rem; margin-bottom: 3px; }
+.field label span + span { color: var(--soft); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.field .pair { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 10px; align-items: center; }
+.field .err { color: var(--primary); font-size: 0.85rem; margin-top: 3px; }
+.field .err:empty { display: none; }
+.field input[aria-invalid="true"] { border: 2px solid var(--primary); }
+@media (prefers-color-scheme: dark) { .field .err { color: oklch(0.75 0.14 25); } }
+.fields { display: grid; gap: 12px; }
+.fields.two { grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); }
+summary { cursor: pointer; }
+summary h2 { display: inline; }
+details.card > .fields { margin-top: 12px; }
+.small { font-size: 0.88rem; color: var(--soft); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+svg { display: block; max-width: 100%; }
+svg text { font-family: inherit; fill: var(--fg); }
+#plan { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; margin: 0 auto; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 0.85rem; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend i { width: 16px; height: 10px; border-radius: 2px; background: var(--c); }
+.legend i.soft { opacity: 0.45; }
+.legend i.dash { background: none; border: 1.5px dashed var(--fg); }
+.wave { display: grid; grid-template-columns: auto minmax(0, 1fr) 52px; gap: 10px; align-items: center; }
+.wave output { font-variant-numeric: tabular-nums; text-align: right; }
+.views { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chips .btn { font-size: 0.88rem; padding: 4px 10px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.scores { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.scores div { background: var(--muted); border-radius: 7px; padding: 8px 10px; }
+.scores b { display: block; font-size: 1.35rem; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.parts { list-style: none; padding: 0; display: grid; gap: 7px; }
+.parts li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; font-size: 0.9rem; }
+.parts .bar { grid-column: 1 / -1; height: 5px; border-radius: 3px; background: var(--muted); overflow: hidden; }
+.parts .bar i { display: block; height: 100%; background: var(--c); }
+.num { font-variant-numeric: tabular-nums; }
+.list { padding: 0; list-style: none; display: grid; gap: 10px; }
+.list b { font-weight: 600; }
+ol.steps { padding-left: 1.3em; display: grid; gap: 7px; }
+.rec { border-top: 1px solid var(--line); padding-top: 10px; display: grid; gap: 4px; }
+.rec .gain { font-size: 0.88rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.rec .btn { justify-self: start; margin-top: 4px; }
+.warn { padding: 10px 12px; border: 1px solid var(--border); border-radius: 7px; background: var(--muted); font-size: 0.92rem; }
+.warn ul { padding-left: 1.1em; }
+.warn:empty { display: none; }
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 0.92rem; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 7px 10px 7px 0; border-bottom: 1px solid var(--line); vertical-align: middle; }
+thead th { color: var(--soft); font-weight: 600; font-size: 0.85rem; }
+tbody th { font-weight: 500; }
+td { white-space: nowrap; }
+#swaps td, #swaps th { padding-block: 4px; }
+tr[data-on="1"] th { font-weight: 700; }
+#tables { display: grid; gap: 16px; }
+@media (min-width: 1200px) { #tables { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; } #how { grid-column: 1 / -1; } }
+#how ul { padding-left: 1.2em; display: grid; gap: 7px; max-width: 80ch; margin-top: 10px; }
+#toast { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); display: flex; gap: 12px; align-items: center; width: max-content; max-width: calc(100vw - 32px); padding: 10px 14px; background: var(--fg); color: var(--bg); border-radius: 9px; z-index: 5; }
+#toast[hidden] { display: none; }
+#toast .btn { background: transparent; border-color: var(--bg); color: var(--bg); }
+@media (max-width: 480px) { main { padding: 12px; } .card { padding: 12px; } h1 { font-size: 1.4rem; } }
+@media (pointer: coarse) { .btn, select, .field input[type="number"], input[type="text"] { min-height: 44px; } input[type="range"] { height: 44px; } }
+</style>
+</head>
+<body>
+<main>
+  <div id="banner" class="card row" role="alert" hidden></div>
+
+  <header id="hero" class="stack">
+    <p class="small">Sonos home theater seat planner</p>
+    <h1 id="ideal"></h1>
+    <p id="yours"></p>
+  </header>
+
+  <div id="settings" class="col">
+    <details class="card" open><summary><h2>Layout</h2></summary>
+      <div class="fields">
+        <div class="fields" id="layoutBtns"></div>
+        <button class="btn" type="button" data-act="reset">Reset this layout</button>
+        <button class="btn" type="button" data-act="clear">Clear furniture and openings</button>
+        <div id="saved" class="small"></div>
+      </div>
+    </details>
+    <details class="card" data-group><summary><h2>Room</h2></summary><div class="fields" id="setRoom"></div></details>
+    <details class="card" data-group><summary><h2>TV</h2></summary><div class="fields" id="setTv"></div></details>
+    <details class="card" data-group><summary><h2>Sonos</h2></summary><div class="fields" id="setSonos"></div></details>
+    <details class="card" data-group><summary><h2>People</h2></summary><div class="fields" id="setPeople"></div></details>
+  </div>
+
+  <div id="planCol" class="col">
+    <section class="card stack" aria-labelledby="planH">
+      <h2 id="planH">Room plan</h2>
+      <div class="row">
+        <button class="btn" type="button" data-act="back">Sofa to back wall</button>
+        <button class="btn" type="button" data-act="toIdeal">Back to ideal</button>
+      </div>
+      <div class="fields two" id="seatSliders"></div>
+      <div class="row end">
+        <div class="row" role="group" aria-label="Show on the plan">
+          <button class="btn" type="button" data-act="toggle" data-v="picture">Picture</button>
+          <button class="btn" type="button" data-act="toggle" data-v="sound">Sound paths</button>
+          <button class="btn" type="button" data-act="toggle" data-v="best">Best spots</button>
+        </div>
+        <div class="row" role="group" aria-label="Which positions to show" id="viewSwitch"></div>
+      </div>
+      <div id="planBox"><svg id="plan" role="img" aria-label="Room plan from above" aria-describedby="planDesc"></svg></div>
+      <p id="planDesc" class="sr"></p>
+      <div id="warnings" class="warn"></div>
+      <div id="legend" class="legend"></div>
+      <div class="wave">
+        <button class="btn" type="button" id="play">Play</button>
+        <input type="range" id="scrub" min="0" max="32" step="0.1" value="0" aria-label="Sound wave time">
+        <output id="ms" for="scrub">0 ms</output>
+      </div>
+    </section>
+
+    <section class="card stack" aria-labelledby="panelH">
+      <div class="row end"><h2 id="panelH" tabindex="-1">Speakers and furniture</h2><button class="btn" type="button" data-act="undo" id="undo">Undo</button></div>
+      <div class="fields two">
+        <div class="row"><select id="newItem" class="grow" aria-label="Kind of furniture"></select><button class="btn" type="button" data-act="addItem">Add furniture</button></div>
+        <div class="row"><select id="newOpening" class="grow" aria-label="Kind of door or window"></select><button class="btn" type="button" data-act="addOpening">Add door or window</button></div>
+      </div>
+      <div id="chips" class="chips" role="group" aria-label="Everything in the room"></div>
+      <button class="btn" type="button" data-act="unplace" id="unplace">Put all speakers in recommended spots</button>
+      <div id="editor"></div>
+    </section>
+
+    <div class="views">
+      <section class="card stack" aria-labelledby="seatH"><h2 id="seatH"></h2><svg id="seatView" role="img" aria-labelledby="seatH" aria-describedby="seatDesc"></svg><p id="seatDesc" class="small"></p></section>
+      <section class="card stack" aria-labelledby="sideH"><h2 id="sideH">From the side</h2><div id="sideBox"><svg id="side" role="img" aria-labelledby="sideH" aria-describedby="sideDesc"></svg></div><p id="sideDesc" class="small"></p></section>
+    </div>
+  </div>
+
+  <div id="advice" class="col">
+    <section class="card stack" id="recCard" aria-labelledby="recH"><h2 id="recH" tabindex="-1">Recommended for this layout</h2><div id="recs" class="stack"></div></section>
+    <section class="card stack" aria-labelledby="personH"><h2 id="personH"></h2><div id="whoBtns" class="chips" role="group" aria-label="Choose a person"></div><div id="person" class="stack"></div></section>
+    <section class="card stack" aria-labelledby="stepsH"><h2 id="stepsH"></h2><div id="steps" class="stack"></div></section>
+  </div>
+
+  <div id="tables">
+    <div class="col">
+    <section class="card stack" aria-labelledby="everyH"><h2 id="everyH">Everyone in the room</h2><div id="everyone" class="scroll" tabindex="0" role="region" aria-labelledby="everyH"></div><h3 id="moveH"></h3><div class="fields two" id="personFields"></div></section>
+    <section class="card stack" aria-labelledby="cmpH"><h2 id="cmpH">Ideal seat and yours</h2><div id="compare" class="scroll" tabindex="0" role="region" aria-labelledby="cmpH"></div></section>
+    </div>
+    <section class="card stack" aria-labelledby="swapH"><h2 id="swapH" tabindex="-1">What a different choice would do at this seat</h2><p class="small">Average change with every speaker in its recommended spot.</p><div id="swaps" class="scroll" tabindex="0" role="region" aria-labelledby="swapH"></div></section>
+    <section class="card" id="how"><details><summary><h2>How the numbers are worked out</h2></summary>
+      <ul>
+        <li>Scores are planning estimates. The product ratings for bass, wrap-around sound and height, and how far off-aim a Play:1 can be, are estimates and not Sonos measurements.</li>
+        <li>The screen should fill 40° of your view for movies and games (THX), 36° for a bit of everything, and 30° for TV and sports (the common SMPTE reference).</li>
+        <li>Surrounds aim for 110° to 120° around from the screen. Height effects aim for 30° to 55° up.</li>
+        <li>The picture score weighs size at 55%, color from your angle at 30% and neck comfort at 15%, then averages that with the weakest of the three. A daylight reflection across the whole screen takes off 20 points. Every 1% of the screen that furniture hides takes off 1 point.</li>
+        <li>The sound score is 30% voices, 30% surround, 25% bass and 15% overhead effects. The overall score is the average of picture and sound.</li>
+        <li>Voices lose 1.4 points for each degree past 12° off center, and 20 points when furniture blocks the soundbar. Side-firing soundbars also lose points when one wall is much closer than the other, or when a wall bounce is lost through a door, softened by curtains or scattered by furniture.</li>
+        <li>Surround loses 1.5 points for each degree a speaker sits outside 100° to 135°, 6 points for each decibel of imbalance past 1 dB, and 15 points for each speaker that furniture blocks.</li>
+        <li>Overhead effects lose 2 points for each degree outside 30° to 55°. Ceilings under 7½ ft or over 12 ft weaken them, and a sloped or tiled ceiling keeps about a third.</li>
+        <li>Bass loses 11 points for each decibel of unevenness past 3 dB, then is scaled by what the sub or soundbar can produce.</li>
+        <li>Reflections assume daylight and windows level with the screen.</li>
+        <li>Bass is modeled for an empty rectangular room. Furniture, openings and Trueplay all change it, so treat it as a guide to placement.</li>
+        <li>Your own speakers are scored as if the Sonos app is set for your seat.</li>
+        <li>Recommendations ignore price.</li>
+        <li>85 and up is Great, 70 and up is Good, 50 and up is Fair, and anything lower is Poor.</li>
+      </ul></details></section>
+  </div>
+</main>
+<div id="toast" hidden><span id="toastText"></span><button class="btn" type="button" data-act="undo" id="toastUndo">Undo</button></div>
+<div id="live" class="sr" role="status" aria-live="polite"></div>
+<script>
+/* ===== Calculation code: pure functions, no DOM access ===== */
+const Core = (() => {
+  "use strict";
+  const DEG = Math.PI / 180, EAR = 3.5, C = 1.125, BACK = 1.37, SPK_Z = 4;
+
+  /* ---------- data ---------- */
+  const TV_SIZES = [43, 50, 55, 65, 75, 77, 83, 85, 98, 115];
+  const OLED_SIZES = [55, 65, 77, 83];
+  const SCREENS = {
+    oled: { name: "OLED", full: 45, faded: 80 },
+    led: { name: "LED / QLED, standard", full: 20, faded: 55 },
+    wide: { name: "LED, wide angle", full: 35, faded: 70 },
+  };
+  const USES = {
+    movies: { name: "Movies and games", target: 40 },
+    mixed: { name: "A bit of everything", target: 36 },
+    tv: { name: "TV and sports", target: 30 },
+  };
+  const BARS = {
+    arcultra: { name: "Arc Ultra", width: 46.38, fires: true, height: 0.85, wrap: 0.45, bass: 0.7 },
+    arc: { name: "Arc", width: 45, fires: true, height: 0.8, wrap: 0.4, bass: 0.55 },
+    beam2: { name: "Beam (Gen 2)", width: 25.6, fires: false, height: 0.4, wrap: 0.25, bass: 0.45 },
+    beam1: { name: "Beam (Gen 1)", width: 25.63, fires: false, height: 0, wrap: 0.2, bass: 0.45 },
+    ray: { name: "Ray", width: 22, fires: false, height: 0, wrap: 0.1, bass: 0.35 },
+  };
+  const SURROUNDS = {
+    none: { name: "None", short: "no surrounds" },
+    era100: { name: "Two Era 100", short: "Era 100" },
+    era300: { name: "Two Era 300", short: "Era 300" },
+    play1: { name: "Two Play:1", short: "Play:1" },
+  };
+  const SUBS = {
+    none: { name: "None", count: 0, bass: 0 },
+    mini: { name: "Sub Mini", count: 1, bass: 0.88 },
+    sub4: { name: "Sub 4", count: 1, bass: 1 },
+    two: { name: "Two Sub 4", count: 2, bass: 1 },
+  };
+  const KINDS = {
+    console: { name: "TV stand", w: 5.5, d: 1.6, h: 1.6, solid: true },
+    desk: { name: "Desk", w: 4.83, d: 2.17, h: 2.5, solid: true },
+    chair: { name: "Desk chair", w: 1.84, d: 1.84, h: 3.2, round: true },
+    armchair: { name: "Armchair", w: 3, d: 3, h: 3 },
+    sofa: { name: "Second sofa", w: 6, d: 3.17, h: 2.8, solid: true },
+    ottoman: { name: "Ottoman", w: 2.08, d: 1.83, h: 1.4 },
+    beanbag: { name: "Beanbag", w: 2.33, d: 2.33, h: 2, round: true },
+    coffee: { name: "Coffee table", w: 4, d: 2, h: 1.4 },
+    side: { name: "Side table", w: 1.5, d: 1.5, h: 2 },
+    stool: { name: "Stool", w: 1.17, d: 1.17, h: 2.2, round: true },
+    ledge: { name: "Ledge", w: 6.5, d: 0.92, h: 2.8, solid: true },
+    bookcase: { name: "Bookcase", w: 3, d: 1, h: 6, solid: true },
+    cabinet: { name: "Fridge or cabinet", w: 1.83, d: 1.83, h: 2.8, solid: true },
+    bed: { name: "Floor bed", w: 2.83, d: 3.58, h: 0.8, solid: true },
+    plant: { name: "Plant", w: 1.5, d: 1.5, h: 5, round: true },
+    rug: { name: "Rug", w: 8, d: 5, h: 0 },
+    other: { name: "Other", w: 2, d: 2, h: 2.5, solid: true },
+  };
+  const OPENINGS = {
+    window: { name: "Window", w: 4 },
+    door: { name: "Door", w: 2.67 },
+    double: { name: "Double doors", w: 4.33 },
+    doorway: { name: "Open doorway", w: 3 },
+  };
+  const COVERS = { bare: "Bare glass", blinds: "Blinds or thin curtains", blackout: "Blackout curtains" };
+  const LIGHT = { bare: 1, blinds: 0.35, blackout: 0 };
+  const WALLS = { front: "TV wall", back: "Back wall", left: "Left wall", right: "Right wall" };
+  const SURVIVES = { wall: 1, glass: 1, curtain: 0.5, furniture: 0.4, opening: 0 };
+
+  function blockedPair(bar, surr) {
+    if (surr === "era300" && (bar === "ray" || bar === "beam1")) return true;
+    return surr === "play1" && bar === "arcultra";
+  }
+
+  /* ---------- small helpers ---------- */
+  const clamp = (v, lo, hi) => Math.min(Math.max(v, lo), Math.max(lo, hi));
+  const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+  const deg = (r) => r / DEG;
+  const mean = (list, f) => (list.length ? list.reduce((s, v) => s + f(v), 0) / list.length : 0);
+  function fmt(ft) {
+    const n = Math.round(Math.abs(ft) * 12 + 1e-7), f = Math.floor(n / 12), i = n % 12;
+    const s = f ? (i ? `${f}′ ${i}″` : `${f}′`) : `${i}″`;
+    return ft < 0 && n ? "−" + s : s;
+  }
+  const label = (n) => { const r = Math.round(n); return r >= 85 ? "Great" : r >= 70 ? "Good" : r >= 50 ? "Fair" : "Poor"; };
+  const tvWidth = (size) => (size * 0.8716) / 12;
+  const tvHeight = (size) => (size * 0.4903) / 12;
+  const sizeFor = (d, angle) => (2 * d * Math.tan((angle / 2) * DEG) * 12) / 0.8716;
+  const barHeightFor = (size, centre) => Math.max(0.3, centre / 12 - tvHeight(size) / 2 - 0.45);
+
+  /* ---------- fit stored numbers into the room at the point of use ---------- */
+  const wallLength = (room, wall) => (wall === "front" || wall === "back" ? room.width : room.depth);
+  function fitItem(room, i) {
+    const w = Math.min(i.w, room.width), d = Math.min(i.d, room.depth);
+    return { ...i, w, d, h: Math.min(i.h, room.height), x: clamp(i.x, w / 2, room.width - w / 2), y: clamp(i.y, d / 2, room.depth - d / 2) };
+  }
+  function fitOpening(room, o) {
+    const len = wallLength(room, o.wall), w = Math.min(o.w, len);
+    return { ...o, w, pos: clamp(o.pos, w / 2, len - w / 2) };
+  }
+  function fitTvSize(room, size) {
+    const ok = TV_SIZES.filter((s) => tvWidth(s) <= room.width - 1);
+    return tvWidth(size) <= room.width - 1 || !ok.length ? size : ok[ok.length - 1];
+  }
+
+  // Combines the shared settings and one layout into what the scoring needs.
+  function makeCfg(shared, layout) {
+    const room = shared.room;
+    const size = fitTvSize(room, shared.tv.size);
+    const cfg = {
+      room, use: shared.use, gear: shared.gear, people: shared.people,
+      tv: { size, type: shared.tv.type, centre: shared.tv.centre, out: layout.tvOut, x: 0 },
+      openings: shared.openings.map((o) => fitOpening(room, o)),
+      items: layout.items.map((i) => fitItem(room, i)),
+      sofa: { ...layout.sofa, w: Math.min(layout.sofa.w, room.width) },
+      moved: layout.moved.slice(0, shared.people), placed: layout.placed, seat: null,
+    };
+    cfg.tv.x = tvXFor(room, size, layout.tvOffset);
+    if (layout.seat) cfg.seat = fitSeat(cfg, layout.seat);
+    return cfg;
+  }
+  const tvXFor = (room, size, offset) => clamp(room.width / 2 + offset, tvWidth(size) / 2 + 0.1, room.width - tvWidth(size) / 2 - 0.1);
+
+  /* ---------- sofa and people ---------- */
+  const maxSeatY = (cfg) => cfg.room.depth - BACK;
+  const minSeatY = (cfg) => clamp(cfg.sofa.d - BACK + (cfg.sofa.shape !== "none" ? cfg.sofa.sl : 0), 3, cfg.room.depth - BACK);
+  const fitSeat = (cfg, s) => ({ x: clamp(s.x, 1, cfg.room.width - 1), y: clamp(s.y, minSeatY(cfg), maxSeatY(cfg)) });
+  function sofaBoxes(cfg, seat) {
+    const s = cfg.sofa, cx = clamp(seat.x + s.dx, s.w / 2, cfg.room.width - s.w / 2);
+    const y1 = Math.min(cfg.room.depth, seat.y + BACK), y0 = Math.max(0, y1 - s.d);
+    const main = { x0: cx - s.w / 2, x1: cx + s.w / 2, y0, y1 };
+    if (s.shape === "none") return [main];
+    const sw = Math.min(s.sw, s.w), short = { y0: Math.max(0, y0 - s.sl), y1: y0 };
+    if (s.shape === "left") { short.x0 = main.x0; short.x1 = main.x0 + sw; } else { short.x0 = main.x1 - sw; short.x1 = main.x1; }
+    return [main, short];
+  }
+  const fitPerson = (cfg, p) => ({ x: clamp(p.x, 0.8, cfg.room.width - 0.8), y: clamp(p.y, 2.5, cfg.room.depth - 0.8) });
+  function peopleAt(cfg, seat, moved) {
+    const n = cfg.people, gap = Math.min(2.1, Math.max(1.6, (cfg.sofa.w - 0.4) / n));
+    return Array.from({ length: n }, (_, i) => {
+      const m = moved && moved[i];
+      return fitPerson(cfg, m || { x: seat.x + (i - (n - 1) / 2) * gap, y: seat.y });
+    });
+  }
+
+  // What a person is sitting on: a piece of furniture made for sitting, the main sofa, or null.
+  const SEATS = new Set(["chair", "armchair", "sofa", "ottoman", "beanbag", "stool", "bed", "other"]);
+  function seatUnder(cfg, seat, p) {
+    const on = (b) => p.x >= b.x0 - 0.1 && p.x <= b.x1 + 0.1 && p.y >= b.y0 - 0.1 && p.y <= b.y1 + 0.1;
+    const item = cfg.items.filter((i) => SEATS.has(i.kind) && on(itemBox(i))).sort((a, b) => a.w * a.d - b.w * b.d)[0];
+    if (item) return { id: item.id };
+    return sofaBoxes(cfg, seat).some(on) ? { sofa: true } : null;
+  }
+  // The point that shows how far that seat has moved, or null when it is no longer in the room.
+  function seatSpot(cfg, seat, under) {
+    if (under.sofa) { const b = sofaBoxes(cfg, seat)[0]; return { x: (b.x0 + b.x1) / 2, y: b.y1 }; }
+    const i = cfg.items.find((q) => q.id === under.id);
+    return i ? { x: i.x, y: i.y } : null;
+  }
+
+  /* ---------- screen and soundbar ---------- */
+  function screenAt(cfg, swivel) {
+    const a = swivel * DEG, half = tvWidth(cfg.tv.size) / 2;
+    const center = { x: cfg.tv.x, y: cfg.tv.out / 12 + Math.abs(Math.sin(a)) * half };
+    const ux = Math.cos(a) * half, uy = -Math.sin(a) * half;
+    return {
+      center, normal: { x: Math.sin(a), y: Math.cos(a) },
+      left: { x: center.x - ux, y: center.y - uy }, right: { x: center.x + ux, y: center.y + uy },
+    };
+  }
+  const barAt = (cfg) => ({ x: cfg.tv.x, y: cfg.tv.out / 12 + 0.2 });
+
+  /* ---------- blocked paths ---------- */
+  const itemBox = (i) => ({ x0: i.x - i.w / 2, y0: i.y - i.d / 2, x1: i.x + i.w / 2, y1: i.y + i.d / 2 });
+  // First item standing in the straight line from a to b ({x, y, z}), or null.
+  function blocker(items, a, b) {
+    const inside = (p, q) => p.x > q.x0 && p.x < q.x1 && p.y > q.y0 && p.y < q.y1;
+    for (const i of items) {
+      if (i.kind === "console" || i.h <= Math.min(a.z, b.z)) continue;
+      const box = itemBox(i);
+      if (inside(a, box) || inside(b, box)) continue;
+      let t0 = 0, t1 = 1;
+      for (const [s, d, lo, hi] of [[a.x, b.x - a.x, box.x0, box.x1], [a.y, b.y - a.y, box.y0, box.y1]]) {
+        if (Math.abs(d) < 1e-6) { if (s < lo || s > hi) t1 = -1; continue; }
+        const p = (lo - s) / d, q = (hi - s) / d;
+        t0 = Math.max(t0, Math.min(p, q)); t1 = Math.min(t1, Math.max(p, q));
+      }
+      if (t1 > t0 && Math.min(a.z + t0 * (b.z - a.z), a.z + t1 * (b.z - a.z)) < i.h) return i;
+    }
+    return null;
+  }
+  function hiddenShare(cfg, scr, centreFt, p) {
+    const h = tvHeight(cfg.tv.size), lowest = Math.min(EAR, centreFt - 0.4 * h);
+    const tall = cfg.items.filter((i) => i.kind !== "console" && i.h > lowest);
+    if (!tall.length) return { share: 0, item: null };
+    const eye = { x: p.x, y: p.y, z: EAR }, counts = new Map();
+    let n = 0;
+    for (let i = 0; i < 9; i++) {
+      const t = (i + 0.5) / 9, x = scr.left.x + t * (scr.right.x - scr.left.x), y = scr.left.y + t * (scr.right.y - scr.left.y);
+      for (let j = 0; j < 5; j++) {
+        const hit = blocker(tall, eye, { x, y, z: centreFt + (h / 2) * (0.8 - 0.4 * j) });
+        if (hit) { n++; counts.set(hit, (counts.get(hit) || 0) + 1); }
+      }
+    }
+    let item = null, top = 0;
+    counts.forEach((c, k) => { if (c > top) { top = c; item = k; } });
+    return { share: n / 45, item };
+  }
+
+  /* ---------- window reflections ---------- */
+  function reflection(room, openings, scr, p, light) {
+    const { center: c, left: l, right: r, normal: n } = scr;
+    const onWall = (w, t) => w === "left" ? { x: 0, y: t } : w === "right" ? { x: room.width, y: t } : { x: t, y: room.depth };
+    const off = (q) => (q.x - c.x) * n.x + (q.y - c.y) * n.y;
+    const dp = off(p), m = { x: p.x - 2 * dp * n.x, y: p.y - 2 * dp * n.y };
+    const u = { x: r.x - l.x, y: r.y - l.y }, len2 = u.x * u.x + u.y * u.y;
+    let share = 0, glare = 0, worst = null, top = 0;
+    if (dp <= 0) return { share, light: glare, window: worst };
+    for (const o of openings) {
+      if (o.kind !== "window" || o.wall === "front") continue;
+      let a = onWall(o.wall, o.pos - o.w / 2), b = onWall(o.wall, o.pos + o.w / 2);
+      if (off(a) > off(b)) [a, b] = [b, a];
+      if (off(b) <= 0.05) continue;
+      if (off(a) < 0.05) { const t = (0.05 - off(a)) / (off(b) - off(a)); a = { x: a.x + t * (b.x - a.x), y: a.y + t * (b.y - a.y) }; }
+      const at = (q) => { const k = dp / (dp + off(q)), h = { x: m.x + (q.x - m.x) * k, y: m.y + (q.y - m.y) * k }; return ((h.x - l.x) * u.x + (h.y - l.y) * u.y) / len2; };
+      const s = [at(a), at(b)].sort((x, y) => x - y), cover = Math.max(0, Math.min(1, s[1]) - Math.max(0, s[0]));
+      share += cover; glare += cover * light[o.cover];
+      if (cover * light[o.cover] > top) { top = cover * light[o.cover]; worst = o; }
+    }
+    return { share: Math.min(1, share), light: Math.min(1, glare), window: worst };
+  }
+
+  /* ---------- soundbar wall bounce ---------- */
+  function surfaceAt(cfg, wall, hit, bar, p, barZ) {
+    const o = cfg.openings.find((q) => q.wall === wall && Math.abs(hit.y - q.pos) <= q.w / 2);
+    let s = "wall";
+    if (o) {
+      if (o.kind === "window") s = o.cover === "bare" ? "glass" : "curtain";
+      else if (o.kind === "doorway" || o.open) s = "opening";
+    }
+    if (s === "opening") return { surface: s, opening: o };
+    const z = (barZ + EAR) / 2, h = { ...hit, z };
+    let item = blocker(cfg.items, { ...bar, z: barZ }, h) || blocker(cfg.items, h, { x: p.x, y: p.y, z: EAR });
+    if (!item) item = cfg.items.find((i) => {
+      const b = itemBox(i);
+      return i.kind !== "console" && i.h > z && hit.x >= b.x0 - 0.1 && hit.x <= b.x1 + 0.1 && hit.y >= b.y0 - 0.1 && hit.y <= b.y1 + 0.1;
+    });
+    return item ? { surface: "furniture", item } : { surface: s, opening: o };
+  }
+  function bounces(cfg, bar, p, barZ) {
+    const W = cfg.room.width;
+    return ["left", "right"].map((wall) => {
+      const img = { x: wall === "left" ? -bar.x : 2 * W - bar.x, y: bar.y }, wx = wall === "left" ? 0 : W;
+      const t = (wx - img.x) / (p.x - img.x), hit = { x: wx, y: img.y + t * (p.y - img.y) };
+      const s = surfaceAt(cfg, wall, hit, bar, p, barZ);
+      return { wall, img, hit, length: dist(img, p), survives: SURVIVES[s.surface], ...s };
+    });
+  }
+
+  /* ---------- collisions ---------- */
+  const overlap = (a, b) => Math.min(Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0), Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0));
+  const square = (p, s) => ({ x0: p.x - s / 2, x1: p.x + s / 2, y0: p.y - s / 2, y1: p.y + s / 2 });
+  // Converts distance along a wall and distance into the room to room coordinates.
+  function wallPoint(room, wall, along, into) {
+    if (wall === "front") return { x: along, y: into };
+    if (wall === "back") return { x: along, y: room.depth - into };
+    return wall === "left" ? { x: into, y: along } : { x: room.width - into, y: along };
+  }
+  function wallBox(room, wall, a0, a1, i0, i1) {
+    const p = wallPoint(room, wall, a0, i0), q = wallPoint(room, wall, a1, i1);
+    return { x0: Math.min(p.x, q.x), x1: Math.max(p.x, q.x), y0: Math.min(p.y, q.y), y1: Math.max(p.y, q.y) };
+  }
+  // Door leaves: hinge position along the wall, length, and which way along the wall the leaf lies when shut.
+  function leaves(o) {
+    const a = o.pos - o.w / 2, b = o.pos + o.w / 2;
+    if (o.kind === "double") return [{ at: a, len: o.w / 2, dir: 1 }, { at: b, len: o.w / 2, dir: -1 }];
+    if (o.kind === "door") return [o.hinge === "end" ? { at: b, len: o.w, dir: -1 } : { at: a, len: o.w, dir: 1 }];
+    return [];
+  }
+  function inDoorway(cfg, box) {
+    for (const o of cfg.openings) {
+      if (o.kind === "window") continue;
+      if (overlap(box, wallBox(cfg.room, o.wall, o.pos - o.w / 2, o.pos + o.w / 2, 0, 1)) > 0.1) return o;
+      if (o.kind === "doorway" || o.swing !== "in") continue;
+      for (const l of leaves(o)) {
+        const sq = wallBox(cfg.room, o.wall, l.at, l.at + l.dir * l.len, 0, l.len);
+        if (overlap(box, sq) <= 0) continue;
+        const hinge = wallPoint(cfg.room, o.wall, l.at, 0);
+        const near = {
+          x: clamp(hinge.x, Math.max(box.x0, sq.x0), Math.min(box.x1, sq.x1)),
+          y: clamp(hinge.y, Math.max(box.y0, sq.y0), Math.min(box.y1, sq.y1)),
+        };
+        if (dist(near, hinge) < l.len - 0.08) return o;
+      }
+    }
+    return null;
+  }
+  const isSolid = (i) => !!KINDS[i.kind].solid;
+  function sofaFits(cfg, seat) {
+    const boxes = sofaBoxes(cfg, seat), solid = cfg.items.filter(isSolid);
+    return boxes.every((b) => !solid.some((i) => overlap(b, itemBox(i)) > 0.1) && !inDoorway(cfg, b));
+  }
+  function subBlock(cfg, p, boxes) {
+    const sq = square(p, 1.3), item = cfg.items.find((i) => isSolid(i) && overlap(sq, itemBox(i)) > 0.05);
+    if (item) return itemName(item);
+    if (boxes.some((b) => overlap(sq, b) > 0.05)) return "the sofa";
+    const o = inDoorway(cfg, sq);
+    return o ? doorName(o) : null;
+  }
+  // Null when a surround fits here, otherwise the name of what is in the way.
+  function surroundBlock(cfg, p, boxes) {
+    const door = inDoorway(cfg, square(p, 0.7));
+    if (door) return doorName(door);
+    const sq = square(p, 0.6), under = cfg.items.filter((i) => isSolid(i) && overlap(sq, itemBox(i)) > 0);
+    const onSofa = boxes.some((b) => overlap(sq, b) > 0);
+    if (!under.length && !onSofa) return null;
+    const tall = under.find((i) => i.h > 3.2);
+    if (tall) return itemName(tall);
+    const R = cfg.room, walls = [["left", p.x, p.y], ["right", R.width - p.x, p.y], ["back", R.depth - p.y, p.x]];
+    if (walls.some(([w, away, along]) => away <= 0.9 && !cfg.openings.some((o) => o.wall === w && Math.abs(along - o.pos) < o.w / 2 + 0.2))) return null;
+    return under.length ? itemName(under[0]) : "the sofa";
+  }
+
+  /* ---------- bass ---------- */
+  // Returns bass(sources, at) => { swing, dip, dipHz }. Sources are 0.7 ft high, ears 3.5 ft.
+  function bassModel({ width, depth, height }) {
+    const FREQS = Array.from({ length: 24 }, (_, i) => 25 * Math.pow(4, i / 23)); // 25 to 100 Hz
+    const modes = [], damping = 6.91 / 0.45, c = 1125;
+    for (let i = 0; i <= 8; i++) for (let j = 0; j <= 8; j++) for (let k = 0; k <= 3; k++) {
+      const f = (c / 2) * Math.hypot(i / width, j / depth, k / height);
+      if (f > 140) continue;
+      const e = (i ? 2 : 1) * (j ? 2 : 1) * (k ? 2 : 1), re = [], im = [];
+      for (const hz of FREQS) {
+        const w = 2 * Math.PI * hz, wn = 2 * Math.PI * f, a = wn * wn - w * w, b = 2 * damping * w, m = a * a + b * b;
+        re.push((a / m) * 1e4); im.push((-b / m) * 1e4);
+      }
+      modes.push({ kx: (i * Math.PI) / width, ky: (j * Math.PI) / depth, kz: (k * Math.PI) / height, e, re, im });
+    }
+    const logs = FREQS.map(Math.log2), mx = logs.reduce((a, b) => a + b, 0) / logs.length;
+    const sxx = logs.reduce((a, b) => a + (b - mx) ** 2, 0);
+    return (sources, at) => {
+      const re = new Float64Array(24), im = new Float64Array(24);
+      for (const m of modes) {
+        let s = 0;
+        for (const p of sources) s += Math.cos(m.kx * p.x) * Math.cos(m.ky * p.y);
+        const g = m.e * s * Math.cos(m.kz * 0.7) * Math.cos(m.kx * at.x) * Math.cos(m.ky * at.y) * Math.cos(m.kz * 3.5);
+        for (let i = 0; i < 24; i++) { re[i] += g * m.re[i]; im[i] += g * m.im[i]; }
+      }
+      const db = Array.from(re, (r, i) => 10 * Math.log10(r * r + im[i] * im[i] + 1e-9));
+      const my = db.reduce((a, b) => a + b, 0) / 24;
+      const slope = db.reduce((a, d, i) => a + (d - my) * (logs[i] - mx), 0) / sxx;
+      let sum = 0, dip = 0, dipHz = FREQS[0];
+      db.forEach((d, i) => { const r = d - my - slope * (logs[i] - mx); sum += r * r; if (r < dip) { dip = r; dipHz = FREQS[i]; } });
+      return { swing: Math.sqrt(sum / 24), dip, dipHz };
+    };
+  }
+  let bassRoom = "", bassFn = null, bassCache = new Map();
+  function bassAt(room, sources, at) {
+    const key = `${room.width}|${room.depth}|${room.height}`;
+    if (key !== bassRoom) { bassRoom = key; bassFn = bassModel(room); bassCache = new Map(); }
+    if (bassCache.size > 60000) bassCache.clear();
+    const r = (v) => Math.round(v * 200);
+    const k = sources.map((s) => r(s.x) + "," + r(s.y)).sort().join(";") + "@" + r(at.x) + "," + r(at.y);
+    let v = bassCache.get(k);
+    if (!v) bassCache.set(k, (v = bassFn(sources, at)));
+    return v;
+  }
+
+  /* ---------- scoring one person ----------
+     A setup is { seat, people, left, right, subs, tuned, swivel, centre }. */
+  function surroundAngle(p, centre, spk, side) {
+    const f = { x: centre.x - p.x, y: centre.y - p.y }, s = { x: spk.x - p.x, y: spk.y - p.y };
+    const a = deg(Math.atan2(f.x * s.y - f.y * s.x, f.x * s.x + f.y * s.y)) * (side === "right" ? 1 : -1);
+    return (a + 360) % 360;
+  }
+  function angleBetween(at, a, b) {
+    const u = { x: a.x - at.x, y: a.y - at.y }, v = { x: b.x - at.x, y: b.y - at.y };
+    const m = Math.hypot(u.x, u.y) * Math.hypot(v.x, v.y);
+    return m < 1e-9 ? 0 : deg(Math.acos(clamp((u.x * v.x + u.y * v.y) / m, -1, 1)));
+  }
+  function score(cfg, setup, p) {
+    const { room, gear, items } = cfg, bar = BARS[gear.bar], sub = SUBS[gear.sub], scrType = SCREENS[cfg.tv.type];
+    const scr = screenAt(cfg, setup.swivel || 0), sb = barAt(cfg), centreFt = setup.centre / 12, barZ = barHeightFor(cfg.tv.size, setup.centre);
+    const ear = { x: p.x, y: p.y, z: EAR }, m = {};
+
+    // picture
+    m.distance = dist(p, scr.center);
+    m.angle = angleBetween(p, scr.left, scr.right);
+    m.offAxis = angleBetween(scr.center, { x: scr.center.x + scr.normal.x, y: scr.center.y + scr.normal.y }, p);
+    m.vertical = deg(Math.atan2(centreFt - EAR, m.distance));
+    const target = USES[cfg.use].target, delta = m.angle - target;
+    m.size = clamp(delta > 0 ? 100 - 2.2 * Math.max(0, delta - 0.5) : 100 - 3 * Math.max(0, -delta - 0.5), 0, 100);
+    m.offScore = clamp(100 - (70 * (m.offAxis - scrType.full)) / (scrType.faded - scrType.full), m.offAxis > scrType.faded ? 10 : 30, 100);
+    m.tilt = clamp(100 - 3 * Math.max(0, Math.abs(m.vertical) - 10), 0, 100);
+    m.reflection = reflection(room, cfg.openings, scr, p, LIGHT);
+    m.glare = 100 - 80 * m.reflection.light;
+    const hid = hiddenShare(cfg, scr, centreFt, p);
+    m.hidden = hid.share; m.hiddenBy = hid.item; m.view = 100 * (1 - m.hidden);
+    m.picture = clamp((m.size * 0.55 + m.offScore * 0.3 + m.tilt * 0.15 + Math.min(m.size, m.offScore, m.tilt)) / 2 - (100 - m.glare) * 0.25 - m.hidden * 100, 0, 100);
+
+    // voices and front sound
+    m.barDist = dist(p, sb);
+    m.dialogueAngle = deg(Math.atan2(Math.abs(p.x - sb.x), p.y - sb.y));
+    m.dialogueSide = p.x < sb.x ? "right" : "left"; // where the sound seems to come from
+    m.dialogue = clamp(100 - 1.4 * Math.max(0, m.dialogueAngle - 12), 10, 100);
+    m.barBlockedBy = blocker(items, { ...sb, z: barZ }, ear);
+    if (m.barBlockedBy) m.dialogue = Math.max(5, m.dialogue - 20);
+    m.bounced = 1; m.bounces = [];
+    if (bar.fires) {
+      m.bounces = bounces(cfg, sb, p, barZ);
+      m.bounceGap = (m.bounces[0].length - m.bounces[1].length) / C;
+      m.bounced = (m.bounces[0].survives + m.bounces[1].survives) / 2;
+      m.dialogue = m.dialogue * 0.7 + clamp(100 - 5 * Math.max(0, Math.abs(m.bounceGap) - 1), 10, 100) * 0.3 * (0.4 + 0.6 * m.bounced);
+    }
+
+    // surround
+    m.dull = 0; m.louder = 0; m.timing = 0; m.leftAngle = m.rightAngle = null; m.surroundBlocked = [];
+    if (gear.surr === "none") m.surround = 100 * bar.wrap * (0.6 + 0.4 * m.bounced);
+    else {
+      const { left, right, tuned } = setup;
+      const fit = (a) => clamp(100 - 1.5 * (a < 100 ? 100 - a : Math.max(0, a - 135)), 0, 100);
+      m.leftAngle = surroundAngle(p, scr.center, left, "left");
+      m.rightAngle = surroundAngle(p, scr.center, right, "right");
+      const dl = Math.max(0.5, dist(p, left)), dr = Math.max(0.5, dist(p, right));
+      m.louder = 20 * Math.log10(dr / dl);
+      if (gear.surr === "play1") m.dull = clamp(0.4 * (Math.max(angleBetween(left, tuned, p), angleBetween(right, tuned, p)) - 15), 0, 15);
+      for (const [side, s] of [["left", left], ["right", right]]) {
+        const b = blocker(items, { ...s, z: SPK_Z }, ear);
+        if (b) m.surroundBlocked.push({ side, item: b });
+      }
+      m.surround = clamp((fit(m.leftAngle) + fit(m.rightAngle)) / 2 - 6 * Math.max(0, Math.abs(m.louder) - 1) - 15 * m.surroundBlocked.length - m.dull, 5, 100);
+      const delay = (dist(tuned, sb) - (dist(tuned, left) + dist(tuned, right)) / 2) / C;
+      m.timing = delay + ((dl + dr) / 2 - m.barDist) / C;
+    }
+
+    // overhead
+    const flat = room.ceiling === "flat";
+    m.overhead = 100 * bar.height; m.ceilingAngle = null;
+    if (bar.fires) {
+      m.ceilingAngle = deg(Math.atan2(2 * room.height - barZ - EAR, m.barDist));
+      const miss = m.ceilingAngle < 30 ? 30 - m.ceilingAngle : Math.max(0, m.ceilingAngle - 55);
+      const reach = room.height < 7.5 || room.height > 14 ? 0.4 : room.height > 12 ? 0.8 : 1;
+      m.overhead = clamp(m.overhead - 2 * miss, 10, 100) * reach * (flat ? 1 : 0.35);
+    }
+    if (gear.surr === "era300" && flat) m.overhead = Math.min(100, m.overhead + 15);
+
+    // bass and totals
+    m.modes = bassAt(room, sub.count ? setup.subs : [sb], p);
+    m.bass = clamp(100 - 11 * Math.max(0, m.modes.swing - 3), 20, 100) * (sub.count ? sub.bass : bar.bass);
+    m.sound = m.dialogue * 0.3 + m.surround * 0.3 + m.bass * 0.25 + m.overhead * 0.15;
+    m.overall = (m.picture + m.sound) / 2;
+    return m;
+  }
+  function scoreSetup(cfg, setup) {
+    const list = setup.people.map((p) => score(cfg, setup, p));
+    return { list, picture: mean(list, (s) => s.picture), sound: mean(list, (s) => s.sound), overall: mean(list, (s) => s.overall) };
+  }
+  const PARTS = [
+    ["size", "Picture size"], ["offScore", "Color from this angle"], ["tilt", "Neck comfort"], ["view", "Clear view"], ["glare", "No reflections"],
+    ["dialogue", "Voices"], ["surround", "Surround"], ["overhead", "Overhead effects"], ["bass", "Bass"],
+  ];
+  const weakest = (s) => PARTS.reduce((a, b) => (s[b[0]] < s[a[0]] ? b : a));
+
+  /* ---------- placement ---------- */
+  function placeSurrounds(cfg, seat, people) {
+    const R = cfg.room, boxes = sofaBoxes(cfg, seat), sx = Math.sin(115 * DEG), sy = -Math.cos(115 * DEG);
+    const lim = { left: (seat.x - 0.8) / sx, right: (R.width - 0.8 - seat.x) / sx };
+    const far = Math.max(0, ...people.map((p) => Math.abs(p.x - seat.x)));
+    const t = Math.min(10, Math.max(Math.min(lim.left, lim.right), far + 2.5)), out = { blocked: {}, fits: {} };
+    for (const side of ["left", "right"]) {
+      const sgn = side === "left" ? -1 : 1, d = Math.min(t, lim[side]);
+      const usual = { x: seat.x + sgn * d * sx, y: Math.min(seat.y + d * sy, R.depth - 0.8) };
+      out[side] = usual; out.fits[side] = true;
+      const why = surroundBlock(cfg, usual, boxes);
+      if (!why) continue;
+      out.blocked[side] = why;
+      let best = null, cost = Infinity;
+      for (let a = 90; a <= 150; a += 5) for (let r = 2.5; r <= 10; r += 0.5) {
+        const c = Math.abs(a - 115) + 3 * Math.abs(r - d);
+        if (c >= cost) continue;
+        const q = { x: seat.x + sgn * r * Math.sin(a * DEG), y: seat.y - r * Math.cos(a * DEG) };
+        if (q.x < 0.8 || q.x > R.width - 0.8 || q.y > R.depth - 0.8 || people.some((p) => dist(p, q) < 2)) continue;
+        if (surroundBlock(cfg, q, boxes)) continue;
+        best = q; cost = c;
+      }
+      if (best) out[side] = best; else out.fits[side] = false;
+    }
+    return out;
+  }
+  function subSpots(cfg) {
+    const { width: W, depth: D } = cfg.room, half = tvWidth(cfg.tv.size) / 2, stand = cfg.items.find((i) => i.kind === "console");
+    const e = 0.8, P = (x, y) => ({ x, y });
+    let l = cfg.tv.x - half - 1.2, r = cfg.tv.x + half + 1.2;
+    if (stand) { l = Math.min(l, stand.x - stand.w / 2 - 0.7); r = Math.max(r, stand.x + stand.w / 2 + 0.7); }
+    const s = {
+      tv: [P(l, e), P(r, e)], front: [P(e, e), P(W - e, e)], back: [P(e, D - e), P(W - e, D - e)],
+      quarter: [P(e, D / 4), P(W - e, D / 4)], half: [P(e, D / 2), P(W - e, D / 2)], extra: [],
+    };
+    if (cfg.items.length || cfg.openings.length) {
+      for (let y = 2.5; y < D - 2; y += 1.5) s.extra.push(P(e, y), P(W - e, y));
+      for (let x = 2.5; x < W - 2; x += 1.5) s.extra.push(P(x, D - e));
+    }
+    return s;
+  }
+  function placeSubs(cfg, seat, people, surr, existing) {
+    const n = SUBS[cfg.gear.sub].count;
+    if (!n) return { subs: [], fits: true };
+    const { width: W, depth: D } = cfg.room, boxes = sofaBoxes(cfg, seat), s = subSpots(cfg);
+    const others = cfg.gear.surr === "none" ? people : people.concat(surr.left, surr.right);
+    const free = (p) => p.x >= 0.65 && p.x <= W - 0.65 && p.y >= 0.65 && p.y <= D - 0.65 && !subBlock(cfg, p, boxes) && others.every((q) => dist(p, q) >= 2);
+    const swing = (list) => mean(people, (p) => bassAt(cfg.room, list, p).swing);
+    const cost = (list) => swing(list) + (list.some((p) => p.y > 0.8001) ? 0.4 : 0);
+    const pick = (sets) => {
+      let best = null, low = Infinity;
+      for (const c of sets) { const v = cost(c); if (v < low - 1e-9) { low = v; best = c; } }
+      return best;
+    };
+    let best = null, fits = true;
+    const spots = [...s.tv, ...s.front, ...s.back, ...s.quarter, ...s.half, ...s.extra].filter(free);
+    if (n === 2) {
+      best = pick([s.tv, s.front, s.quarter, s.half, [s.front[0], s.back[1]], [s.front[1], s.back[0]]].filter((c) => c.every(free)));
+      if (!best && spots.length) {
+        const one = pick(spots.map((p) => [p]))[0], rest = spots.filter((p) => dist(p, one) >= 4);
+        if (rest.length) best = pick(rest.map((p) => [one, p])); else { best = [one, s.front[1]]; fits = false; }
+      }
+    } else if (spots.length) best = pick(spots.map((p) => [p]));
+    if (!best) { best = n === 2 ? s.front : [s.front[0]]; fits = false; }
+    if (existing && existing.length === n && existing.every((p) => !subBlock(cfg, p, boxes)) && (!fits || swing(existing) - swing(best) < 0.75)) {
+      return { subs: existing.map((p) => ({ x: p.x, y: p.y })), fits: true, kept: true };
+    }
+    return { subs: best.map((p) => ({ x: p.x, y: p.y })), fits };
+  }
+  function tvForSeat(cfg, seat) {
+    const c = screenAt(cfg, 0).center, a = Math.round(deg(Math.atan2(seat.x - c.x, seat.y - c.y)));
+    const up = deg(Math.atan2(cfg.tv.centre / 12 - EAR, dist(seat, c)));
+    const low = Math.max(42, Math.round((tvHeight(cfg.tv.size) * 12) / 2 + 20));
+    return { swivel: Math.abs(a) >= 8 ? clamp(a, -30, 30) : 0, centre: up > 15 && low < cfg.tv.centre ? low : cfg.tv.centre };
+  }
+
+  function setupAt(cfg, seat) {
+    const people = peopleAt(cfg, seat, null), surr = placeSurrounds(cfg, seat, people), subs = placeSubs(cfg, seat, people, surr, null);
+    return { seat, people, left: surr.left, right: surr.right, subs: subs.subs, tuned: seat, swivel: 0, centre: cfg.tv.centre, surrInfo: surr, subFits: subs.fits };
+  }
+  function findIdeal(cfg) {
+    const lo = minSeatY(cfg), hi = maxSeatY(cfg);
+    const search = (c, x) => {
+      let best = null;
+      for (let y = lo; y <= hi + 1e-9; y += 0.25) {
+        const seat = { x: clamp(x, 1, c.room.width - 1), y };
+        if (!sofaFits(c, seat)) continue;
+        const setup = setupAt(c, seat), scores = scoreSetup(c, setup);
+        if (!best || scores.overall > best.scores.overall + 1e-9) best = { ...setup, scores };
+      }
+      return best;
+    };
+    for (const dx of [0, -1, 1, -2, 2]) {
+      const r = search(cfg, cfg.tv.x + dx);
+      if (r) return { ...r, fits: true };
+    }
+    const bare = { ...cfg, items: [], openings: [] }, r = search(bare, cfg.tv.x);
+    return { ...r, scores: scoreSetup(cfg, r), fits: false };
+  }
+
+  /* ---------- the three setups: ideal, the user's, and recommended for the user's seat ---------- */
+  const fitSpeaker = (room, p) => ({ x: clamp(p.x, 0.35, room.width - 0.35), y: clamp(p.y, 0.35, room.depth - 0.35) });
+  const seatMoved = (cfg, ideal) => !!cfg.seat && dist(cfg.seat, ideal.seat) > 0.04;
+  // holdSubs keeps the sub steady during a drag, when the user has not placed one.
+  function recommendedSetup(cfg, ideal, holdSubs) {
+    const placed = cfg.placed, peopleMoved = cfg.moved.some(Boolean);
+    if (!placed && !peopleMoved && !seatMoved(cfg, ideal)) return ideal;
+    const seat = cfg.seat || ideal.seat, people = peopleAt(cfg, seat, cfg.moved), surr = placeSurrounds(cfg, seat, people);
+    const n = SUBS[cfg.gear.sub].count;
+    const there = placed ? (placed.subs && placed.subs.length >= n ? placed.subs.slice(0, n).map((p) => fitSpeaker(cfg.room, p)) : holdSubs || null) : ideal.subs;
+    const subs = placeSubs(cfg, seat, people, surr, there), tv = tvForSeat(cfg, seat);
+    const s = { seat, people, left: surr.left, right: surr.right, subs: subs.subs, tuned: seat, swivel: tv.swivel, centre: tv.centre, surrInfo: surr, subFits: subs.fits };
+    s.scores = scoreSetup(cfg, s);
+    return s;
+  }
+  function userSetup(cfg, ideal, rec) {
+    if (rec === ideal) return ideal;
+    const placed = cfg.placed, base = placed ? rec : ideal, n = SUBS[cfg.gear.sub].count;
+    let subs = base.subs;
+    if (placed && placed.subs && n) {
+      subs = placed.subs.slice(0, n).map((p) => fitSpeaker(cfg.room, p));
+      const spare = rec.subs.slice().sort((a, b) => dist(b, subs[0]) - dist(a, subs[0]));
+      while (subs.length < n) subs.push(spare.shift());
+    }
+    const s = {
+      seat: rec.seat, people: rec.people, subs, swivel: 0, centre: cfg.tv.centre, tuned: placed ? rec.seat : ideal.seat,
+      left: placed && placed.left ? fitSpeaker(cfg.room, placed.left) : base.left,
+      right: placed && placed.right ? fitSpeaker(cfg.room, placed.right) : base.right,
+    };
+    s.scores = scoreSetup(cfg, s);
+    return s;
+  }
+  function analyze(cfg, frozenIdeal, holdSubs) {
+    const ideal = frozenIdeal || findIdeal(cfg), rec = recommendedSetup(cfg, ideal, holdSubs), user = userSetup(cfg, ideal, rec);
+    return { cfg, ideal, rec, user, moved: rec !== ideal };
+  }
+  // Same people and speakers, scored in a changed room.
+  const rescored = (cfg, setup, change) => { const s = { ...setup, ...change }; s.scores = scoreSetup(cfg, s); return s; };
+
+  /* ---------- words ---------- */
+  const points = (n) => `${n} point${n === 1 ? "" : "s"}`;
+  const lower = (s) => (/^[A-Z][a-z]/.test(s) ? s[0].toLowerCase() + s.slice(1) : s);
+  // Plain furniture words read better in lower case. Other names keep the user's capitals.
+  const PLAIN = new Set(Object.values(KINDS).flatMap((k) => k.name.toLowerCase().split(" ")));
+  const itemName = (i) => {
+    const name = i.name.trim() || KINDS[i.kind].name;
+    return "the " + (PLAIN.has(name.split(" ")[0].toLowerCase()) ? lower(name) : name);
+  };
+  const doorName = (o) => "the " + lower(OPENINGS[o.kind].name);
+  const wallName = (w) => lower(WALLS[w]);
+  const an = (n) => (/^(8|11$|18$)/.test(String(n)) ? "an " : "a ") + n;
+  function openingName(o) { return `the ${lower(OPENINGS[o.kind].name)} on the ${wallName(o.wall)}`; }
+  const cap = (s) => s[0].toUpperCase() + s.slice(1);
+  function subPlace(room, p) {
+    const near = 1.05, l = p.x <= near, r = p.x >= room.width - near, f = p.y <= near, b = p.y >= room.depth - near;
+    if (f && l) return "front left corner";
+    if (f && r) return "front right corner";
+    if (b && l) return "back left corner";
+    if (b && r) return "back right corner";
+    if (f) return `TV wall, ${fmt(p.x)} from the left`;
+    if (b) return `back wall, ${fmt(p.x)} from the left`;
+    if (l) return `left wall, ${fmt(p.y)} back`;
+    if (r) return `right wall, ${fmt(p.y)} back`;
+    return `${fmt(p.x)} from the left wall, ${fmt(p.y)} back`;
+  }
+  function surroundPlace(room, p, side) {
+    const away = side === "left" ? p.x : room.width - p.x;
+    return `${fmt(away)} from the ${side} wall, ${fmt(p.y)} back from the TV wall`;
+  }
+  function gearName(g) {
+    const parts = [BARS[g.bar].name];
+    if (g.surr !== "none") parts.push(SURROUNDS[g.surr].name);
+    if (g.sub !== "none") parts.push(SUBS[g.sub].name);
+    return parts.length > 1 ? parts.slice(0, -1).join(", ") + " and " + parts[parts.length - 1] : parts[0];
+  }
+
+  /* ---------- advice: what this seat does ---------- */
+  // Light from one window alone, since the total can come from several.
+  const windowLight = (cfg, scr, p, o) => reflection(cfg.room, [o], scr, p, LIGHT).light;
+  function effects(run, setup, index) {
+    const { cfg, ideal } = run, s = setup.scores.list[index], p = setup.people[index], out = [];
+    const add = (title, text) => out.push({ title, text });
+    const scr = screenAt(cfg, setup.swivel), im = score(cfg, ideal, ideal.seat), type = SCREENS[cfg.tv.type], bar = BARS[cfg.gear.bar];
+    const n = (v, d = 0) => Math.abs(v).toFixed(d);
+    if (s.angle < im.angle - 3) add("Smaller picture", `Your ${cfg.tv.size}-inch looks like ${an(Math.round(sizeFor(dist(ideal.seat, scr.center), s.angle)))}-inch would from the ideal seat.`);
+    if (s.angle > USES[cfg.use].target + 5) add("Very large picture", `The screen fills ${n(s.angle)}°, so your eyes move more to follow the action.`);
+    if (s.offAxis > type.full) add("Faded picture", `You sit ${n(s.offAxis)}° off center, where this screen loses color and contrast.`);
+    if (Math.abs(s.vertical) > 15) add("Neck strain", `The screen center is ${n(s.vertical)}° ${s.vertical > 0 ? "above" : "below"} eye level.`);
+    if (s.dialogueAngle > 20) add("Off-center sound stage", `Voices come from ${n(s.dialogueAngle)}° to your ${s.dialogueSide}.`);
+    if (s.hidden > 0.02) add("Blocked view", `${cap(itemName(s.hiddenBy))} hides ${Math.round(s.hidden * 100)}% of the screen.`);
+    if (s.reflection.light > 0.03) add("Daylight reflection", `The window on the ${wallName(s.reflection.window.wall)} shows in ${Math.round(windowLight(cfg, scr, p, s.reflection.window) * 100)}% of the screen. Blackout curtains fix it.`);
+    for (const o of cfg.openings) if (o.kind === "window" && o.wall === "front" && o.cover === "bare") { add("Daylight in your eyes", "The bare window on the TV wall faces you while you watch."); break; }
+    for (const b of s.bounces) {
+      if (b.surface === "opening") add("Lost width", `The ${b.wall} wall bounce goes out through ${openingName(b.opening)}, so 0% of it comes back.`);
+      if (b.surface === "curtain") add("Softer width", `The ${b.wall} wall bounce lands on a covered window, which returns about 50% of it.`);
+      if (b.surface === "furniture") add("Scattered width", `${cap(itemName(b.item))} breaks up the ${b.wall} wall bounce, leaving about 40% of it.`);
+    }
+    if (s.barBlockedBy) add("Muffled soundbar", `${cap(itemName(s.barBlockedBy))} stands between you and the soundbar, costing 20 points of voice clarity.`);
+    for (const b of s.surroundBlocked) add("Muffled surround", `${cap(itemName(b.item))} stands in front of the ${b.side} surround, costing 15 points.`);
+    if (cfg.gear.surr !== "none") {
+      const lo = Math.min(s.leftAngle, s.rightAngle), hi = Math.max(s.leftAngle, s.rightAngle);
+      if (lo < 90) add("Effects come from ahead of you", `The ${s.leftAngle < s.rightAngle ? "left" : "right"} surround is only ${n(lo)}° around from the screen. Aim for 110° to 120°.`);
+      else if (hi > 145) add("Surround behind you", `The ${s.leftAngle > s.rightAngle ? "left" : "right"} surround is ${n(hi)}° around, ${hi > 180 ? "past straight behind you" : "almost straight behind you"}.`);
+      if (Math.abs(s.louder) > 3) add("Lopsided surround", `The ${s.louder > 0 ? "left" : "right"} surround sounds ${n(s.louder, 1)} dB louder than the other.`);
+      if (s.dull > 4) add("Duller surround effects", `You sit outside the Play:1’s main beam, costing about ${Math.round(s.dull)} points of surround.`);
+      if (Math.abs(s.timing) > 3) add("Surround timing", `Surround sound arrives ${n(s.timing)} ms ${s.timing > 0 ? "late" : "early"} here.`);
+    } else add("No surrounds", `Effects stay near the TV. The soundbar alone scores ${Math.round(s.surround)} for surround.`);
+    if (s.modes.dip < -10) add("Weak bass note", `Notes near ${Math.round(s.modes.dipHz)} Hz drop by ${n(s.modes.dip)} dB here.`);
+    if (cfg.room.depth - p.y < 2) add("Boomier bass", `Your head is ${fmt(cfg.room.depth - p.y)} from the back wall, which exaggerates low notes.`);
+    if (bar.height === 0) add("No overhead effects", `The ${bar.name} scores 0 for height because it has no Dolby Atmos.`);
+    if (s.ceilingAngle !== null && s.ceilingAngle < 30) add("Height effects sound less overhead", `They reach you from ${n(s.ceilingAngle)}° up. Aim for 30° to 55°.`);
+    return out;
+  }
+
+  /* ---------- advice: setup or move steps ---------- */
+  function speakerMoves(cfg, from, to) {
+    const moves = [];
+    if (cfg.gear.surr !== "none") for (const side of ["left", "right"]) {
+      const d = dist(from[side], to[side]);
+      if (d > 0.5) moves.push({ what: `${side} surround`, d, from: surroundPlace(cfg.room, from[side], side), to: surroundPlace(cfg.room, to[side], side), kind: "surround" });
+    }
+    pairSubs(from.subs, to.subs).forEach(([a, b], i, all) => {
+      const d = dist(a, b);
+      if (d > 0.5) moves.push({ what: all.length > 1 ? `sub ${i + 1}` : "sub", d, from: subPlace(cfg.room, a), to: subPlace(cfg.room, b), kind: "sub" });
+    });
+    return moves;
+  }
+  // Matches each current sub with the target that keeps total carrying distance shortest.
+  function pairSubs(a, b) {
+    if (a.length < 2 || b.length < 2) return a.length && b.length ? [[a[0], b[0]]] : [];
+    const straight = dist(a[0], b[0]) + dist(a[1], b[1]), crossed = dist(a[0], b[1]) + dist(a[1], b[0]);
+    return straight <= crossed ? [[a[0], b[0]], [a[1], b[1]]] : [[a[0], b[1]], [a[1], b[0]]];
+  }
+  function steps(an) {
+    const { cfg, ideal, rec, user, moved } = an, R = cfg.room, g = cfg.gear;
+    const aim = g.surr === "era300" ? "Face both Era 300s straight at the TV wall." : `Turn both ${SURROUNDS[g.surr].short} speakers toward the seat.`;
+    if (!moved) {
+      const list = [
+        `Sit with your eyes ${fmt(dist(ideal.seat, screenAt(cfg, 0).center))} from the screen, ${fmt(ideal.seat.y)} from the TV wall.`,
+        `Hang the TV with its center ${cfg.tv.centre} in from the floor.`,
+        `Center the ${BARS[g.bar].name} under the TV with a 4 in gap, out in the open and not in a cabinet.`,
+      ];
+      if (g.surr !== "none") {
+        list.push(`Left surround: ${surroundPlace(R, ideal.left, "left")}.`, `Right surround: ${surroundPlace(R, ideal.right, "right")}.`);
+        list.push(`${aim} Keep them at about ear height with 8 in clear around them.`);
+      }
+      ideal.subs.forEach((p, i) => list.push(`${ideal.subs.length > 1 ? `Sub ${i + 1}` : "Sub"}: ${subPlace(R, p)}.`));
+      list.push("Run Trueplay once everything is in place.");
+      return { title: "Where everything goes", list, before: null, after: null };
+    }
+    const moves = speakerMoves(cfg, user, rec), tuned = rescored(cfg, user, { left: rec.left, right: rec.right, subs: rec.subs, tuned: rec.tuned });
+    const gain = tuned.scores.sound - user.scores.sound, leave = !!cfg.placed && moves.length > 0 && gain < 1, list = [];
+    if (leave) list.push("Leave your speakers where they are. Moving them would gain less than 1 point of sound.");
+    else for (const m of moves) list.push(`Move the ${m.what} ${fmt(m.d)}, from ${m.from} to ${m.to}.`);
+    if (!leave && moves.some((m) => m.kind === "surround")) list.push(`${aim} Keep them at about ear height with 8 in clear around them.`);
+    if (rec.swivel) list.push(`Turn the TV ${Math.abs(rec.swivel)}° toward the ${rec.swivel > 0 ? "right" : "left"} wall.`);
+    if (rec.centre < cfg.tv.centre) list.push(`Lower the TV so its center is ${rec.centre} in from the floor, down from ${cfg.tv.centre} in.`);
+    if (g.surr !== "none") {
+      const at = leave ? user : rec, d = (dist(rec.seat, at.left) + dist(rec.seat, at.right)) / 2;
+      list.push(`In the Sonos app, set the surround distance to about ${Math.round(d)} ft, then rerun Trueplay.`);
+    } else list.push("Rerun Trueplay in the Sonos app.");
+    const after = leave ? rescored(cfg, user, { swivel: rec.swivel, centre: rec.centre }).scores : rec.scores;
+    return { title: cfg.placed ? "Steps for your seat and speakers" : "What to change for this seat", list, before: user.scores, after, leave };
+  }
+
+  /* ---------- advice: recommendations ---------- */
+  function centreForSize(cfg, size) {
+    const half = tvWidth(cfg.tv.size) / 2;
+    const stand = cfg.items.find((i) => i.kind === "console" && Math.abs(i.x - cfg.tv.x) < i.w / 2 + half && i.y - i.d / 2 < 3);
+    const need = Math.ceil(((stand ? stand.h : 0) + 0.45 + tvHeight(size) / 2) * 12 - 1e-9);
+    return size === cfg.tv.size ? cfg.tv.centre : clamp(Math.max(cfg.tv.centre, need), 30, 84);
+  }
+  const withTv = (cfg, change) => {
+    const tv = { ...cfg.tv, ...change };
+    tv.x = clamp(tv.x, tvWidth(tv.size) / 2 + 0.1, cfg.room.width - tvWidth(tv.size) / 2 - 0.1);
+    return { ...cfg, tv };
+  };
+  const without = (cfg, id) => ({ ...cfg, items: cfg.items.filter((i) => i.id !== id) });
+  const withOpening = (cfg, id, change) => ({ ...cfg, openings: cfg.openings.map((o) => (o.id === id ? { ...o, ...change } : o)) });
+
+  function gearSetup(an, gear) {
+    const cfg = { ...an.cfg, gear }, n = SUBS[gear.sub].count, r = an.rec, same = n === SUBS[an.cfg.gear.sub].count && (gear.surr === "none") === (an.cfg.gear.surr === "none");
+    const subs = same ? r.subs : placeSubs(cfg, r.seat, r.people, r, null).subs;
+    return rescored(cfg, r, { subs });
+  }
+  function gearCombos(gear) {
+    const all = [];
+    for (const bar in BARS) for (const surr in SURROUNDS) for (const sub in SUBS) {
+      if (blockedPair(bar, surr)) continue;
+      all.push({ gear: { bar, surr, sub }, swaps: (bar !== gear.bar) + (surr !== gear.surr) + (sub !== gear.sub) });
+    }
+    return all;
+  }
+  function recommend(an) {
+    const { cfg, ideal, rec, user } = an, base = user.scores, list = [];
+    const gainOf = (s) => ({ picture: s.picture - base.picture, sound: s.sound - base.sound });
+    const add = (group, title, reason, gain, apply) => list.push({ group, title, reason, gain: gain || { picture: 0, sound: 0 }, apply: apply || null });
+    const target = USES[cfg.use].target;
+
+    // TV size
+    const sizes = TV_SIZES.filter((s) => tvWidth(s) < cfg.room.width - 1).map((size) => {
+      const c = withTv(cfg, { size, centre: centreForSize(cfg, size) });
+      return { size, cfg: c, scores: scoreSetup(c, { ...user, centre: c.tv.centre }) };
+    });
+    let bigger = false;
+    if (sizes.length) {
+      const top = Math.max(...sizes.map((s) => s.scores.picture)), pick = sizes.find((s) => s.scores.picture >= top - 3), gain = gainOf(pick.scores);
+      const wide = mean(pick.scores.list, (s) => s.angle), now = mean(base.list, (s) => s.angle);
+      const short = wide < target - 0.5 ? ` Even that fills ${Math.round(wide)}°, short of the ${target}° target.` : "";
+      if (pick.size !== cfg.tv.size && gain.picture >= 3) {
+        bigger = pick.size > cfg.tv.size;
+        const raise = pick.cfg.tv.centre > cfg.tv.centre ? ` Raise its center to ${pick.cfg.tv.centre} in so the soundbar still fits.` : "";
+        add("Buy", `${pick.size}-inch TV`, `Your ${cfg.tv.size}-inch fills ${Math.round(now)}° of your view and the target is ${target}°.${raise}${short}`, gain, { type: "tv", size: pick.size, centre: pick.cfg.tv.centre });
+      } else {
+        const tail = pick.size > cfg.tv.size && wide < target - 0.5 ? short : "";
+        add("Keep", `${cfg.tv.size}-inch TV`, `It fills ${Math.round(now)}° of your view against a ${target}° target, and no other size gains 3 points here.${tail}`);
+      }
+    }
+
+    // Screen type
+    const types = [];
+    if (cfg.tv.type !== "wide") types.push("wide");
+    if (cfg.tv.type !== "oled" && OLED_SIZES.includes(cfg.tv.size)) types.push("oled");
+    const tried = types.map((type) => ({ type, scores: scoreSetup(withTv(cfg, { type }), user) }));
+    if (tried.length) {
+      const top = Math.max(...tried.map((t) => t.scores.picture)), pick = tried.find((t) => t.scores.picture >= top - 2), gain = gainOf(pick.scores);
+      const off = Math.max(...base.list.map((s) => s.offAxis));
+      if (gain.picture >= 3) add("Buy", pick.type === "oled" ? "OLED screen" : "Wide-angle LED screen", `Someone sits ${Math.round(off)}° off center, and your screen starts to fade at ${SCREENS[cfg.tv.type].full}°.`, { picture: gain.picture, sound: 0 }, { type: "screen", screen: pick.type });
+    }
+
+    // TV height and turn
+    if (user.swivel !== rec.swivel) {
+      const g = gainOf(rescored(cfg, user, { swivel: rec.swivel }).scores);
+      if (g.picture >= 1) add("Move", `Turn the TV ${Math.abs(rec.swivel)}° to the ${rec.swivel > 0 ? "right" : "left"}`, "Your seat is off to one side. This needs a wall mount that swivels.", { picture: g.picture, sound: 0 });
+    }
+    if (rec.centre < cfg.tv.centre) {
+      const g = gainOf(rescored(cfg, user, { centre: rec.centre }).scores);
+      if (g.picture >= 1) add("Move", `Lower the TV center to ${rec.centre} in`, `At ${cfg.tv.centre} in, the screen center is ${Math.round(mean(base.list, (s) => s.vertical))}° above eye level.`, g, { type: "height", centre: rec.centre });
+    }
+
+    // Sofa
+    const away = dist(user.seat, ideal.seat), sofaGain = gainOf(ideal.scores);
+    if (ideal.fits && away > 0.75 && (sofaGain.picture + sofaGain.sound) / 2 >= 3) {
+      const dy = user.seat.y - ideal.seat.y, dx = ideal.seat.x - user.seat.x, where = [];
+      if (Math.abs(dy) >= 1 / 24) where.push(`${fmt(Math.abs(dy))} ${dy > 0 ? "closer" : "further back"}`);
+      if (Math.abs(dx) >= 0.25) where.push(`${fmt(Math.abs(dx))} to the ${dx > 0 ? "right" : "left"}`);
+      const shift = { x: ideal.seat.x - user.seat.x, y: ideal.seat.y - user.seat.y }, boxes = sofaBoxes(cfg, ideal.seat);
+      const inWay = cfg.items.filter((i) => !isSolid(i) && i.kind !== "rug").map((i) => (i.kind === "coffee" ? fitItem(cfg.room, { ...i, x: i.x + shift.x, y: i.y + shift.y }) : i))
+        .filter((i) => boxes.some((b) => overlap(b, itemBox(i)) > 0.2)).map(itemName);
+      let reason = `That puts your eyes ${fmt(dist(ideal.seat, screenAt(cfg, 0).center))} from the screen, where it fills ${Math.round(score(cfg, ideal, ideal.seat).angle)}°.`;
+      if (cfg.gear.surr !== "none") reason += " The speakers go to their recommended spots for that seat.";
+      if (inWay.length) reason += ` You would need to shift ${inWay.join(" and ")}.`;
+      if (bigger) reason += " Do this or buy the bigger TV, not both.";
+      add("Move", `Move the sofa ${where.join(" and ")}`, reason, sofaGain, { type: "sofa", seat: ideal.seat, shift });
+      if (bigger) list.find((r) => r.apply && r.apply.type === "tv").reason += " Do this or move the sofa, not both.";
+    }
+
+    // Surrounds the user placed
+    if (cfg.gear.surr !== "none" && cfg.placed && cfg.placed.left) {
+      const try1 = ["left", "right"].map((side) => ({ side, d: dist(user[side], rec[side]), gain: gainOf(rescored(cfg, user, { [side]: rec[side] }).scores) }));
+      const far = try1.filter((t) => t.d >= 0.5), best = far.slice().sort((a, b) => b.gain.sound - a.gain.sound)[0];
+      const both = far.length === 2 ? gainOf(rescored(cfg, user, { left: rec.left, right: rec.right }).scores) : null;
+      const notes = (sides) => {
+        let s = "";
+        for (const side of sides) {
+          const near = Math.min(...user.people.map((p) => dist(p, user[side])));
+          if (near < 4) s += ` The ${side} one is only ${fmt(near)} from someone’s head.`;
+          const why = rec.surrInfo.blocked[side];
+          if (why) s += ` The usual ${side} spot is blocked by ${why}.`;
+        }
+        return s;
+      };
+      const mid = (side) => Math.round(surroundAngle(user.seat, screenAt(cfg, 0).center, user[side], side));
+      if (both && both.sound >= 1 && both.sound > Math.max(0, best.gain.sound) / 0.6) {
+        const [a, b] = try1.map((t) => fmt(t.d)), how = a === b ? `Move both surrounds ${a}` : `Move the left surround ${a} and the right one ${b}`;
+        add("Move", how, `They sit ${mid("left")}° and ${mid("right")}° around from the screen, and matched spots near 115° suit this sofa better. Left: ${surroundPlace(cfg.room, rec.left, "left")}. Right: ${surroundPlace(cfg.room, rec.right, "right")}.${notes(["left", "right"])}`, { picture: 0, sound: both.sound }, { type: "speakers", left: rec.left, right: rec.right });
+      } else if (best && best.gain.sound >= 0.5) {
+        const side = best.side, other = side === "left" ? "right" : "left";
+        const dNow = dist(user.seat, user[side]), dOther = dist(user.seat, user[other]);
+        add("Move", `Move the ${side} surround ${fmt(best.d)}`, `It is ${fmt(dNow)} from the main seat and the ${other} one is ${fmt(dOther)}. Put it ${surroundPlace(cfg.room, rec[side], side)}.${notes([side])}`, { picture: 0, sound: best.gain.sound }, { type: "speakers", [side]: rec[side] });
+      }
+    }
+
+    // Sub
+    if (user.subs.length) {
+      const word = user.subs.length > 1 ? "subs" : "sub", where = rec.subs.map((p) => subPlace(cfg.room, p)).join("; and ");
+      if (!cfg.placed || !cfg.placed.subs) add("Move", `Best ${word} spot${word === "subs" ? "s" : ""}: ${where}`, `Of the free spots in this room, ${word === "subs" ? "these keep" : "this keeps"} bass most even across ${cfg.people === 1 ? "your seat" : "all " + cfg.people + " seats"}.`);
+      else {
+        const pairs = pairSubs(user.subs, rec.subs), far = Math.max(...pairs.map(([a, b]) => dist(a, b))), g = gainOf(rescored(cfg, user, { subs: rec.subs }).scores);
+        if (far >= 0.5 && g.sound >= 0.5) add("Move", `Move the ${word} ${pairs.filter(([a, b]) => dist(a, b) >= 0.5).map(([a, b]) => fmt(dist(a, b))).join(" and ")}`, `To the ${where}. Low notes are more even across your seats from there.`, { picture: 0, sound: g.sound }, { type: "speakers", subs: rec.subs });
+      }
+    }
+
+    // Windows and doors
+    for (const o of cfg.openings) {
+      const win = o.kind === "window";
+      if (win ? o.cover === "blackout" : o.kind === "doorway" || !o.open) continue;
+      const g = gainOf(rescored(withOpening(cfg, o.id, win ? { cover: "blackout" } : { open: false }), user, {}).scores);
+      if (g.picture + g.sound < 1) continue;
+      if (win) {
+        const worst = Math.max(...base.list.map((s, k) => windowLight(cfg, screenAt(cfg, 0), user.people[k], o)));
+        add("Buy", `Blackout curtains on the ${wallName(o.wall)} window`, worst ? `In daylight it shows in up to ${Math.round(worst * 100)}% of the screen.` : "It adds daylight to the picture.", g, { type: "opening", id: o.id, change: { cover: "blackout" } });
+      } else add("Move", `Close ${openingName(o)}`, "The soundbar’s side sound goes out through it instead of bouncing back to you.", g, { type: "opening", id: o.id, change: { open: false } });
+    }
+
+    // Furniture in the way
+    for (const i of cfg.items) {
+      if (i.kind === "console" || i.h <= 2) continue;
+      const g = gainOf(rescored(without(cfg, i.id), user, {}).scores);
+      if (g.picture + g.sound < 2) continue;
+      const hides = base.list.some((s) => s.hiddenBy && s.hiddenBy.id === i.id);
+      add("Move", `Move ${itemName(i)} out of the way`, hides ? "It stands between a seat and the screen." : "It stands in the path of sound to at least one seat.", g);
+    }
+
+    // Sonos gear
+    const now = rec.scores.sound, combos = gearCombos(cfg.gear).map((c) => ({ ...c, sound: gearSetup(an, c.gear).scores.sound }));
+    const top = Math.max(...combos.map((c) => c.sound));
+    const pick = combos.filter((c) => c.sound >= top - 4).sort((a, b) => a.swaps - b.swaps || b.sound - a.sound)[0];
+    const single = combos.filter((c) => c.swaps === 1).sort((a, b) => b.sound - a.sound)[0];
+    const singleName = (g) => (g.bar !== cfg.gear.bar ? BARS[g.bar].name : g.surr !== cfg.gear.surr ? (g.surr === "none" ? "no surrounds" : SURROUNDS[g.surr].name) : g.sub === "none" ? "no sub" : SUBS[g.sub].name);
+    if (pick.swaps && pick.sound - now >= 3) {
+      const names = [];
+      if (pick.gear.bar !== cfg.gear.bar) names.push(BARS[pick.gear.bar].name);
+      if (pick.gear.surr !== cfg.gear.surr) names.push(pick.gear.surr === "none" ? "no surrounds" : SURROUNDS[pick.gear.surr].name);
+      if (pick.gear.sub !== cfg.gear.sub) names.push(pick.gear.sub === "none" ? "no sub" : SUBS[pick.gear.sub].name);
+      add("Buy", names.join(" and "), `The smallest change that gets within 4 points of the best Sonos sound for this room. It replaces part of your ${gearName(cfg.gear)}. Prices are ignored.`, { picture: 0, sound: pick.sound - now }, { type: "gear", gear: pick.gear });
+    } else {
+      const g = Math.round(single.sound - now);
+      add("Keep", gearName(cfg.gear), (g > 0 ? `The best single upgrade is ${singleName(single.gear)}, worth ${points(g)} of sound.` : "No single swap would improve the sound here.") + " Prices are ignored.");
+    }
+    const order = { Move: 0, Buy: 1, Keep: 2 };
+    return list.map((r, i) => ({ ...r, i })).sort((a, b) => order[a.group] - order[b.group] || b.gain.picture + b.gain.sound - a.gain.picture - a.gain.sound || a.i - b.i);
+  }
+
+  function swaps(an) {
+    const { cfg, rec } = an, base = rec.scores, rows = [];
+    const add = (type, name, s, apply) => rows.push({ type, name, picture: s.picture - base.picture, sound: s.sound - base.sound, apply });
+    const at = TV_SIZES.indexOf(cfg.tv.size);
+    for (const size of [TV_SIZES[at - 1], TV_SIZES[at + 1]]) {
+      if (!size || tvWidth(size) >= cfg.room.width - 1) continue;
+      const raw = centreForSize(cfg, size), c = withTv(cfg, { size, centre: raw });
+      add("TV", `${size}-inch`, scoreSetup(c, { ...rec, centre: rec.centre === cfg.tv.centre ? raw : rec.centre }), { type: "tv", size, centre: raw });
+    }
+    if (cfg.tv.type !== "oled") add("TV", "OLED screen", scoreSetup(withTv(cfg, { type: "oled" }), rec), { type: "screen", screen: "oled" });
+    const swap = (type, key, options) => {
+      for (const id in options) {
+        const gear = { ...cfg.gear, [key]: id };
+        if (id === cfg.gear[key] || blockedPair(gear.bar, gear.surr)) continue;
+        add(type, options[id].name, gearSetup(an, gear).scores, { type: "gear", gear });
+      }
+    };
+    swap("Soundbar", "bar", BARS); swap("Surrounds", "surr", SURROUNDS); swap("Sub", "sub", SUBS);
+    return rows;
+  }
+
+  /* ---------- fit warnings ---------- */
+  function fitWarnings(an, wantedSize) {
+    const { cfg, ideal, rec, user } = an, out = [], boxes = sofaBoxes(cfg, user.seat), items = cfg.items.filter((i) => i.kind !== "rug");
+    const box = (i) => { const b = itemBox(i), k = KINDS[i.kind].round ? 0.12 * i.w : 0; return { x0: b.x0 + k, x1: b.x1 - k, y0: b.y0 + k, y1: b.y1 - k }; };
+    const tuck = (a, b) => ["chair", "stool"].includes(a.kind) && ["desk", "ledge"].includes(b.kind);
+    if (!ideal.fits) out.push("The sofa does not fit there with this furniture.");
+    if (wantedSize && wantedSize !== cfg.tv.size) out.push(`A ${wantedSize}-inch TV is too wide for this room, so the plan uses ${cfg.tv.size} inches.`);
+    items.forEach((a, n) => {
+      const s = Math.max(...boxes.map((b) => overlap(box(a), b)));
+      if (s > 0.2) out.push(`${cap(itemName(a))} overlaps the sofa by ${fmt(s)}.`);
+      for (const b of items.slice(n + 1)) {
+        const o = overlap(box(a), box(b));
+        if (o > 0.2 && !tuck(a, b) && !tuck(b, a)) out.push(`${cap(itemName(a))} overlaps ${itemName(b)} by ${fmt(o)}.`);
+      }
+    });
+    const solo = (o) => ({ ...cfg, openings: [o] });
+    for (const o of cfg.openings) {
+      if (o.kind !== "window") {
+        const who = items.filter((i) => inDoorway(solo(o), box(i))).map(itemName);
+        if (boxes.some((b) => inDoorway(solo(o), b))) who.push("the sofa");
+        if (who.length) out.push(`${cap(who.join(" and "))} ${who.length > 1 ? "block" : "blocks"} ${openingName(o)}.`);
+      }
+      if (o.wall === "front") {
+        const z = cfg.tv.centre / 12, h = tvHeight(cfg.tv.size) / 2, lo = o.kind === "window" ? 2.5 : 0, hi = o.kind === "window" ? 6.8 : 6.7;
+        if (Math.abs(o.pos - cfg.tv.x) < (o.w + tvWidth(cfg.tv.size)) / 2 - 0.02 && z - h < hi && z + h > lo) out.push(`The TV covers part of ${openingName(o)}.`);
+      }
+    }
+    cfg.openings.forEach((a, n) => { for (const b of cfg.openings.slice(n + 1)) if (a.wall === b.wall && Math.abs(a.pos - b.pos) < (a.w + b.w) / 2 - 0.02) out.push(`Two openings overlap on the ${wallName(a.wall)}.`); });
+    if (cfg.gear.surr !== "none") for (const side of ["left", "right"]) if (!rec.surrInfo.fits[side]) out.push(`There is no clear spot for the ${side} surround.`);
+    if (user.subs.length && !rec.subFits) out.push(`There is no clear spot for ${user.subs.length > 1 ? "both subs" : "a sub"}.`);
+    if (cfg.placed) {
+      if (cfg.gear.surr !== "none" && cfg.placed.left) for (const side of ["left", "right"]) { const o = inDoorway(cfg, square(user[side], 0.7)); if (o) out.push(`Your ${side} surround is in the way of ${openingName(o)}.`); }
+      if (cfg.placed.subs) user.subs.forEach((p) => {
+        const sq = square(p, 1.3), o = inDoorway(cfg, sq), hit = cfg.items.find((i) => isSolid(i) && overlap(sq, itemBox(i)) > 0.05);
+        if (o) out.push(`Your sub is in the way of ${openingName(o)}.`);
+        if (hit) out.push(`Your sub overlaps ${itemName(hit)}.`);
+        else if (boxes.some((b) => overlap(sq, b) > 0.05)) out.push("Your sub overlaps the sofa.");
+      });
+    }
+    return out;
+  }
+
+  /* ---------- adding things and measuring gaps ---------- */
+  function findSpace(cfg, seat, setup, item) {
+    const R = cfg.room, boxes = sofaBoxes(cfg, seat), things = cfg.items.filter((i) => i.kind !== "rug").map(itemBox).concat(boxes);
+    if (item.kind === "rug") return { x: clamp(seat.x, item.w / 2, R.width - item.w / 2), y: clamp((boxes[0].y0 + cfg.tv.out / 12) / 2, item.d / 2, R.depth - item.d / 2), clear: true };
+    setup.people.forEach((p) => things.push(square(p, 1.6)));
+    if (cfg.gear.surr !== "none") things.push(square(setup.left, 0.8), square(setup.right, 0.8));
+    setup.subs.forEach((p) => things.push(square(p, 1.4)));
+    const xs = [];
+    for (let x = item.w / 2; x <= R.width - item.w / 2 + 1e-9; x += 0.25) xs.push(x);
+    for (const gap of [0.5, 0]) for (let y = R.depth - item.d / 2; y >= Math.max(item.d / 2, 1.5); y -= 0.25) for (const x of xs) {
+      const b = { x0: x - item.w / 2 - gap, x1: x + item.w / 2 + gap, y0: y - item.d / 2 - gap, y1: y + item.d / 2 + gap };
+      if (!things.some((t) => overlap(b, t) > 0.01) && !inDoorway(cfg, { x0: b.x0 + gap, x1: b.x1 - gap, y0: b.y0 + gap, y1: b.y1 - gap })) return { x, y, clear: true };
+    }
+    return { x: R.width / 2, y: R.depth / 2, clear: false };
+  }
+  function findWall(cfg, seat, opening) {
+    const boxes = cfg.items.filter((i) => i.kind !== "rug").map(itemBox).concat(sofaBoxes(cfg, seat));
+    for (const strict of [true, false]) for (const wall of ["back", "left", "right", "front"]) {
+      const len = wallLength(cfg.room, wall), w = Math.min(opening.w, len);
+      for (let pos = w / 2 + 0.25; pos <= len - w / 2; pos += 0.25) {
+        const o = { ...opening, wall, pos, w };
+        if (cfg.openings.some((q) => q.wall === wall && Math.abs(q.pos - pos) < (q.w + w) / 2 + 0.25)) continue;
+        if (wall === "front" && Math.abs(pos - cfg.tv.x) < (w + tvWidth(cfg.tv.size)) / 2 + 0.1) continue;
+        if (strict && o.kind !== "window" && boxes.some((b) => inDoorway({ ...cfg, openings: [o] }, b))) continue;
+        if (strict && o.kind === "window" && cfg.items.some((i) => i.h > 2.5 && overlap(itemBox(i), wallBox(cfg.room, wall, pos - w / 2, pos + w / 2, 0, 0.5)) > 0)) continue;
+        return { wall, pos };
+      }
+    }
+    return { wall: "back", pos: cfg.room.width / 2 };
+  }
+  // Nearest thing on each side of a piece, as { side, gap, to }.
+  function clearances(cfg, seat, item) {
+    const R = cfg.room, b = itemBox(item), others = cfg.items.filter((i) => i.id !== item.id && i.kind !== "rug").map((i) => ({ b: itemBox(i), name: itemName(i) }));
+    sofaBoxes(cfg, seat).forEach((s) => others.push({ b: s, name: "the sofa" }));
+    const best = { left: { gap: b.x0, to: "the left wall" }, right: { gap: R.width - b.x1, to: "the right wall" }, front: { gap: b.y0, to: "the TV wall" }, back: { gap: R.depth - b.y1, to: "the back wall" } };
+    for (const o of others) {
+      const inX = Math.min(b.x1, o.b.x1) > Math.max(b.x0, o.b.x0) + 1e-6, inY = Math.min(b.y1, o.b.y1) > Math.max(b.y0, o.b.y0) + 1e-6;
+      const gaps = { left: inY && b.x0 - o.b.x1, right: inY && o.b.x0 - b.x1, front: inX && b.y0 - o.b.y1, back: inX && o.b.y0 - b.y1 };
+      for (const s in gaps) if (gaps[s] !== false && gaps[s] >= -1e-6 && gaps[s] < best[s].gap) best[s] = { gap: Math.max(0, gaps[s]), to: o.name };
+    }
+    return best;
+  }
+  // Best spots shading: overall score for one person at the middle of each square.
+  function heat(cfg, setup) {
+    const R = cfg.room, nx = Math.max(1, Math.round(R.width)), ny = Math.max(1, Math.round(R.depth - 3)), w = R.width / nx, d = (R.depth - 3) / ny, cells = [];
+    for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) {
+      const p = { x: (i + 0.5) * w, y: 3 + (j + 0.5) * d };
+      cells.push({ x: i * w, y: 3 + j * d, w, d, v: score(cfg, setup, p).overall });
+    }
+    return cells;
+  }
+
+  /* ---------- starting data ---------- */
+  function startShared() {
+    return {
+      room: { width: 14.75, depth: 17, height: 10, ceiling: "flat" }, tv: { size: 85, type: "led", centre: 46 }, use: "mixed",
+      gear: { bar: "arcultra", surr: "era100", sub: "sub4" }, people: 3,
+      openings: [
+        { id: "o1", kind: "double", wall: "right", pos: 2.68, w: 4.33, hinge: "start", swing: "in", open: true, cover: "bare" },
+        { id: "o2", kind: "window", wall: "left", pos: 8.89, w: 9.75, hinge: "start", swing: "in", open: true, cover: "bare" },
+        { id: "o3", kind: "window", wall: "back", pos: 12.6, w: 2.33, hinge: "start", swing: "in", open: true, cover: "bare" },
+      ],
+    };
+  }
+  const LAYOUTS = { wall: "Sofa on the back wall", long: "Long side facing the TV" };
+  function startLayout(id) {
+    const f = (n, name, kind, x, y, w, d, h) => ({ id: id[0] + n, kind, name, x, y, w, d, h });
+    const sofa = { w: 12.17, d: 3.17, dx: -1.58, shape: "left", sw: 3.17, sl: 4.17 };
+    if (id === "wall") return {
+      sofa, tvOffset: 0.295, tvOut: 3.5, seat: { x: 7.67, y: 15.63 }, moved: [],
+      placed: { left: { x: 4.5, y: 16.57 }, right: { x: 10.84, y: 16.57 }, subs: null },
+      items: [
+        f(1, "Fluffy bed", "bed", 1.5, 1.96, 2.83, 3.58, 0.8), f(2, "RH Montecito 96″", "console", 7.67, 0.68, 8, 1.35, 1.6),
+        f(3, "Coffee table", "coffee", 7.67, 11.08, 3.833, 2.5, 1.4), f(4, "Desk", "desk", 13.665, 8.93, 2.17, 4.83, 2.5),
+        f(5, "Chair", "chair", 11.76, 8.92, 1.84, 1.84, 3.2),
+      ],
+    };
+    return {
+      sofa, tvOffset: 0.295, tvOut: 7.5, seat: { x: 7.67, y: 10.46 }, moved: [],
+      placed: { left: { x: 2.41, y: 12.41 }, right: { x: 10.26, y: 12.41 }, subs: null },
+      items: [
+        f(1, "Fluffy bed", "bed", 1.5, 1.96, 2.83, 3.58, 0.8), f(2, "TV stand", "console", 7.67, 0.8, 5.5, 1.6, 1.6),
+        f(3, "Coffee table", "coffee", 7.67, 5.91, 3.833, 2.5, 1.4), f(4, "Ledge with power", "ledge", 6.42, 12.37, 6.5, 0.92, 2.8),
+        f(5, "Stool", "stool", 4.67, 13.52, 1.17, 1.17, 2.2), f(6, "Stool", "stool", 6.41, 13.52, 1.17, 1.17, 2.2), f(7, "Stool", "stool", 8.17, 13.52, 1.17, 1.17, 2.2),
+        f(8, "Chair", "chair", 12.34, 13.76, 1.84, 1.84, 3.2), f(9, "Desk", "desk", 12.335, 15.915, 4.83, 2.17, 2.5),
+      ],
+    };
+  }
+
+  /* ---------- saved data: validation and merging ---------- */
+  const LIMITS = {
+    width: [8, 40], depth: [8, 45], height: [7, 18], centre: [30, 84], tvOut: [1, 36], sofaW: [3, 20], sofaD: [2, 5], dx: [-8, 8], shortL: [1, 10], people: [1, 6],
+    itemSize: [0.3, 40], itemH: [0, 18], openW: [1, 45],
+  };
+  // Throws when the data is not something this app could have saved. Numbers just outside a range are pulled in.
+  function validate(raw) {
+    const bad = (what) => { throw new Error("Unreadable: " + what); };
+    const obj = (v, what) => (v && typeof v === "object" && !Array.isArray(v) ? v : bad(what));
+    const num = (v, [lo, hi], what) => (typeof v === "number" && isFinite(v) ? clamp(v, lo, hi) : bad(what));
+    const one = (v, set, what) => (typeof v === "string" && Object.prototype.hasOwnProperty.call(set, v) ? v : bad(what));
+    const arr = (v, what) => (Array.isArray(v) && v.length <= 200 ? v : bad(what));
+    const flag = (v, what) => (typeof v === "boolean" ? v : bad(what));
+    const xy = (v, what) => ({ x: num(obj(v, what).x, [0, 45], what), y: num(v.y, [0, 45], what) });
+    const ids = new Set(), id = (v) => { if (typeof v !== "string" || !v || v.length > 40 || ids.has(v)) bad("id"); ids.add(v); return v; };
+    obj(raw, "data");
+    if (raw.v !== 1) bad("version");
+    const s = obj(raw.shared, "shared"), room = obj(s.room, "room"), tv = obj(s.tv, "tv"), gear = obj(s.gear, "gear");
+    if (!TV_SIZES.includes(tv.size)) bad("tv size");
+    const shared = {
+      room: { width: num(room.width, LIMITS.width, "width"), depth: num(room.depth, LIMITS.depth, "depth"), height: num(room.height, LIMITS.height, "height"), ceiling: one(room.ceiling, { flat: 1, sloped: 1 }, "ceiling") },
+      tv: { size: tv.size, type: one(tv.type, SCREENS, "screen"), centre: num(tv.centre, LIMITS.centre, "centre") },
+      use: one(s.use, USES, "use"),
+      gear: { bar: one(gear.bar, BARS, "bar"), surr: one(gear.surr, SURROUNDS, "surrounds"), sub: one(gear.sub, SUBS, "sub") },
+      people: Math.round(num(s.people, LIMITS.people, "people")),
+      openings: arr(s.openings, "openings").map((o) => ({
+        id: id(obj(o, "opening").id), kind: one(o.kind, OPENINGS, "opening"), wall: one(o.wall, WALLS, "wall"), pos: num(o.pos, [0, 45], "pos"), w: num(o.w, LIMITS.openW, "w"),
+        hinge: one(o.hinge, { start: 1, end: 1 }, "hinge"), swing: one(o.swing, { in: 1, out: 1 }, "swing"), open: flag(o.open, "open"), cover: one(o.cover, COVERS, "cover"),
+      })),
+    };
+    if (blockedPair(shared.gear.bar, shared.gear.surr)) bad("gear pair");
+    const layouts = {};
+    for (const key in LAYOUTS) {
+      const l = obj(obj(raw.layouts, "layouts")[key], key), so = obj(l.sofa, "sofa"), pl = l.placed;
+      ids.clear();
+      layouts[key] = {
+        sofa: { w: num(so.w, LIMITS.sofaW, "sofa"), d: num(so.d, LIMITS.sofaD, "sofa"), dx: num(so.dx, LIMITS.dx, "sofa"), shape: one(so.shape, { none: 1, left: 1, right: 1 }, "sofa"), sw: 3.17, sl: num(so.sl, LIMITS.shortL, "sofa") },
+        tvOffset: num(l.tvOffset, [-20, 20], "tv"), tvOut: num(l.tvOut, LIMITS.tvOut, "tv"), seat: l.seat === null ? null : xy(l.seat, "seat"),
+        moved: arr(l.moved, "moved").slice(0, 6).map((p) => (p === null ? null : xy(p, "moved"))),
+        placed: pl === null ? null : { left: obj(pl, "placed").left === null ? null : xy(pl.left, "left"), right: pl.right === null ? null : xy(pl.right, "right"), subs: pl.subs === null ? null : arr(pl.subs, "subs").slice(0, 2).map((p) => xy(p, "sub")) },
+        items: arr(l.items, "items").map((i) => ({
+          id: id(obj(i, "item").id), kind: one(i.kind, KINDS, "kind"), name: typeof i.name === "string" ? i.name.slice(0, 60) : bad("name"), x: num(i.x, [0, 45], "x"), y: num(i.y, [0, 45], "y"),
+          w: num(i.w, LIMITS.itemSize, "w"), d: num(i.d, LIMITS.itemSize, "d"), h: num(i.h, LIMITS.itemH, "h"),
+        })),
+      };
+      const p = layouts[key].placed;
+      if (p && (!p.left !== !p.right || (p.subs && !p.subs.length))) bad("placed");
+    }
+    const ui = raw.ui && typeof raw.ui === "object" ? raw.ui : {};
+    return { v: 1, shared, layouts, ui: { active: LAYOUTS[ui.active] ? ui.active : "wall", picture: ui.picture !== false, sound: ui.sound !== false, best: ui.best === true, person: Number.isInteger(ui.person) ? clamp(ui.person, 0, 5) : 1 } };
+  }
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const WHOLE = new Set(["seat", "moved", "placed", "gear"]); // these only make sense as one value
+  // Three-way merge: a field this tab changed since `base` wins, everything else follows the other tab.
+  function merge(base, mine, theirs, key) {
+    if (same(mine, theirs) || same(mine, base)) return theirs;
+    if (same(theirs, base) || WHOLE.has(key)) return mine;
+    const isObj = (v) => v && typeof v === "object" && !Array.isArray(v);
+    if (isObj(mine) && isObj(theirs)) {
+      const out = {};
+      for (const k of Object.keys(mine)) out[k] = merge(isObj(base) ? base[k] : undefined, mine[k], k in theirs ? theirs[k] : mine[k], k);
+      return out;
+    }
+    if (Array.isArray(mine) && Array.isArray(theirs)) { // furniture and openings, matched by id
+      const find = (list, id) => (Array.isArray(list) ? list.find((v) => v.id === id) : undefined), out = [];
+      for (const t of theirs) {
+        const m = find(mine, t.id), b = find(base, t.id);
+        if (m) out.push(merge(b, m, t)); else if (!b) out.push(t); // absent here but known before: this tab removed it
+      }
+      for (const m of mine) if (!find(theirs, m.id)) { const b = find(base, m.id); if (!b || !same(b, m)) out.push(m); }
+      return out;
+    }
+    return mine;
+  }
+
+  return {
+    TV_SIZES, SCREENS, USES, BARS, SURROUNDS, SUBS, KINDS, OPENINGS, COVERS, WALLS, LAYOUTS, LIMITS, PARTS, EAR, C, BACK, SPK_Z,
+    blockedPair, clamp, dist, fmt, label, mean, tvWidth, tvHeight, sizeFor, barHeightFor, wallLength, fitItem, fitOpening, makeCfg, tvXFor, minSeatY, maxSeatY, fitSeat, sofaBoxes, peopleAt, fitPerson, seatUnder, seatSpot,
+    screenAt, barAt, itemBox, blocker, bounces, overlap, leaves, wallPoint, wallBox, bassModel, score, scoreSetup, weakest, placeSurrounds, placeSubs, findIdeal, analyze, fitSpeaker,
+    effects, steps, recommend, swaps, fitWarnings, findSpace, findWall, clearances, heat, subPlace, surroundPlace, itemName, openingName, wallName, gearName, centreForSize, cap, points,
+    startShared, startLayout, validate, merge,
+  };
+})();
+</script>
+<script>
+/* ===== Drawing, forms, dragging and saving ===== */
+(() => {
+  "use strict";
+  const K = Core, { fmt, clamp, dist } = K, $ = (id) => document.getElementById(id);
+  const KEY = "sonos-seat-planner:v1", INCH = 1 / 12;
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  const clone = (v) => JSON.parse(JSON.stringify(v));
+  const snap = (v) => Math.round(Math.round(v * 12) / 12 * 1e4) / 1e4;
+  const r1 = (v) => Math.round(v * 10) / 10;
+  const signed = (n) => { const r = Math.round(n); return r > 0 ? "+" + r : r < 0 ? "−" + -r : "0"; };
+  const grade = (n) => `${Math.round(n)} ${K.label(n)}`;
+  const upper = (s) => K.cap(s);
+
+  /* ---------- state ---------- */
+  const fresh = () => K.validate({ v: 1, shared: K.startShared(), layouts: { wall: K.startLayout("wall"), long: K.startLayout("long") }, ui: {} });
+  let state = fresh();
+  let person = 0, sel = null, view = "user";
+  let an = null, setup = null, recs = [], swapRows = [], frozen = null, drag = null;
+  const layout = () => state.layouts[state.ui.active], shared = () => state.shared;
+
+  /* ---------- undo ---------- */
+  let history = [], lastKey = null;
+  const picture = () => JSON.stringify({ shared: state.shared, layouts: state.layouts, active: state.ui.active });
+  // People moved off their usual sofa spot ride along with whatever they sit on. Riders are picked once,
+  // when an edit begins, so furniture passing over someone during a drag does not collect them.
+  let riders = null;
+  function findRiders() {
+    const out = [], seat = an.user.seat;
+    layout().moved.forEach((m, i) => {
+      const p = m && an.user.people[i], under = p && K.seatUnder(an.cfg, seat, p);
+      if (under) out.push({ i, under, start: { x: p.x, y: p.y }, from: K.seatSpot(an.cfg, seat, under) });
+    });
+    return out;
+  }
+  function carryRiders(quarterTurn) {
+    const cfg = K.makeCfg(shared(), layout()), seat = cfg.seat || an.ideal.seat;
+    for (const r of riders) {
+      const to = K.seatSpot(cfg, seat, r.under);
+      if (!to) continue;
+      if (quarterTurn && r.under.id === quarterTurn) r.start = { x: r.from.x - (r.start.y - r.from.y), y: r.from.y + (r.start.x - r.from.x) };
+      else if (!r.going && dist(to, r.from) < 1e-6) continue;
+      r.going = true;
+      layout().moved[r.i] = K.fitPerson(cfg, { x: r.start.x + to.x - r.from.x, y: r.start.y + to.y - r.from.y });
+    }
+  }
+  const dropRiders = () => { if (!drag) riders = null; };
+  addEventListener("pointerdown", dropRiders, true);
+  addEventListener("focusin", dropRiders, true);
+
+  // Runs one edit. Edits that share a key in a row undo together.
+  function commit(key, fn, opts = {}) {
+    const before = picture(), people = JSON.stringify(layout().moved), room = JSON.stringify(shared().room);
+    if (!riders || !key || key !== lastKey) riders = findRiders();
+    fn();
+    if (picture() === before) return;
+    if (JSON.stringify(layout().moved) === people && JSON.stringify(shared().room) === room) carryRiders(opts.turned);
+    if (!key || JSON.stringify(shared().room) !== room) riders = null;
+    if (!key || key !== lastKey) { history.push(before); if (history.length > 40) history.shift(); }
+    lastKey = key;
+    if (opts.say) say(opts.say, true); else if (!opts.live) hideToast();
+    refresh(opts.live ? 200 : 0);
+    queueSave();
+  }
+  function undo() {
+    if (!history.length) return;
+    const s = JSON.parse(history.pop());
+    state.shared = s.shared; state.layouts = s.layouts; state.ui.active = s.active;
+    lastKey = null; riders = null;
+    hideToast(); tell("Undone.");
+    refresh(0); queueSave();
+  }
+
+  /* ---------- messages ---------- */
+  let toastTimer = 0;
+  function tell(text) { $("live").textContent = ""; setTimeout(() => { $("live").textContent = text; }, 30); }
+  function say(text, canUndo) {
+    tell(text);
+    $("toastText").textContent = text; $("toastUndo").hidden = !canUndo; $("toast").hidden = false;
+    clearTimeout(toastTimer);
+    const later = () => { if ($("toast").contains(document.activeElement)) toastTimer = setTimeout(later, 3000); else hideToast(); };
+    toastTimer = setTimeout(later, 9000);
+  }
+  function hideToast() {
+    if ($("toast").contains(document.activeElement)) $("panelH").focus({ preventScroll: true });
+    $("toast").hidden = true;
+  }
+
+  /* ---------- saving ---------- */
+  let base = clone(state), baseRaw = null, store = "ok", saveTimer = 0; // store: ok, off (unavailable), bad (unreadable)
+  function load() {
+    let raw = null;
+    try { raw = localStorage.getItem(KEY); localStorage.setItem(KEY + ":test", "1"); localStorage.removeItem(KEY + ":test"); } catch (e) { store = "off"; }
+    if (raw !== null) {
+      try { state = K.validate(JSON.parse(raw)); base = clone(state); baseRaw = raw; } catch (e) { store = "bad"; }
+    }
+    person = state.ui.person;
+  }
+  function queueSave() { clearTimeout(saveTimer); saveTimer = setTimeout(save, 300); }
+  function save(force) {
+    clearTimeout(saveTimer);
+    if (store === "bad" && force !== true) return;
+    try {
+      const raw = localStorage.getItem(KEY);
+      if (force !== true && raw !== null && raw !== baseRaw && !takeIn(raw)) return;
+      state.ui.person = person;
+      state = K.validate(state);
+      const out = JSON.stringify(state);
+      if (out !== raw) localStorage.setItem(KEY, out);
+      base = clone(state); baseRaw = out;
+      if (store !== "ok") { store = "ok"; renderStore(); }
+    } catch (e) { if (store !== "off") { store = "off"; renderStore(); } }
+  }
+  // Brings in what another tab saved, keeping this tab's own edits.
+  function takeIn(raw) {
+    let theirs;
+    try { theirs = K.validate(JSON.parse(raw)); } catch (e) { store = "bad"; renderStore(); return false; }
+    const before = picture(), mix = (s) => {
+      s.shared = K.merge(base.shared, s.shared, theirs.shared);
+      for (const k in s.layouts) s.layouts[k] = K.merge(base.layouts[k], s.layouts[k], theirs.layouts[k]);
+      return s;
+    };
+    state = K.validate(mix(K.validate(state)));
+    history = history.map((h) => JSON.stringify(mix(JSON.parse(h))));
+    base = theirs; baseRaw = raw; riders = null;
+    if (picture() !== before) refresh(0);
+    return true;
+  }
+  function onStorage(e) {
+    if (e.key !== KEY || e.newValue === null || store !== "ok") return;
+    if (drag) { queueSave(); return; } // save() merges once the drag is over
+    if (e.newValue !== baseRaw && takeIn(e.newValue)) queueSave();
+  }
+  function renderStore() {
+    const b = $("banner");
+    b.hidden = store === "ok";
+    if (store === "bad") b.innerHTML = `<p class="grow" style="flex-basis:260px">The room saved in this browser could not be read. It has been left untouched, and this page started from the defaults. Changes made now are not saved.</p><button class="btn" type="button" data-act="replace">Replace the saved room</button>`;
+    if (store === "off") b.innerHTML = `<p>This browser is not allowing storage, so your changes will be lost when you close the page.</p>`;
+    const line = store === "ok" ? "Saved. Stored in this browser" : store === "bad" ? "Not saving" : "Changes will not be kept";
+    const open = $("saved").querySelector("details[open]");
+    $("saved").innerHTML = `<details${open ? " open" : ""}><summary>${line}</summary><p style="margin-top:6px">The room is not shared or synced. Anyone using this browser profile can see it, and clearing browser data removes it.</p></details>`;
+  }
+
+  /* ---------- form controls ---------- */
+  let uid = 0;
+  const settings = [], personCtl = []; let editorCtl = [];
+  const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; return e; };
+  // o: label, unit (ft / in), get, set, range, step, key, text (value in words), noun, box (typed box or slider alone)
+  function numberField(o) {
+    const id = "f" + ++uid, box = o.box !== false, d = el("div", "field");
+    d.innerHTML = `<label for="${id}"><span></span><span></span></label>` +
+      (box ? `<div class="pair"><input type="number" id="${id}" inputmode="decimal" step="${o.step}" aria-describedby="${id}e"><input type="range"></div><p class="err" id="${id}e" role="alert"></p>` : `<input type="range" id="${id}">`);
+    const [name, out] = d.querySelectorAll("label span"), num = box ? d.querySelector("input[type=number]") : null, rng = d.querySelector("input[type=range]"), err = d.querySelector(".err");
+    let shown = null;
+    const clearErr = () => { if (num) { err.textContent = ""; num.removeAttribute("aria-invalid"); } };
+    const put = (v) => commit(o.key, () => o.set(v), { live: true });
+    rng.step = o.fine || o.step;
+    rng.addEventListener("input", () => { clearErr(); shown = null; put(+rng.value); });
+    if (num) {
+      num.addEventListener("input", () => {
+        const [lo, hi] = o.range(), v = num.value.trim() === "" ? NaN : +num.value;
+        if (!isFinite(v) || v < lo - 0.005 || v > hi + 0.005) {
+          const show = (n) => String(Math.round(n * 100) / 100);
+          err.textContent = `Enter ${show(lo)} to ${show(hi)}${o.unit ? " " + o.unit : ""}.`;
+          num.setAttribute("aria-invalid", "true"); return;
+        }
+        clearErr(); shown = v; put(clamp(o.whole ? Math.round(v) : v, lo, hi));
+      });
+      num.addEventListener("blur", () => { if (!num.hasAttribute("aria-invalid")) { shown = null; sync(); } });
+    }
+    function sync() {
+      const [lo, hi] = o.range(), v = o.get(), text = o.text ? o.text(v) : o.unit === "ft" ? fmt(v) : o.unit === "in" ? `${r1(v)} in` : String(v);
+      name.textContent = typeof o.label === "function" ? o.label() : o.label; out.textContent = text;
+      rng.min = lo; rng.max = hi; rng.setAttribute("aria-valuetext", text);
+      if (num) rng.setAttribute("aria-label", name.textContent + " slider");
+      if (document.activeElement !== rng || +rng.value !== v) rng.value = v;
+      if (num && v !== shown) {
+        const typing = document.activeElement === num && shown !== null;
+        if (!typing || Math.abs(shown - v) > 0.005) { num.value = Math.round(v * 100) / 100; clearErr(); }
+        shown = v;
+      }
+    }
+    return { el: d, sync };
+  }
+  function selectField(o) {
+    const id = "f" + ++uid, d = el("div", "field", `<label for="${id}"><span>${o.label}</span></label><select id="${id}"></select>`), s = d.querySelector("select");
+    let html = "";
+    s.addEventListener("change", () => commit(o.key, () => o.set(s.value)));
+    return { el: d, sync() {
+      const next = o.options().map(([v, t, off]) => `<option value="${v}"${off ? " disabled" : ""}>${esc(t)}</option>`).join("");
+      if (next !== html) { s.innerHTML = html = next; }
+      s.value = String(o.get());
+    } };
+  }
+  function textField(o) {
+    const id = "f" + ++uid, d = el("div", "field", `<label for="${id}"><span>${o.label}</span></label><input type="text" id="${id}" maxlength="60" autocomplete="off">`), s = d.querySelector("input");
+    s.addEventListener("input", () => commit(o.key, () => o.set(s.value), { live: true }));
+    return { el: d, sync() { if (document.activeElement !== s) s.value = o.get(); } };
+  }
+  const mount = (host, list, registry) => list.forEach((c) => { host.append(c.el); registry.push(c); });
+  const names = (set) => Object.entries(set).map(([k, v]) => [k, v.name || v]);
+  const cfgNow = () => an.cfg;
+
+  function buildSettings() {
+    const S = shared, num = (label, unit, range, step, obj, key, extra) => numberField({ label, unit, step, range: () => range, get: () => obj()[key], set: (v) => { obj()[key] = v; }, key: "set:" + key, ...extra });
+    mount($("setRoom"), [
+      num("Room width", "ft", K.LIMITS.width, 0.5, () => S().room, "width"),
+      num("Room depth", "ft", K.LIMITS.depth, 0.5, () => S().room, "depth"),
+      num("Ceiling", "ft", K.LIMITS.height, 0.5, () => S().room, "height"),
+      selectField({ label: "Ceiling type", key: "set:ceil", options: () => [["flat", "Flat and hard"], ["sloped", "Sloped or acoustic tile"]], get: () => S().room.ceiling, set: (v) => { S().room.ceiling = v; } }),
+    ], settings);
+    mount($("setTv"), [
+      selectField({ label: "TV size", key: "set:size", get: () => cfgNow().tv.size, set: (v) => { S().tv.size = +v; }, options: () => K.TV_SIZES.map((s) => { const off = K.tvWidth(s) > S().room.width - 1; return [s, `${s} in${off ? " (too wide for this room)" : ""}`, off]; }) }),
+      selectField({ label: "Screen type", key: "set:type", options: () => names(K.SCREENS), get: () => S().tv.type, set: (v) => { S().tv.type = v; } }),
+      num("Screen center height", "in", K.LIMITS.centre, 1, () => S().tv, "centre", { text: (v) => fmt(v / 12) }),
+      tvField(),
+      num("Screen distance out from wall", "in", K.LIMITS.tvOut, 0.5, layout, "tvOut"),
+      selectField({ label: "Mostly for", key: "set:use", options: () => names(K.USES), get: () => S().use, set: (v) => { S().use = v; } }),
+    ], settings);
+    const gear = (label, key, set, why) => selectField({ label, key: "set:" + key, get: () => S().gear[key], set: (v) => { S().gear[key] = v; }, options: () => Object.entries(set).map(([id, v]) => { const no = why(id); return [id, no ? `${v.name} (not with ${no})` : v.name, !!no]; }) });
+    mount($("setSonos"), [
+      gear("Soundbar", "bar", K.BARS, (id) => K.blockedPair(id, S().gear.surr) && K.SURROUNDS[S().gear.surr].short),
+      gear("Surrounds", "surr", K.SURROUNDS, (id) => K.blockedPair(S().gear.bar, id) && K.BARS[S().gear.bar].name),
+      gear("Sub", "sub", K.SUBS, () => null),
+    ], settings);
+    mount($("setPeople"), [
+      numberField({ label: "People watching", step: 1, whole: true, range: () => K.LIMITS.people, get: () => S().people, key: "set:people", set: (n) => {
+        const more = n > S().people;
+        S().people = n;
+        if (more) { const l = layout(); l.sofa.w = clamp(Math.max(l.sofa.w, Math.min(S().room.width, n * 1.6 + 0.4)), ...K.LIMITS.sofaW); l.moved = []; }
+        person = Math.min(person, n - 1);
+      } }),
+    ], settings);
+    mount($("seatSliders"), [
+      numberField({ label: "Sofa distance from the screen", box: false, step: INCH, fine: 0.01, key: "sofa", range: () => [K.minSeatY(cfgNow()), K.maxSeatY(cfgNow())], get: () => an.user.seat.y, text: () => fmt(screenDist(an.user.seat)), set: (y) => { layout().seat = { x: an.user.seat.x, y }; } }),
+      numberField({ label: "Sofa left or right", box: false, step: INCH, fine: 0.01, key: "sofa", range: () => [1, cfgNow().room.width - 1], get: () => an.user.seat.x, text: offCentre, set: (x) => { layout().seat = { x, y: an.user.seat.y }; } }),
+    ], settings);
+    const who = () => (setup || an.user).people[person] || { x: 0, y: 0 };
+    mount($("personFields"), [
+      numberField({ label: "From the left wall", unit: "ft", step: 0.1, fine: 0.01, key: "person", range: () => [0.8, cfgNow().room.width - 0.8], get: () => who().x, set: (x) => movePerson({ x, y: who().y }) }),
+      numberField({ label: "From the TV wall", unit: "ft", step: 0.1, fine: 0.01, key: "person", range: () => [2.5, cfgNow().room.depth - 0.8], get: () => who().y, set: (y) => movePerson({ x: who().x, y }) }),
+    ], personCtl);
+    $("newItem").innerHTML = names(K.KINDS).map(([k, n]) => `<option value="${k}">${n}</option>`).join("");
+    $("newOpening").innerHTML = names(K.OPENINGS).map(([k, n]) => `<option value="${k}">${n}</option>`).join("");
+    $("layoutBtns").innerHTML = Object.entries(K.LAYOUTS).map(([k, n]) => `<button class="btn" type="button" data-act="layout" data-v="${k}">${n}</button>`).join("");
+  }
+  function tvField() {
+    const half = () => K.tvWidth(cfgNow().tv.size) / 2 + 0.1;
+    return numberField({ label: "TV center from left wall", unit: "ft", step: 0.1, fine: 0.01, key: "tv", range: () => [half(), shared().room.width - half()], get: () => cfgNow().tv.x, set: (x) => { layout().tvOffset = x - shared().room.width / 2; } });
+  }
+  const screenDist = (p) => dist(p, K.screenAt(an.cfg, 0).center);
+  function offCentre(x) {
+    const d = x - an.cfg.tv.x;
+    return Math.abs(d) < INCH / 2 ? "in line with the TV" : `${fmt(Math.abs(d))} ${d < 0 ? "left" : "right"} of the TV center`;
+  }
+  function movePerson(p) {
+    const l = layout();
+    while (l.moved.length <= person) l.moved.push(null);
+    l.moved[person] = K.fitPerson(an.cfg, p);
+  }
+
+  /* ---------- editor for the selected thing ---------- */
+  const itemById = (id) => layout().items.find((i) => i.id === id), openingById = (id) => shared().openings.find((o) => o.id === id);
+  let editorKey = "";
+  // Records where every speaker is now, so moving one leaves the rest alone.
+  function placeAll() {
+    const l = layout(), s = setup;
+    const xy = (p) => ({ x: p.x, y: p.y });
+    l.placed = { left: xy(s.left), right: xy(s.right), subs: s.subs.length ? s.subs.map(xy) : l.placed ? l.placed.subs : null };
+    view = "user";
+  }
+  function setSpeaker(what, p) {
+    placeAll();
+    const q = K.fitSpeaker(an.cfg.room, p), pl = layout().placed;
+    if (what.type === "sub") pl.subs[what.i] = q; else pl[what.type] = q;
+  }
+  const speakerAt = (what) => (what.type === "sub" ? setup.subs[what.i] : setup[what.type]);
+  function editorFields() {
+    const R = () => an.cfg.room, key = "thing:" + sel.type + (sel.id || sel.i || "");
+    const pos = (label, range, get, set) => numberField({ label, unit: "ft", step: 0.1, fine: 0.01, key, range, get, set });
+    if (sel.type === "sofa") {
+      const so = () => layout().sofa, user = () => an.user.seat, out = [
+        numberField({ label: "Sofa length", unit: "ft", step: 0.1, key: "sofa", range: () => [3, Math.min(20, R().width)], get: () => an.cfg.sofa.w, set: (v) => { so().w = v; } }),
+        numberField({ label: "Sofa depth", unit: "ft", step: 0.1, key: "sofa", range: () => K.LIMITS.sofaD, get: () => so().d, set: (v) => { so().d = v; } }),
+        selectField({ label: "L-shape", key: "sofa", options: () => [["none", "Straight"], ["left", "Short side on the left"], ["right", "Short side on the right"]], get: () => so().shape, set: (v) => { so().shape = v; } }),
+        pos("Eyes from the TV wall", () => [K.minSeatY(an.cfg), K.maxSeatY(an.cfg)], () => user().y, (y) => { layout().seat = { x: user().x, y }; }),
+        pos("Main seat from the left wall", () => [1, R().width - 1], () => user().x, (x) => { layout().seat = { x, y: user().y }; }),
+        pos("Seats to sofa center", () => K.LIMITS.dx, () => so().dx, (v) => { so().dx = v; }),
+      ];
+      if (so().shape !== "none") out.splice(3, 0, numberField({ label: "Short side length", unit: "ft", step: 0.1, key: "sofa", range: () => K.LIMITS.shortL, get: () => so().sl, set: (v) => { so().sl = v; } }));
+      return out;
+    }
+    if (sel.type === "tv") return [tvField(), numberField({ label: "Screen distance out from wall", unit: "in", step: 0.5, key: "set:tvOut", range: () => K.LIMITS.tvOut, get: () => layout().tvOut, set: (v) => { layout().tvOut = v; } })];
+    if (["left", "right", "sub"].includes(sel.type)) {
+      const s = { ...sel };
+      return [
+        pos("From the left wall", () => [0.35, R().width - 0.35], () => speakerAt(s).x, (x) => setSpeaker(s, { x, y: speakerAt(s).y })),
+        pos("From the TV wall", () => [0.35, R().depth - 0.35], () => speakerAt(s).y, (y) => setSpeaker(s, { x: speakerAt(s).x, y })),
+      ];
+    }
+    if (sel.type === "item") {
+      const id = sel.id, it = () => itemById(id) || { ...K.KINDS.other, x: 1, y: 1, name: "" }, f = () => K.fitItem(R(), it());
+      const size = (label, k, max) => numberField({ label, unit: "ft", step: 0.1, key, range: () => [k === "h" ? 0 : K.LIMITS.itemSize[0], max()], get: () => f()[k], set: (v) => { it()[k] = v; } });
+      return [
+        textField({ label: "Name", key, get: () => it().name, set: (v) => { it().name = v; } }),
+        pos("Center from the left wall", () => [f().w / 2, R().width - f().w / 2], () => f().x, (v) => { it().x = v; }),
+        pos("Center from the TV wall", () => [f().d / 2, R().depth - f().d / 2], () => f().y, (v) => { it().y = v; }),
+        size("Width, left to right", "w", () => R().width), size("Depth, front to back", "d", () => R().depth), size("Height", "h", () => R().height),
+      ];
+    }
+    const id = sel.id, it = () => openingById(id) || { wall: "back", kind: "window", pos: 1, w: 1 }, f = () => K.fitOpening(R(), it()), len = () => K.wallLength(R(), it().wall), set = (k) => (v) => { it()[k] = v; };
+    const out = [
+      selectField({ label: "Wall", key, options: () => names(K.WALLS), get: () => it().wall, set: set("wall") }),
+      pos("Center along the wall", () => [f().w / 2, len() - f().w / 2], () => f().pos, set("pos")),
+      numberField({ label: "Width", unit: "ft", step: 0.1, key, range: () => [1, len()], get: () => f().w, set: set("w") }),
+    ];
+    if (it().kind === "window") out.push(selectField({ label: "Covering", key, options: () => names(K.COVERS), get: () => it().cover, set: set("cover") }));
+    if (it().kind === "door" || it().kind === "double") {
+      out.push(selectField({ label: "Open or closed", key, options: () => [["1", "Open"], ["0", "Closed"]], get: () => (it().open ? "1" : "0"), set: (v) => { it().open = v === "1"; } }));
+      out.push(selectField({ label: "Swings", key, options: () => [["in", "Into the room"], ["out", "Out of the room"]], get: () => it().swing, set: set("swing") }));
+    }
+    if (it().kind === "door") out.push(selectField({ label: "Hinge", key, options: () => (["front", "back"].includes(it().wall) ? [["start", "Left end"], ["end", "Right end"]] : [["start", "End nearer the TV"], ["end", "End farther from the TV"]]), get: () => it().hinge, set: set("hinge") }));
+    return out;
+  }
+  function renderEditor() {
+    const host = $("editor"), sofaShape = sel && sel.type === "sofa" ? layout().sofa.shape !== "none" : "", wall = sel && sel.type === "opening" ? ["front", "back"].includes(openingById(sel.id).wall) : "";
+    const key = sel ? [sel.type, sel.id, sel.i, sofaShape, wall, state.ui.active].join("|") : "";
+    if (key !== editorKey) {
+      const active = document.activeElement, had = host.contains(active) ? [...host.querySelectorAll("input,select,button")].indexOf(active) : -1;
+      const label = had >= 0 && active.id ? host.querySelector(`label[for="${active.id}"] span`).textContent : null;
+      editorKey = key; editorCtl = []; host.innerHTML = "";
+      if (sel) {
+        host.append(el("h3", "", ""));
+        const grid = el("div", "fields two"); grid.style.marginTop = "10px"; host.append(grid);
+        mount(grid, editorFields(), editorCtl);
+        host.append(el("p", "small gaps")); host.lastChild.style.marginTop = "10px";
+        if (sel.type === "item" || sel.type === "opening") {
+          const row = el("div", "row"); row.style.marginTop = "10px";
+          row.innerHTML = (sel.type === "item" ? `<button class="btn" type="button" data-act="turn">Turn 90°</button><button class="btn" type="button" data-act="copy">Copy</button>` : "") + `<button class="btn" type="button" data-act="remove">Remove</button>`;
+          host.append(row);
+        }
+        if (label) { const l = [...host.querySelectorAll("label")].find((q) => q.firstChild.textContent === label); if (l) document.getElementById(l.htmlFor).focus(); }
+      }
+    }
+    if (!sel) return;
+    host.querySelector("h3").textContent = nameOf(sel);
+    editorCtl.forEach((c) => c.sync());
+    host.querySelector(".gaps").textContent = sel.type === "item" ? gapText() : sel.type === "left" || sel.type === "right" ? K.surroundPlace(an.cfg.room, speakerAt(sel), sel.type) + "." : sel.type === "sub" ? upper(K.subPlace(an.cfg.room, speakerAt(sel))) + "." : "";
+  }
+  function gapText() {
+    const it = an.cfg.items.find((i) => i.id === sel.id), c = K.clearances(an.cfg, an.user.seat, it);
+    return "Clear space: " + ["left", "right", "front", "back"].map((s) => `${fmt(c[s].gap)} to ${c[s].to}`).join(", ") + ".";
+  }
+  function nameOf(s) {
+    if (s.type === "sofa") return "Sofa";
+    if (s.type === "tv") return "TV and soundbar";
+    if (s.type === "left") return "Left surround";
+    if (s.type === "right") return "Right surround";
+    if (s.type === "sub") return setup.subs.length > 1 ? `Sub ${s.i + 1}` : "Sub";
+    if (s.type === "item") { // pieces that share a name get a number
+      const label = (i) => i.name.trim() || K.KINDS[i.kind].name, i = itemById(s.id), twins = layout().items.filter((q) => label(q) === label(i));
+      return label(i) + (twins.length > 1 ? " " + (twins.indexOf(i) + 1) : "");
+    }
+    const o = openingById(s.id); return `${K.OPENINGS[o.kind].name}, ${K.wallName(o.wall)}`;
+  }
+  function things() {
+    const list = [{ type: "sofa" }, { type: "tv" }];
+    if (shared().gear.surr !== "none") list.push({ type: "left" }, { type: "right" });
+    setup.subs.forEach((_, i) => list.push({ type: "sub", i }));
+    layout().items.forEach((i) => list.push({ type: "item", id: i.id }));
+    shared().openings.forEach((o) => list.push({ type: "opening", id: o.id }));
+    return list;
+  }
+  const sameThing = (a, b) => !!a && !!b && a.type === b.type && a.id === b.id && a.i === b.i;
+
+  /* ---------- recalculating and drawing ---------- */
+  let recTimer = 0;
+  function refresh(delay) {
+    const cfg = K.makeCfg(shared(), layout());
+    an = frozen ? K.analyze(cfg, frozen.ideal, frozen.subs) : K.analyze(cfg);
+    if (!an.moved) view = "user";
+    setup = view === "rec" ? an.rec : an.user;
+    person = clamp(person, 0, cfg.people - 1);
+    if (sel && !things().some((t) => sameThing(t, sel))) sel = null;
+    render();
+    clearTimeout(recTimer);
+    if (frozen) return;
+    if (delay) recTimer = setTimeout(renderAdvice, delay); else renderAdvice();
+  }
+  // Replaces a block and keeps keyboard focus on the same control, or on `fallback` if it has gone.
+  function put(host, html, fallback) {
+    if (host._html === html) return;
+    const a = document.activeElement, inside = a && host.contains(a) && a !== host, k = inside ? a.dataset.k : null;
+    host.innerHTML = html; host._html = html;
+    if (inside) { const n = k && [...host.querySelectorAll("[data-k]")].find((q) => q.dataset.k === k); (n && !n.disabled ? n : fallback || host).focus({ preventScroll: true }); }
+  }
+  function render() {
+    const { cfg, ideal, user, moved } = an;
+    $("ideal").textContent = `Ideal seat: ${fmt(screenDist(ideal.seat))} from the screen`;
+    let where = "at the ideal seat";
+    const dy = user.seat.y - ideal.seat.y, dx = user.seat.x - ideal.seat.x;
+    if (Math.abs(dy) >= INCH / 2 || Math.abs(dx) >= INCH / 2) {
+      const back = Math.abs(dy) >= INCH / 2 && `${fmt(Math.abs(dy))} ${dy > 0 ? "further back" : "closer"} than ideal`, over = Math.abs(dx) >= INCH / 2 && `${fmt(Math.abs(dx))} to the ${dx > 0 ? "right" : "left"}`;
+      where = back && over ? `${back} and ${over}` : back || `${over} of ideal`;
+    }
+    $("yours").innerHTML = `Your seat: ${fmt(screenDist(user.seat))} from the screen, ${where}. <span class="num">Average picture ${grade(setup.scores.picture)}, sound ${grade(setup.scores.sound)}.</span>`;
+    settings.forEach((c) => c.sync()); personCtl.forEach((c) => c.sync());
+    document.querySelectorAll('[data-act="layout"]').forEach((b) => b.setAttribute("aria-pressed", b.dataset.v === state.ui.active));
+    document.querySelectorAll('[data-act="toggle"]').forEach((b) => b.setAttribute("aria-pressed", state.ui[b.dataset.v]));
+    document.querySelector('[data-act="toIdeal"]').disabled = !Math.round(Math.hypot(dx, dy) * 24) && !cfg.moved.some(Boolean);
+    document.querySelector('[data-act="back"]').disabled = user.seat.y >= K.maxSeatY(cfg) - 0.01;
+    $("undo").disabled = !history.length;
+    $("unplace").hidden = !cfg.placed;
+    const words = cfg.placed ? ["Your speakers", "Recommended spots"] : ["Nothing moved", "System adjusted"];
+    put($("viewSwitch"), moved ? words.map((w, i) => `<button class="btn" type="button" data-act="view" data-k="v${i}" data-v="${i ? "rec" : "user"}" aria-pressed="${(view === "rec") === !!i}">${w}</button>`).join("") : "", $("planH"));
+    const warn = K.fitWarnings(an, shared().tv.size);
+    put($("warnings"), warn.length ? `<ul>${warn.map((w) => `<li>${esc(w)}</li>`).join("")}</ul>` : "");
+    put($("chips"), things().map((t) => `<button class="btn" type="button" data-act="select" data-k="${t.type}${t.id || ""}${t.i === undefined ? "" : t.i}" aria-pressed="${sameThing(t, sel)}">${esc(nameOf(t))}</button>`).join(""), $("panelH"));
+    renderEditor();
+    drawPlan(); drawSeatView(); drawSide(); renderPerson();
+    // Text above the plan can change height during a drag, so keep the plan still under the pointer.
+    if (drag && drag.on) { const slip = svg.getBoundingClientRect().top - drag.top; if (Math.abs(slip) > 0.5) scrollBy(0, slip); }
+    if (!frozen) renderTables();
+  }
+
+  function renderPerson() {
+    const s = setup.scores.list[person], n = an.cfg.people;
+    $("personH").textContent = `Person ${person + 1}`;
+    $("moveH").textContent = `Move person ${person + 1}`;
+    put($("whoBtns"), Array.from({ length: n }, (_, i) => `<button class="btn" type="button" data-act="person" data-v="${i}" data-k="p${i}" aria-pressed="${i === person}">Person ${i + 1}</button>`).join(""));
+    const box = (t, v) => `<div>${t}<b>${Math.round(v)}</b>${K.label(v)}</div>`, color = { size: "picture", offScore: "picture", tilt: "picture", view: "picture", glare: "picture", dialogue: "primary", surround: "surround", overhead: "height", bass: "bass" };
+    const fx = K.effects(an, setup, person);
+    put($("person"), `<div class="scores">${box("Overall", s.overall)}${box("Picture", s.picture)}${box("Sound", s.sound)}</div>` +
+      `<h3>What this seat does</h3>` + (fx.length ? `<ul class="list">${fx.map((e) => `<li><b>${esc(e.title)}.</b> ${esc(e.text)}</li>`).join("")}</ul>` : `<p>Picture and sound are both on target here.</p>`) +
+      `<h3>Score by part</h3><ul class="parts">${K.PARTS.map(([k, t]) => `<li><span>${t}</span><span class="num">${grade(s[k])}</span><span class="bar" aria-hidden="true"><i style="width:${s[k]}%;--c:var(--${color[k]})"></i></span></li>`).join("")}</ul>`);
+  }
+
+  function renderAdvice() {
+    recs = K.recommend(an); swapRows = K.swaps(an);
+    let html = "", group = "";
+    recs.forEach((r, i) => {
+      if (r.group !== group) { html += `<h3>${r.group}</h3>`; group = r.group; }
+      const g = [];
+      if (Math.round(r.gain.picture)) g.push("Picture " + signed(r.gain.picture));
+      if (Math.round(r.gain.sound)) g.push("Sound " + signed(r.gain.sound));
+      html += `<div class="rec"><b>${esc(r.title)}</b>${g.length ? `<span class="gain">${g.join(", ")}</span>` : ""}<p>${esc(r.reason)}</p>${r.apply ? `<button class="btn" type="button" data-act="try" data-v="${i}" data-k="try${esc(r.title)}" aria-label="Try it: ${esc(r.title)}">Try it</button>` : ""}</div>`;
+    });
+    put($("recs"), html, $("recH"));
+    const st = K.steps(an);
+    $("stepsH").textContent = st.title;
+    const cell = (s) => `<td>${grade(s.picture)}</td><td>${grade(s.sound)}</td>`;
+    put($("steps"), `<ol class="steps">${st.list.map((t) => `<li>${esc(t)}</li>`).join("")}</ol>` + (st.before ? `<table><thead><tr><th scope="col">Average</th><th scope="col">Picture</th><th scope="col">Sound</th></tr></thead><tbody><tr><th scope="row">Before</th>${cell(st.before)}</tr><tr><th scope="row">After</th>${cell(st.after)}</tr></tbody></table>` : ""));
+    put($("swaps"), `<table><thead><tr><th scope="col">Change to</th><th scope="col">Picture</th><th scope="col">Sound</th><th scope="col"><span class="sr">Apply</span></th></tr></thead><tbody>${swapRows.map((r, i) => `<tr><th scope="row"><span class="small">${r.type}:</span> ${r.name}</th><td>${signed(r.picture)}</td><td>${signed(r.sound)}</td><td><button class="btn" type="button" data-act="use" data-v="${i}" data-k="use${r.type}${r.name}" aria-label="Use this: ${r.type} ${r.name}">Use this</button></td></tr>`).join("")}</tbody></table>`, $("swapH"));
+  }
+
+  function renderTables() {
+    const { cfg, ideal, user, rec } = an;
+    put($("everyone"), `<table><thead><tr>${["Person", "Distance", "Screen fills", "Off center", "Picture", "Sound", "Weakest part"].map((t) => `<th scope="col">${t}</th>`).join("")}</tr></thead><tbody>${setup.scores.list.map((s, i) => { const w = K.weakest(s); return `<tr data-on="${i === person ? 1 : 0}"><th scope="row">${i + 1}</th><td>${fmt(s.distance)}</td><td>${Math.round(s.angle)}°</td><td>${Math.round(s.offAxis)}°</td><td>${grade(s.picture)}</td><td>${grade(s.sound)}</td><td>${w[1]}, ${Math.round(s[w[0]])}</td></tr>`; }).join("")}</tbody></table>`);
+    const cols = [["Ideal seat", ideal], [cfg.placed ? "Your seat, your speakers" : "Your seat, nothing else moved", user], ["Your seat, recommended spots", rec]], avg = (s, k) => K.mean(s.scores.list, (v) => v[k]);
+    const rows = [["Distance", (s) => fmt(dist(s.seat, K.screenAt(cfg, 0).center))], ["Screen fills", (s) => `${Math.round(avg(s, "angle"))}°`], ["Picture", (s) => grade(s.scores.picture)], ["Sound", (s) => grade(s.scores.sound)], ["Overall", (s) => grade(s.scores.overall)],
+      ["Voices", (s) => grade(avg(s, "dialogue"))], ["Surround", (s) => grade(avg(s, "surround"))], ["Overhead effects", (s) => grade(avg(s, "overhead"))], ["Bass", (s) => grade(avg(s, "bass"))]];
+    put($("compare"), `<table><caption class="sr">Average across everyone watching</caption><thead><tr><th scope="col">Average</th>${cols.map((c) => `<th scope="col">${c[0]}</th>`).join("")}</tr></thead><tbody>${rows.map((r) => `<tr><th scope="row">${r[0]}</th>${cols.map((c) => `<td>${r[1](c[1])}</td>`).join("")}</tr>`).join("")}</tbody></table>`);
+  }
+
+  /* ---------- room plan ---------- */
+  const svg = $("plan");
+  let G = null; // plan geometry in pixels
+  const f1 = (n) => (Math.round(n * 10) / 10).toString();
+  function measure() {
+    const R = an.cfg.room, full = $("planBox").clientWidth || 320, m = { left: 26, right: 12, front: 26, back: 12 }, reach = { left: 0, right: 0, front: 0, back: 0 };
+    for (const o of an.cfg.openings) if (o.swing === "out") for (const l of K.leaves(o)) reach[o.wall] = Math.max(reach[o.wall], l.len);
+    const s = Math.min((full - m.left - m.right) / (R.width + reach.left + reach.right), Math.max(12, 780 / (R.depth + reach.front + reach.back)));
+    const w = m.left + m.right + (R.width + reach.left + reach.right) * s, h = m.front + m.back + (R.depth + reach.front + reach.back) * s;
+    G = { s, w, h, x0: m.left + reach.left * s, y0: m.front + reach.front * s };
+  }
+  const X = (x) => G.x0 + x * G.s, Y = (y) => G.y0 + y * G.s, pt = (p) => `${f1(X(p.x))},${f1(Y(p.y))}`;
+  const line = (a, b, attrs) => `<line x1="${f1(X(a.x))}" y1="${f1(Y(a.y))}" x2="${f1(X(b.x))}" y2="${f1(Y(b.y))}" ${attrs}/>`;
+  const rect = (b, attrs) => `<rect x="${f1(X(b.x0))}" y="${f1(Y(b.y0))}" width="${f1((b.x1 - b.x0) * G.s)}" height="${f1((b.y1 - b.y0) * G.s)}" ${attrs}/>`;
+  const text = (x, y, t, attrs = "") => `<text x="${f1(x)}" y="${f1(y)}" font-size="12" text-anchor="middle" dominant-baseline="central" ${attrs}>${esc(t)}</text>`;
+  const HALO = `style="paint-order:stroke;stroke:var(--bg);stroke-width:3px;stroke-linejoin:round"`;
+
+  function openingSvg(o) {
+    const R = an.cfg.room, on = sel && sel.id === o.id, a = o.pos - o.w / 2, b = o.pos + o.w / 2, P = (t, i) => K.wallPoint(R, o.wall, t, i), c = on ? "var(--primary)" : "var(--fg)";
+    let s = line(P(a, 0), P(b, 0), `stroke="var(--bg)" stroke-width="7"`);
+    if (o.kind === "window") {
+      const t = 2.5 / G.s;
+      s += line(P(a, t), P(b, t), `stroke="${c}" stroke-width="1.5"`) + line(P(a, -t), P(b, -t), `stroke="${c}" stroke-width="1.5"`);
+      if (o.cover !== "bare") s += line(P(a, 0.25), P(b, 0.25), `stroke="${c}" stroke-width="${o.cover === "blackout" ? 4 : 2}" ${o.cover === "blackout" ? "" : 'stroke-dasharray="4 3"'}`);
+      return s;
+    }
+    if (o.kind === "doorway") return s + line(P(a, 0), P(b, 0), `stroke="${c}" stroke-width="1.5" stroke-dasharray="3 4"`);
+    const into = o.swing === "in" ? 1 : -1;
+    for (const l of K.leaves(o)) {
+      const h = P(l.at, 0), shut = P(l.at + l.dir * l.len, 0), open = P(l.at, into * l.len), r = f1(l.len * G.s);
+      const cross = (shut.x - h.x) * (open.y - h.y) - (shut.y - h.y) * (open.x - h.x);
+      s += `<path d="M${pt(shut)} A${r},${r} 0 0 ${cross > 0 ? 1 : 0} ${pt(open)}" fill="none" stroke="${c}" stroke-width="1" stroke-dasharray="3 3"/>` + line(h, o.open ? open : shut, `stroke="${c}" stroke-width="3"`);
+    }
+    return s;
+  }
+  function itemSvg(i) {
+    const b = K.itemBox(i), on = sel && sel.type === "item" && sel.id === i.id, w = i.w * G.s, h = i.d * G.s, a = `fill="${i.kind === "rug" ? "var(--muted)" : "var(--item)"}" stroke="${on ? "var(--primary)" : "var(--border)"}" stroke-width="${on ? 2.5 : 1}"`;
+    let s = K.KINDS[i.kind].round ? `<ellipse cx="${f1(X(i.x))}" cy="${f1(Y(i.y))}" rx="${f1(w / 2)}" ry="${f1(h / 2)}" ${a}/>` : rect(b, a + ` rx="${i.kind === "rug" ? 0 : 3}"`);
+    const name = i.name.trim() || K.KINDS[i.kind].name, len = name.length * 6.3 + 6;
+    const covered = Math.abs(i.x - an.cfg.tv.x) < (i.w + K.tvWidth(an.cfg.tv.size)) / 2 && Math.abs(i.y - K.barAt(an.cfg).y) < 0.7;
+    if (covered) return s;
+    if (len <= w && h >= 15) s += text(X(i.x), Y(i.y), name, `fill="var(--soft)" style="fill:var(--soft)"`);
+    else if (len <= h && w >= 15) s += text(X(i.x), Y(i.y), name, `transform="rotate(-90 ${f1(X(i.x))} ${f1(Y(i.y))})" style="fill:var(--soft)"`);
+    return s;
+  }
+  function sofaSvg(seat, dashed) {
+    const boxes = K.sofaBoxes(an.cfg, seat), on = sel && sel.type === "sofa";
+    if (dashed) return boxes.map((b) => rect(b, `fill="none" stroke="var(--fg)" stroke-width="1.5" stroke-dasharray="5 4" rx="4"`)).join("");
+    return boxes.map((b) => rect(b, `fill="var(--item-2)" stroke="${on ? "var(--primary)" : "var(--border)"}" stroke-width="${on ? 2.5 : 1}" rx="4"`)).join("") +
+      line({ x: boxes[0].x0 + 0.15, y: boxes[0].y1 - 0.75 }, { x: boxes[0].x1 - 0.15, y: boxes[0].y1 - 0.75 }, `stroke="var(--border)" stroke-width="1"`);
+  }
+  function speakerSvg(what, p, dashed) {
+    const sub = what.type === "sub", r = Math.max(sub ? 0.65 * G.s : 0.3 * G.s, sub ? 8 : 6), c = sub ? "bass" : "surround", on = sameThing(what, sel);
+    return `<rect x="${f1(X(p.x) - r)}" y="${f1(Y(p.y) - r)}" width="${f1(2 * r)}" height="${f1(2 * r)}" rx="3" ` + (dashed ? `fill="none" stroke="var(--fg)" stroke-width="1.5" stroke-dasharray="3 3"/>` : `fill="var(--${c})" stroke="${on ? "var(--fg)" : "var(--bg)"}" stroke-width="${on ? 3 : 1.5}"/>`);
+  }
+  function drawPlan() {
+    measure();
+    const { cfg, ideal, user, rec, moved } = an, R = cfg.room, bar = K.BARS[cfg.gear.bar], scr = K.screenAt(cfg, setup.swivel), sb = K.barAt(cfg), me = setup.people[person], ms = setup.scores.list[person];
+    svg.setAttribute("width", f1(G.w)); svg.setAttribute("height", f1(G.h)); svg.setAttribute("viewBox", `0 0 ${f1(G.w)} ${f1(G.h)}`);
+    const room = { x0: 0, y0: 0, x1: R.width, y1: R.depth }, surr = cfg.gear.surr !== "none", ui = state.ui;
+    let s = `<defs><clipPath id="roomClip">${rect(room, "")}</clipPath></defs>` + rect(room, `fill="var(--card)"`);
+    const by = (k) => cfg.items.filter((i) => (i.kind === "rug") === k).map(itemSvg).join("");
+    s += by(true) + by(false);
+    if (ui.best) {
+      if (!drag || !drawPlan.heat) drawPlan.heat = K.heat(cfg, setup);
+      s += `<g fill="var(--surround)">` + drawPlan.heat.map((c) => rect({ x0: c.x, x1: c.x + c.w, y0: c.y, y1: c.y + c.d }, `fill-opacity="${(0.04 + 0.56 * clamp((c.v - 55) / 40, 0, 1)).toFixed(2)}"`)).join("") + `</g>`;
+    }
+    s += sofaSvg(setup.seat);
+    if (ui.picture) s += `<polygon points="${pt(scr.left)} ${pt(scr.right)} ${pt(me)}" fill="var(--picture)" fill-opacity="0.2" stroke="var(--picture)" stroke-width="1"/>`;
+    if (ui.sound) {
+      s += `<g fill="none" clip-path="url(#roomClip)">`;
+      for (const p of setup.subs) for (const r of [1.4, 2.4, 3.6]) s += `<circle cx="${f1(X(p.x))}" cy="${f1(Y(p.y))}" r="${f1(r * G.s)}" stroke="var(--bass)" stroke-width="1.5" stroke-opacity="${(1 - r / 5).toFixed(2)}"/>`;
+      setup.people.forEach((p, i) => { s += line(sb, p, `stroke="var(--primary)" stroke-width="${i === person ? 2.5 : 1.2}" stroke-opacity="${i === person ? 1 : 0.35}"`); });
+      for (const b of ms.bounces) {
+        const o = 0.25 + 0.65 * b.survives, a = `stroke="var(--primary)" stroke-width="1.8" stroke-dasharray="7 4"`;
+        s += line(sb, b.hit, a + ` stroke-opacity="0.9"`);
+        if (b.survives) s += line(b.hit, me, a + ` stroke-opacity="${o.toFixed(2)}"`);
+      }
+      if (surr) for (const side of ["left", "right"]) s += line(setup[side], me, `stroke="var(--surround)" stroke-width="2.2" ${ms.surroundBlocked.some((b) => b.side === side) ? 'stroke-dasharray="3 5"' : ""}`);
+      s += `</g>`;
+    }
+    s += rect(room, `fill="none" stroke="var(--fg)" stroke-width="4"`) + cfg.openings.map(openingSvg).join("");
+    s += text(X(R.width / 2), 9, fmt(R.width)) + `<g transform="translate(9 ${f1(Y(R.depth / 2))}) rotate(-90)">${text(0, 0, fmt(R.depth))}</g>`;
+    const on = sel && sel.type === "tv", bw = bar.width / 24;
+    s += line(scr.left, scr.right, `stroke="${on ? "var(--primary)" : "var(--fg)"}" stroke-width="7" stroke-linecap="round"`);
+    s += rect({ x0: sb.x - bw, x1: sb.x + bw, y0: sb.y + 0.02, y1: sb.y + 0.4 }, `fill="var(--primary)" stroke="var(--bg)" stroke-width="1" rx="2"`);
+    if (surr) for (const side of ["left", "right"]) s += speakerSvg({ type: side }, setup[side]);
+    setup.subs.forEach((p, i) => { s += speakerSvg({ type: "sub", i }, p); });
+    // the ideal seat, and the other set of speaker positions
+    if (dist(setup.seat, ideal.seat) > 0.05) s += sofaSvg(ideal.seat, true) + `<circle cx="${f1(X(ideal.seat.x))}" cy="${f1(Y(ideal.seat.y))}" r="9" fill="none" stroke="var(--fg)" stroke-width="1.5" stroke-dasharray="3 3"/>`;
+    const other = setup === rec ? user : rec;
+    let ghosts = false;
+    if (moved) {
+      if (surr) for (const side of ["left", "right"]) if (dist(setup[side], other[side]) > 0.4) { s += speakerSvg({ type: side }, other[side], true); ghosts = true; }
+      const far = other.subs.filter((p) => !setup.subs.some((q) => dist(p, q) <= 0.4));
+      far.forEach((p) => { s += speakerSvg({ type: "sub" }, p, true); ghosts = true; });
+    }
+    if (sel && sel.type === "item") s += gapSvg();
+    const pr = Math.max(11, Math.min(15, 0.5 * G.s));
+    setup.people.forEach((p, i) => {
+      const me2 = i === person;
+      s += `<circle cx="${f1(X(p.x))}" cy="${f1(Y(p.y))}" r="${f1(pr)}" fill="${me2 ? "var(--fg)" : "var(--card)"}" stroke="${me2 ? "var(--bg)" : "var(--fg)"}" stroke-width="1.5"/>` + text(X(p.x), Y(p.y), i + 1, `font-weight="700" style="fill:var(${me2 ? "--bg" : "--fg"})"`);
+      s += text(X(p.x), Y(p.y) - pr - 8, Math.round(setup.scores.list[i].overall), `font-weight="600" ${HALO}`);
+    });
+    svg.innerHTML = s + `<g id="wave" fill="none" clip-path="url(#roomClip)"></g>`;
+    drawWave();
+    $("planDesc").textContent = `The room is ${fmt(R.width)} wide and ${fmt(R.depth)} deep, with the TV at the top. ` + setup.people.map((p, i) => `Person ${i + 1} is ${fmt(p.x)} from the left wall and ${fmt(p.y)} from the TV wall, scoring ${grade(setup.scores.list[i].overall)} overall.`).join(" ") +
+      (surr ? ` Left surround: ${K.surroundPlace(R, setup.left, "left")}. Right surround: ${K.surroundPlace(R, setup.right, "right")}.` : "") + setup.subs.map((p) => ` Sub: ${K.subPlace(R, p)}.`).join("") + ` The ideal seat is ${fmt(ideal.seat.y)} from the TV wall.`;
+    const key = (c, t) => `<span><i style="--c:var(--${c})"></i>${t}</span>`, dash = (t) => `<span><i class="dash"></i>${t}</span>`;
+    let lg = "";
+    if (ui.picture) lg += key("picture", "Picture");
+    lg += key("primary", ui.sound && bar.fires ? "Soundbar, wall bounces dashed" : "Soundbar");
+    if (surr) lg += key("surround", "Surrounds");
+    if (setup.subs.length) lg += key("bass", "Sub");
+    if (ui.best) lg += `<span><i class="soft" style="--c:var(--surround)"></i>Best spots, stronger is better</span>`;
+    const seatGhost = dist(setup.seat, ideal.seat) > 0.05;
+    if (seatGhost || ghosts) lg += dash([seatGhost && "Ideal seat", ghosts && (setup === rec ? (cfg.placed ? "your speakers" : "speakers before") : "recommended speaker spots")].filter(Boolean).join(", ").replace(/^r/, "R").replace(/^y/, "Y").replace(/^s/, "S"));
+    put($("legend"), lg);
+  }
+  function gapSvg() {
+    const it = an.cfg.items.find((i) => i.id === sel.id), b = K.itemBox(it), c = K.clearances(an.cfg, an.user.seat, it);
+    const ends = { left: [{ x: b.x0, y: it.y }, { x: b.x0 - c.left.gap, y: it.y }], right: [{ x: b.x1, y: it.y }, { x: b.x1 + c.right.gap, y: it.y }], front: [{ x: it.x, y: b.y0 }, { x: it.x, y: b.y0 - c.front.gap }], back: [{ x: it.x, y: b.y1 }, { x: it.x, y: b.y1 + c.back.gap }] };
+    let s = "";
+    for (const k in ends) {
+      const [p, q] = ends[k], px = c[k].gap * G.s;
+      if (px < 6) continue;
+      s += line(p, q, `stroke="var(--fg)" stroke-width="1.2"`);
+      if (px > 16) s += text((X(p.x) + X(q.x)) / 2, (Y(p.y) + Y(q.y)) / 2, fmt(c[k].gap), `font-weight="600" ${HALO}`);
+    }
+    return s;
+  }
+
+  /* ---------- sound wave ---------- */
+  let waveT = 0, playing = 0;
+  function waveSources() {
+    const cfg = an.cfg, sb = K.barAt(cfg), t = setup.tuned, groups = [], W = cfg.room.width;
+    const front = [{ p: sb, c: "primary", o: 1 }];
+    if (K.BARS[cfg.gear.bar].fires) for (const b of setup.scores.list[person].bounces) if (b.survives) front.push({ p: { x: b.wall === "left" ? -sb.x : 2 * W - sb.x, y: sb.y }, c: "primary", o: 0.45 * b.survives });
+    groups.push({ d: dist(t, sb), list: front });
+    if (cfg.gear.surr !== "none") groups.push({ d: (dist(t, setup.left) + dist(t, setup.right)) / 2, list: [setup.left, setup.right].map((p) => ({ p, c: "surround", o: 1 })) });
+    if (setup.subs.length) groups.push({ d: K.mean(setup.subs, (p) => dist(t, p)), list: setup.subs.map((p) => ({ p, c: "bass", o: 0.8 })) });
+    const far = Math.max(...groups.map((g) => g.d));
+    return groups.flatMap((g) => g.list.map((s) => ({ ...s, wait: (far - g.d) / K.C })));
+  }
+  function drawWave() {
+    $("ms").textContent = `${r1(waveT)} ms`; $("scrub").value = waveT; $("scrub").setAttribute("aria-valuetext", `${r1(waveT)} milliseconds`);
+    const g = document.getElementById("wave");
+    if (!g) return;
+    g.innerHTML = waveT <= 0 ? "" : waveSources().map((s) => { const r = (waveT - s.wait) * K.C * G.s; return r <= 0 ? "" : `<circle cx="${f1(X(s.p.x))}" cy="${f1(Y(s.p.y))}" r="${f1(r)}" stroke="var(--${s.c})" stroke-width="3" stroke-opacity="${s.o.toFixed(2)}"/>`; }).join("");
+  }
+  function stopWave() { cancelAnimationFrame(playing); playing = 0; $("play").textContent = "Play"; }
+  $("play").addEventListener("click", () => {
+    if (playing) return stopWave();
+    if (waveT >= 32) waveT = 0;
+    $("play").textContent = "Pause";
+    let last = performance.now();
+    const tick = (now) => {
+      waveT = Math.min(32, waveT + Math.max(0, now - last) / 180); last = now; drawWave();
+      if (waveT >= 32) stopWave(); else playing = requestAnimationFrame(tick);
+    };
+    playing = requestAnimationFrame(tick);
+  });
+  $("scrub").addEventListener("input", (e) => { stopWave(); waveT = +e.target.value; drawWave(); });
+
+  /* ---------- view from the seat ---------- */
+  function drawSeatView() {
+    const cfg = an.cfg, R = cfg.room, p = setup.people[person], ms = setup.scores.list[person], W = 480, H = 300, focal = W / 2 / Math.tan((34 * Math.PI) / 180);
+    const view = $("seatView"), size = cfg.tv.size, cz = setup.centre / 12, scr = K.screenAt(cfg, setup.swivel), sb = K.barAt(cfg), hh = K.tvHeight(size) / 2;
+    const eye = { x: p.x, y: p.y, z: K.EAR };
+    let f = { x: scr.center.x - eye.x, y: scr.center.y - eye.y, z: cz - eye.z };
+    const fl = Math.hypot(f.x, f.y, f.z); f = { x: f.x / fl, y: f.y / fl, z: f.z / fl };
+    const rl = Math.hypot(f.x, f.y), r = { x: -f.y / rl, y: f.x / rl }; // points right, always level
+    // the camera's up direction, square to both
+    const ux = r.y * f.z, uy = -r.x * f.z, uz = r.x * f.y - r.y * f.x, sgn = uz < 0 ? -1 : 1;
+    const cam = (q) => { const d = { x: q.x - eye.x, y: q.y - eye.y, z: q.z - eye.z }; return { a: d.x * r.x + d.y * r.y, b: sgn * (d.x * ux + d.y * uy + d.z * uz), c: d.x * f.x + d.y * f.y + d.z * f.z }; };
+    const near = 0.15, proj = (q) => `${f1(clamp(W / 2 + (q.a / q.c) * focal, -4000, 4000))},${f1(clamp(H / 2 - (q.b / q.c) * focal, -4000, 4000))}`;
+    const poly = (pts, attrs) => {
+      const c = pts.map(cam), out = [];
+      c.forEach((q, i) => {
+        const n = c[(i + 1) % c.length];
+        if (q.c >= near) out.push(q);
+        if (q.c >= near !== n.c >= near) { const t = (near - q.c) / (n.c - q.c); out.push({ a: q.a + t * (n.a - q.a), b: q.b + t * (n.b - q.b), c: near }); }
+      });
+      return out.length > 2 ? `<polygon points="${out.map(proj).join(" ")}" ${attrs}/>` : "";
+    };
+    const P = (x, y, z) => ({ x, y, z }), D = R.depth, Wd = R.width, Z = R.height, edge = `stroke="var(--border)" stroke-width="0.8"`;
+    let s = `<defs><clipPath id="seatClip"><rect width="${W}" height="${H}" rx="6"/></clipPath></defs><g clip-path="url(#seatClip)"><rect width="${W}" height="${H}" fill="var(--wall-b)"/>`;
+    s += poly([P(0, 0, 0), P(Wd, 0, 0), P(Wd, D, 0), P(0, D, 0)], `fill="var(--floor)" ${edge}`) + poly([P(0, 0, Z), P(Wd, 0, Z), P(Wd, D, Z), P(0, D, Z)], `fill="var(--wall-b)" ${edge}`);
+    s += poly([P(0, 0, 0), P(0, D, 0), P(0, D, Z), P(0, 0, Z)], `fill="var(--wall-b)" ${edge}`) + poly([P(Wd, 0, 0), P(Wd, D, 0), P(Wd, D, Z), P(Wd, 0, Z)], `fill="var(--wall-b)" ${edge}`) + poly([P(0, 0, 0), P(Wd, 0, 0), P(Wd, 0, Z), P(0, 0, Z)], `fill="var(--wall-a)" ${edge}`);
+    for (const o of cfg.openings) {
+      const a = K.wallPoint(R, o.wall, o.pos - o.w / 2, 0), b = K.wallPoint(R, o.wall, o.pos + o.w / 2, 0), win = o.kind === "window", lo = win ? 2.5 : 0, hi = Math.min(Z, win ? 6.8 : 6.7);
+      const fill = win ? (o.cover === "blackout" ? "var(--item-3)" : o.cover === "blinds" ? "var(--item)" : "var(--glass)") : o.kind === "doorway" || o.open ? "var(--floor)" : "var(--item)";
+      s += poly([P(a.x, a.y, lo), P(b.x, b.y, lo), P(b.x, b.y, hi), P(a.x, a.y, hi)], `fill="${fill}" stroke="var(--border)" stroke-width="1.2"`);
+      if (o.kind === "double" && !o.open) s += poly([P(a.x, a.y, lo), P((a.x + b.x) / 2, (a.y + b.y) / 2, lo), P((a.x + b.x) / 2, (a.y + b.y) / 2, hi), P(a.x, a.y, hi)], `fill="none" stroke="var(--border)" stroke-width="1.2"`);
+    }
+    const block = (b, h, tint) => {
+      if (h <= 0) return poly([P(b.x0, b.y0, 0), P(b.x1, b.y0, 0), P(b.x1, b.y1, 0), P(b.x0, b.y1, 0)], `fill="var(--muted)" ${edge}`);
+      if (eye.x > b.x0 && eye.x < b.x1 && eye.y > b.y0 && eye.y < b.y1) return "";
+      const z = b.z || 0, side = (q, w, c) => poly([P(q.x, q.y, z), P(w.x, w.y, z), P(w.x, w.y, z + h), P(q.x, q.y, z + h)], `fill="${tint || c}" ${edge}`);
+      let t = "";
+      if (eye.y > b.y1) t += side({ x: b.x0, y: b.y1 }, { x: b.x1, y: b.y1 }, "var(--item-2)");
+      if (eye.y < b.y0) t += side({ x: b.x0, y: b.y0 }, { x: b.x1, y: b.y0 }, "var(--item-2)");
+      if (eye.x > b.x1) t += side({ x: b.x1, y: b.y0 }, { x: b.x1, y: b.y1 }, "var(--item-3)");
+      if (eye.x < b.x0) t += side({ x: b.x0, y: b.y0 }, { x: b.x0, y: b.y1 }, "var(--item-3)");
+      if (eye.z > z + h) t += poly([P(b.x0, b.y0, z + h), P(b.x1, b.y0, z + h), P(b.x1, b.y1, z + h), P(b.x0, b.y1, z + h)], `fill="${tint || "var(--item)"}" ${edge}`);
+      return t;
+    };
+    const items = cfg.items.map((i) => ({ b: K.itemBox(i), h: i.h, kind: i.kind, d: i.kind === "rug" ? 1e6 : i.kind === "console" ? 1e5 : dist(p, i) }));
+    K.sofaBoxes(cfg, setup.seat).slice(1).forEach((b) => items.push({ b, h: 1.4, d: dist(p, { x: (b.x0 + b.x1) / 2, y: (b.y0 + b.y1) / 2 }) }));
+    items.sort((a, b) => b.d - a.d);
+    s += items.filter((i) => i.d >= 1e5).map((i) => block(i.b, i.h)).join("");
+    // the screen, with a simple landscape
+    const Q = (a, b, k = 1) => { const t = (a - 0.5) * k; return P(scr.center.x + (scr.right.x - scr.left.x) * t, scr.center.y + (scr.right.y - scr.left.y) * t, cz + hh * 2 * (0.5 - b) * k); };
+    const paint = (list, fill, extra = "") => poly(list.map(([a, b]) => Q(a, b)), `fill="${fill}" ${extra}`), whole = [[0, 0], [1, 0], [1, 1], [0, 1]];
+    const sun = Array.from({ length: 20 }, (_, i) => [0.72 + 0.055 * Math.cos((i * Math.PI) / 10), 0.27 + 0.098 * Math.sin((i * Math.PI) / 10)]);
+    s += paint([[-0.012, -0.02], [1.012, -0.02], [1.012, 1.02], [-0.012, 1.02]], "#111") + paint(whole, "#8ec5e8") + paint(sun, "#fbe08a") + paint([[0, 0.62], [0.16, 0.36], [0.3, 0.56], [0.46, 0.3], [0.66, 0.58], [0.82, 0.44], [1, 0.6], [1, 0.75], [0, 0.75]], "#5f7fa3") +
+      paint([[0, 0.66], [0.25, 0.58], [0.5, 0.67], [0.78, 0.57], [1, 0.65], [1, 1], [0, 1]], "#4f8a58") + paint([[0.42, 0.7], [0.62, 0.7], [0.86, 1], [0.2, 1]], "#6db3d6");
+    const fade = (100 - ms.offScore) / 100;
+    if (fade > 0.005) s += paint(whole, "#8a8a8a", `fill-opacity="${(fade * 0.8).toFixed(2)}"`);
+    const bw = K.BARS[cfg.gear.bar].width / 24, bz = K.barHeightFor(size, setup.centre);
+    s += block({ x0: sb.x - bw, x1: sb.x + bw, y0: sb.y - 0.15, y1: sb.y + 0.2, z: bz - 0.12 }, 0.25, "var(--primary)");
+    s += items.filter((i) => i.d < 1e5).map((i) => block(i.b, i.h)).join("");
+    const im = K.score(cfg, an.ideal, an.ideal.seat), rad = Math.PI / 360, differs = Math.abs(im.angle - ms.angle) > 1;
+    if (differs) { const k = Math.tan(im.angle * rad) / Math.tan(ms.angle * rad); s += poly([Q(0, 0, k), Q(1, 0, k), Q(1, 1, k), Q(0, 1, k)], `fill="none" stroke="var(--fg)" stroke-width="2" stroke-dasharray="7 5"`); }
+    view.setAttribute("viewBox", `0 0 ${W} ${H}`); view.style.width = "100%"; view.innerHTML = s + "</g>";
+    $("seatH").textContent = `View from seat ${person + 1}`;
+    $("seatDesc").textContent = `The ${size}-inch screen fills ${Math.round(ms.angle)}° of your view from ${fmt(ms.distance)}, ${Math.round(ms.offAxis)}° off center.` + (ms.hidden > 0.02 ? ` ${upper(K.itemName(ms.hiddenBy))} hides ${Math.round(ms.hidden * 100)}% of it.` : "") + (differs ? ` The dashed outline is its size from the ideal seat, ${Math.round(im.angle)}°.` : "");
+  }
+
+  /* ---------- from the side ---------- */
+  function drawSide() {
+    const cfg = an.cfg, R = cfg.room, p = setup.people[person], ms = setup.scores.list[person], full = $("sideBox").clientWidth || 300, m = 6, s = Math.min((full - 2 * m) / R.depth, 300 / R.height), W = R.depth * s + 2 * m, H = R.height * s + 2 * m;
+    const A = (y) => m + y * s, B = (z) => H - m - z * s, scr = K.screenAt(cfg, setup.swivel), sb = K.barAt(cfg), cz = setup.centre / 12, hh = K.tvHeight(cfg.tv.size) / 2, bz = K.barHeightFor(cfg.tv.size, setup.centre), bar = K.BARS[cfg.gear.bar], flat = R.ceiling === "flat";
+    const ln = (y1, z1, y2, z2, a) => `<line x1="${f1(A(y1))}" y1="${f1(B(z1))}" x2="${f1(A(y2))}" y2="${f1(B(z2))}" ${a}/>`, bx = (y0, y1, z0, z1, a) => `<rect x="${f1(A(y0))}" y="${f1(B(z1))}" width="${f1((y1 - y0) * s)}" height="${f1((z1 - z0) * s)}" ${a}/>`;
+    let g = bx(0, R.depth, 0, R.height, `fill="var(--card)" stroke="var(--fg)" stroke-width="2"`);
+    const lane = [Math.min(p.x, cfg.tv.x) - 0.8, Math.max(p.x, cfg.tv.x) + 0.8];
+    for (const i of cfg.items) { const b = K.itemBox(i); if (i.h > 0 && b.x1 > lane[0] && b.x0 < lane[1] && b.y0 < p.y) g += bx(b.y0, b.y1, 0, i.h, `fill="var(--item)" stroke="var(--border)"`); }
+    g += `<polygon points="${f1(A(scr.center.y))},${f1(B(cz + hh))} ${f1(A(scr.center.y))},${f1(B(cz - hh))} ${f1(A(p.y))},${f1(B(K.EAR))}" fill="var(--picture)" fill-opacity="0.2" stroke="var(--picture)"/>`;
+    if (bar.fires) {
+      const t = (R.height - bz) / (2 * R.height - bz - K.EAR), hy = sb.y + t * (p.y - sb.y), a = `stroke="var(--height)" stroke-width="2" stroke-dasharray="7 4" stroke-opacity="${flat ? 1 : 0.3}"`;
+      g += ln(sb.y, bz, hy, R.height, a) + ln(hy, R.height, p.y, K.EAR, a);
+    }
+    g += ln(sb.y, bz, p.y, K.EAR, `stroke="var(--primary)" stroke-width="2"`);
+    if (cfg.gear.surr !== "none") for (const side of ["left", "right"]) { const q = setup[side]; g += ln(q.y, K.SPK_Z, p.y, K.EAR, `stroke="var(--surround)" stroke-width="2"`) + bx(q.y - 0.25, q.y + 0.25, K.SPK_Z - 0.4, K.SPK_Z + 0.4, `fill="var(--surround)"`); }
+    g += bx(scr.center.y - 0.1, scr.center.y + 0.1, cz - hh, cz + hh, `fill="var(--fg)"`) + bx(sb.y - 0.15, sb.y + 0.2, bz - 0.15, bz + 0.15, `fill="var(--primary)"`);
+    // seated person: head at eye height, back, seat, lower leg
+    const back = Math.min(R.depth, p.y + K.BACK), limb = `stroke="var(--fg)" stroke-width="${f1(Math.max(4, 0.42 * s))}" stroke-linecap="round" stroke-linejoin="round" fill="none"`;
+    g += bx(Math.max(0, back - an.cfg.sofa.d), back, 0.2, 1.35, `fill="var(--item-2)" stroke="var(--border)"`) + bx(back - 0.7, back, 1.35, 2.7, `fill="var(--item-2)" stroke="var(--border)"`);
+    g += `<polyline points="${f1(A(p.y + 0.25))},${f1(B(2.75))} ${f1(A(p.y + 0.35))},${f1(B(1.6))} ${f1(A(p.y - 1.2))},${f1(B(1.6))} ${f1(A(p.y - 1.35))},${f1(B(0.2))}" ${limb}/><circle cx="${f1(A(p.y + 0.15))}" cy="${f1(B(K.EAR))}" r="${f1(Math.max(5, 0.38 * s))}" fill="var(--fg)"/>`;
+    const e = $("side");
+    e.setAttribute("viewBox", `0 0 ${f1(W)} ${f1(H)}`); e.setAttribute("width", f1(W)); e.setAttribute("height", f1(H)); e.innerHTML = g;
+    const v = Math.round(ms.vertical);
+    $("sideDesc").textContent = `The screen center is ${v === 0 ? "level with your eyes" : `${Math.abs(v)}° ${v > 0 ? "above" : "below"} eye level`}.` + (ms.ceilingAngle !== null ? ` Height effects bounce off the ceiling and reach you from ${Math.round(ms.ceilingAngle)}° up${flat ? "" : ", weakened by this ceiling"}.` : "");
+  }
+
+  /* ---------- dragging ---------- */
+  const local = (e) => { const b = svg.getBoundingClientRect(); return { x: e.clientX - b.left, y: e.clientY - b.top }; };
+  const toRoom = (q) => ({ x: (q.x - G.x0) / G.s, y: (q.y - G.y0) / G.s });
+  // Finds what is under the pointer. Small things get a target at least 44 px across.
+  function pick(q, touch) {
+    const cfg = an.cfg, R = cfg.room, r = toRoom(q), HALF = 22, small = [], box = (b) => ({ x0: X(b.x0), x1: X(b.x1), y0: Y(b.y0), y1: Y(b.y1) });
+    const gapTo = (b) => Math.hypot(Math.max(b.x0 - q.x, 0, q.x - b.x1), Math.max(b.y0 - q.y, 0, q.y - b.y1)), inside = (b) => q.x >= b.x0 && q.x <= b.x1 && q.y >= b.y0 && q.y <= b.y1;
+    const point = (what, p) => { const dx = Math.abs(q.x - X(p.x)), dy = Math.abs(q.y - Y(p.y)); if (dx <= HALF && dy <= HALF) small.push({ what, d: Math.hypot(dx, dy) }); };
+    setup.people.forEach((p, i) => point({ type: "person", i }, p));
+    if (cfg.gear.surr !== "none") { point({ type: "left" }, setup.left); point({ type: "right" }, setup.right); }
+    setup.subs.forEach((p, i) => point({ type: "sub", i }, p));
+    if (small.length) return small.sort((a, b) => a.d - b.d)[0].what;
+    const items = cfg.items.map((i) => ({ what: { type: "item", id: i.id }, b: box(K.itemBox(i)), area: i.kind === "rug" ? 1e9 : i.w * i.d }));
+    const chosen = sel && sel.type === "item" && items.find((i) => i.what.id === sel.id);
+    if (chosen && inside(chosen.b)) return chosen.what;
+    const strip = (b) => { const mx = Math.max(0, HALF - (b.x1 - b.x0) / 2), my = Math.max(0, HALF - (b.y1 - b.y0) / 2); return { x0: b.x0 - mx, x1: b.x1 + mx, y0: b.y0 - my, y1: b.y1 + my }; };
+    const walls = cfg.openings.map((o) => ({ what: { type: "opening", id: o.id }, b: strip(box(K.wallBox(R, o.wall, o.pos - o.w / 2, o.pos + o.w / 2, 0, 0))) })), scr = K.screenAt(cfg, setup.swivel);
+    const tv = box({ x0: Math.min(scr.left.x, scr.right.x), x1: Math.max(scr.left.x, scr.right.x), y0: Math.min(scr.left.y, scr.right.y), y1: Math.max(scr.left.y, scr.right.y, K.barAt(cfg).y + 0.4) });
+    tv.y0 -= 5; tv.y1 += 2; // the screen is drawn as a thick line
+    if (inside(tv)) return { type: "tv" };
+    const exact = items.filter((i) => inside(i.b)).sort((a, b) => a.area - b.area)[0], wall = walls.filter((o) => inside(o.b)).sort((a, b) => gapTo(a.b) - gapTo(b.b))[0];
+    const nearWall = Math.min(r.x, r.y, R.width - r.x, R.depth - r.y) * G.s < 9;
+    if (wall && (nearWall || !exact)) return wall.what;
+    if (touch && inside(strip(tv)) && (!exact || an.cfg.items.find((i) => i.id === exact.what.id).kind === "console")) return { type: "tv" };
+    if (exact && exact.area < 1e9) return exact.what;
+    if (K.sofaBoxes(cfg, setup.seat).some((b) => inside(box(b)))) return { type: "sofa" };
+    if (inside(strip(tv))) return { type: "tv" };
+    const wide = items.filter((i) => i.area < 1e9 && inside(strip(i.b))).sort((a, b) => gapTo(a.b) - gapTo(b.b))[0];
+    return wide ? wide.what : exact ? exact.what : null;
+  }
+  const where = (w) => {
+    if (w.type === "person") return setup.people[w.i];
+    if (w.type === "sofa") return setup.seat;
+    if (w.type === "tv") return { x: an.cfg.tv.x, y: 0 };
+    if (w.type === "item") return an.cfg.items.find((i) => i.id === w.id);
+    if (w.type === "opening") { const o = an.cfg.openings.find((q) => q.id === w.id); return K.wallPoint(an.cfg.room, o.wall, o.pos, 0); }
+    return speakerAt(w);
+  };
+  function choose(w) {
+    if (w.type === "person") { person = w.i; queueSave(); } else sel = { ...w };
+    render();
+  }
+  svg.addEventListener("touchstart", (e) => { if (e.touches.length === 1 && e.cancelable && pick(local(e.touches[0]), true)) e.preventDefault(); }, { passive: false });
+  svg.addEventListener("pointerdown", (e) => {
+    if (e.button || drag || !e.isPrimary) return;
+    const q = local(e), what = pick(q, e.pointerType !== "mouse");
+    if (!what) return;
+    const p = where(what), r = toRoom(q);
+    drag = { what, id: e.pointerId, start: q, grab: { x: p.x - r.x, y: p.y - r.y }, on: false, undo: null, at: q, top: svg.getBoundingClientRect().top };
+    svg.setPointerCapture(e.pointerId);
+    if (e.pointerType === "mouse") e.preventDefault();
+  });
+  svg.addEventListener("pointermove", (e) => {
+    if (!drag) { if (e.pointerType === "mouse") svg.style.cursor = pick(local(e)) ? "grab" : ""; return; }
+    if (e.pointerId !== drag.id) return;
+    drag.at = local(e);
+    if (!drag.on) {
+      if (Math.hypot(drag.at.x - drag.start.x, drag.at.y - drag.start.y) < 4) return;
+      drag.on = true; svg.style.cursor = "grabbing";
+      drag.undo = { state: picture(), count: history.length, key: lastKey, view };
+      if (drag.what.type === "person") person = drag.what.i; else sel = { ...drag.what };
+      frozen = { ideal: an.ideal, subs: an.rec.subs };
+      if (["left", "right", "sub"].includes(drag.what.type)) placeAll();
+      if (drag.what.type === "sofa" && !layout().seat) layout().seat = { ...an.user.seat };
+    }
+    if (!drag.frame) drag.frame = requestAnimationFrame(() => { if (drag) { drag.frame = 0; dragTo(); } });
+  });
+  function dragTo() {
+    const cfg = an.cfg, R = cfg.room, w = drag.what, r = toRoom(drag.at), to = { x: snap(r.x + drag.grab.x), y: snap(r.y + drag.grab.y) };
+    const key = w.type === "person" ? "person" : w.type === "sofa" ? "sofa" : w.type === "tv" ? "tv" : "thing:" + w.type + (w.id || w.i || "");
+    commit(key, () => {
+      if (w.type === "person") movePerson(to);
+      else if (w.type === "sofa") layout().seat = K.fitSeat(cfg, to);
+      else if (w.type === "tv") { const half = K.tvWidth(cfg.tv.size) / 2 + 0.1; layout().tvOffset = clamp(to.x, half, R.width - half) - R.width / 2; }
+      else if (w.type === "item") {
+        const i = itemById(w.id), f = K.fitItem(R, i), stick = (v, half, len) => (v - half < 0.25 ? half : len - v - half < 0.25 ? len - half : v);
+        i.x = stick(to.x, f.w / 2, R.width); i.y = stick(to.y, f.d / 2, R.depth);
+      } else if (w.type === "opening") {
+        const o = openingById(w.id), q = { x: clamp(r.x, 0, R.width), y: clamp(r.y, 0, R.depth) }, away = { left: q.x, right: R.width - q.x, front: q.y, back: R.depth - q.y };
+        const best = Object.keys(away).reduce((a, b) => (away[b] < away[a] ? b : a));
+        if (best !== o.wall && away[best] < away[o.wall] - 1) { o.wall = best; drag.grab = { x: 0, y: 0 }; }
+        const along = ["front", "back"].includes(o.wall) ? r.x + drag.grab.x : r.y + drag.grab.y;
+        o.pos = K.fitOpening(R, { ...o, pos: snap(along) }).pos;
+      } else {
+        const q = K.fitSpeaker(R, to), pl = layout().placed;
+        if (w.type === "sub") pl.subs[w.i] = q; else pl[w.type] = q;
+      }
+    }, { live: true });
+  }
+  function endDrag(cancel) {
+    const d = drag;
+    if (!d) return;
+    if (d.frame) cancelAnimationFrame(d.frame);
+    if (d.on && !cancel) dragTo();
+    drag = null; frozen = null; svg.style.cursor = "";
+    if (!d.on) { if (!cancel) choose(d.what); return; }
+    if (cancel) {
+      const s = JSON.parse(d.undo.state);
+      state.shared = s.shared; state.layouts = s.layouts; history.length = Math.min(history.length, d.undo.count); lastKey = d.undo.key; view = d.undo.view; riders = null;
+    }
+    refresh(0); save();
+  }
+  svg.addEventListener("pointerup", (e) => { if (drag && e.pointerId === drag.id) { drag.at = local(e); endDrag(false); } });
+  svg.addEventListener("pointercancel", (e) => { if (drag && e.pointerId === drag.id) endDrag(true); });
+  addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && drag) endDrag(true);
+    if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === "z" && !drag && !/^(text|number)$/.test(e.target.type || "")) { e.preventDefault(); undo(); }
+  });
+
+  /* ---------- buttons ---------- */
+  function apply(a, title) {
+    commit(null, () => {
+      const l = layout(), s = shared();
+      if (a.type === "tv") { s.tv.size = a.size; s.tv.centre = a.centre; }
+      if (a.type === "screen") s.tv.type = a.screen;
+      if (a.type === "height") s.tv.centre = a.centre;
+      if (a.type === "gear") s.gear = { ...a.gear };
+      if (a.type === "opening") Object.assign(openingById(a.id), a.change);
+      if (a.type === "sofa") {
+        l.seat = { ...a.seat }; l.moved = []; l.placed = null;
+        l.items.forEach((i) => { if (i.kind === "coffee") { const f = K.fitItem(s.room, i); i.x = clamp(f.x + a.shift.x, f.w / 2, s.room.width - f.w / 2); i.y = clamp(f.y + a.shift.y, f.d / 2, s.room.depth - f.d / 2); } });
+      }
+      if (a.type === "speakers") {
+        const xy = (p) => ({ x: p.x, y: p.y });
+        l.placed = { left: xy(a.left || an.user.left), right: xy(a.right || an.user.right), subs: a.subs ? a.subs.map(xy) : l.placed ? l.placed.subs : null };
+        view = "user";
+      }
+    }, { say: `Applied: ${title}.` });
+  }
+  const newId = () => "n" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  const actions = {
+    undo, view: (v) => { view = v; refresh(0); }, person: (v) => { person = +v; render(); queueSave(); }, select: (v, b) => { const t = things()[[...$("chips").children].indexOf(b)]; sel = sameThing(t, sel) ? null : t; render(); },
+    toggle: (v) => { state.ui[v] = !state.ui[v]; render(); queueSave(); },
+    layout: (v) => { state.ui.active = v; lastKey = null; riders = null; view = "user"; sel = null; refresh(0); queueSave(); tell(`Showing ${K.LAYOUTS[v]}.`); },
+    back: () => commit(null, () => { layout().seat = { x: an.user.seat.x, y: K.maxSeatY(an.cfg) }; }),
+    toIdeal: () => commit(null, () => { layout().seat = { ...an.ideal.seat }; layout().moved = []; }),
+    reset: () => commit(null, () => {
+      const s = shared(), f = fresh();
+      state.layouts[state.ui.active] = f.layouts[state.ui.active];
+      s.room.width = f.shared.room.width; s.room.depth = f.shared.room.depth; s.tv.size = f.shared.tv.size; s.openings = f.shared.openings; s.people = f.shared.people; sel = null;
+    }, { say: "Layout reset. Room size, TV size, openings and people were reset for both layouts." }),
+    clear: () => commit(null, () => { layout().items = []; shared().openings = []; sel = null; }, { say: "Furniture cleared here. Doors and windows were cleared for both layouts." }),
+    unplace: () => { commit(null, () => { layout().placed = null; }, { say: "All speakers are in their recommended spots." }); if ($("unplace").hidden) $("panelH").focus({ preventScroll: true }); },
+    replace: () => { save(true); renderStore(); if (store === "ok") tell("Saved room replaced."); },
+    addItem: () => {
+      const kind = $("newItem").value, k = K.KINDS[kind], id = newId(), it = { id, kind, name: k.name, x: 0, y: 0, w: k.w, d: k.d, h: k.h };
+      const f = K.fitItem(an.cfg.room, it), at = K.findSpace(an.cfg, setup.seat, setup, f);
+      commit(null, () => { layout().items.push({ ...it, x: at.x, y: at.y }); sel = { type: "item", id }; }, { say: at.clear ? `${k.name} added.` : `${k.name} added, but there is no clear floor space for it.` });
+    },
+    addOpening: () => {
+      const kind = $("newOpening").value, k = K.OPENINGS[kind], id = newId(), o = { id, kind, wall: "back", pos: 0, w: k.w, hinge: "start", swing: "in", open: kind === "doorway", cover: "bare" };
+      Object.assign(o, K.findWall(an.cfg, setup.seat, o));
+      commit(null, () => { shared().openings.push(o); sel = { type: "opening", id }; }, { say: `${k.name} added on the ${K.wallName(o.wall)}.` });
+    },
+    turn: () => commit("thing:item" + sel.id, () => { const i = itemById(sel.id), f = K.fitItem(an.cfg.room, i); i.w = f.d; i.d = f.w; }, { turned: sel.id }),
+    copy: () => {
+      const src = K.fitItem(an.cfg.room, itemById(sel.id)), id = newId(), at = K.findSpace(an.cfg, setup.seat, setup, src);
+      commit(null, () => { layout().items.push({ ...clone(itemById(sel.id)), id, x: at.x, y: at.y }); sel = { type: "item", id }; }, { say: `${nameOf(sel)} copied.` });
+    },
+    remove: () => {
+      const s = sel, name = nameOf(s);
+      commit(null, () => { if (s.type === "item") layout().items = layout().items.filter((i) => i.id !== s.id); else shared().openings = shared().openings.filter((o) => o.id !== s.id); sel = null; }, { say: `${name} removed.` });
+      $("panelH").focus({ preventScroll: true });
+    },
+    try: (v) => { const r = recs[+v]; apply(r.apply, r.title); },
+    use: (v) => { const r = swapRows[+v]; apply(r.apply, r.name); },
+  };
+  document.addEventListener("click", (e) => { const b = e.target.closest("[data-act]"); if (b && !b.disabled) actions[b.dataset.act](b.dataset.v, b); });
+
+  /* ---------- start ---------- */
+  load();
+  buildSettings();
+  if (matchMedia("(min-width: 900px)").matches) document.querySelectorAll("[data-group]").forEach((d) => { d.open = true; });
+  renderStore();
+  refresh(0);
+  let width = innerWidth;
+  addEventListener("resize", () => { if (innerWidth !== width) { width = innerWidth; if (!drag) render(); } });
+  addEventListener("pagehide", () => save());
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") save(); });
+  addEventListener("storage", onStorage);
+})();
+</script>
+</body>
+</html>
