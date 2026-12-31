@@ -204,15 +204,15 @@ tr[data-on="1"] th { font-weight: 700; }
       <ul>
         <li>Scores are planning estimates. The product ratings for bass, wrap-around sound and height, and how far off-aim a Play:1 can be, are estimates and not Sonos measurements.</li>
         <li>The screen should fill 40° of your view for movies and games (THX), 36° for a bit of everything, and 30° for TV and sports (the common SMPTE reference).</li>
-        <li>Surrounds aim for 110° to 120° round from the screen. Height effects aim for 30° to 55° up.</li>
-        <li>The picture score weighs size at 55%, colour from your angle at 30% and neck comfort at 15%, then averages that with the weakest of the three. A daylight reflection across the whole screen takes off 20 points. Every 1% of the screen that furniture hides takes off 1 point.</li>
+        <li>Surrounds aim for 110° to 120° around from the screen. Height effects aim for 30° to 55° up.</li>
+        <li>The picture score weighs size at 55%, color from your angle at 30% and neck comfort at 15%, then averages that with the weakest of the three. A daylight reflection across the whole screen takes off 20 points. Every 1% of the screen that furniture hides takes off 1 point.</li>
         <li>The sound score is 30% voices, 30% surround, 25% bass and 15% overhead effects. The overall score is the average of picture and sound.</li>
-        <li>Voices lose 1.4 points for each degree past 12° off centre, and 20 points when furniture blocks the soundbar. Side-firing soundbars also lose points when one wall is much closer than the other, or when a wall bounce is lost through a door, softened by curtains or scattered by furniture.</li>
+        <li>Voices lose 1.4 points for each degree past 12° off center, and 20 points when furniture blocks the soundbar. Side-firing soundbars also lose points when one wall is much closer than the other, or when a wall bounce is lost through a door, softened by curtains or scattered by furniture.</li>
         <li>Surround loses 1.5 points for each degree a speaker sits outside 100° to 135°, 6 points for each decibel of imbalance past 1 dB, and 15 points for each speaker that furniture blocks.</li>
         <li>Overhead effects lose 2 points for each degree outside 30° to 55°. Ceilings under 7½ ft or over 12 ft weaken them, and a sloped or tiled ceiling keeps about a third.</li>
         <li>Bass loses 11 points for each decibel of unevenness past 3 dB, then is scaled by what the sub or soundbar can produce.</li>
         <li>Reflections assume daylight and windows level with the screen.</li>
-        <li>Bass is modelled for an empty rectangular room. Furniture, openings and Trueplay all change it, so treat it as a guide to placement.</li>
+        <li>Bass is modeled for an empty rectangular room. Furniture, openings and Trueplay all change it, so treat it as a guide to placement.</li>
         <li>Your own speakers are scored as if the Sonos app is set for your seat.</li>
         <li>Recommendations ignore price.</li>
         <li>85 and up is Great, 70 and up is Good, 50 and up is Fair, and anything lower is Poor.</li>
@@ -663,7 +663,7 @@ const Core = (() => {
     return { list, picture: mean(list, (s) => s.picture), sound: mean(list, (s) => s.sound), overall: mean(list, (s) => s.overall) };
   }
   const PARTS = [
-    ["size", "Picture size"], ["offScore", "Colour from this angle"], ["tilt", "Neck comfort"], ["view", "Clear view"], ["glare", "No reflections"],
+    ["size", "Picture size"], ["offScore", "Color from this angle"], ["tilt", "Neck comfort"], ["view", "Clear view"], ["glare", "No reflections"],
     ["dialogue", "Voices"], ["surround", "Surround"], ["overhead", "Overhead effects"], ["bass", "Bass"],
   ];
   const weakest = (s) => PARTS.reduce((a, b) => (s[b[0]] < s[a[0]] ? b : a));
@@ -800,7 +800,7 @@ const Core = (() => {
     s.scores = scoreSetup(cfg, s);
     return s;
   }
-  function analyse(cfg, frozenIdeal, holdSubs) {
+  function analyze(cfg, frozenIdeal, holdSubs) {
     const ideal = frozenIdeal || findIdeal(cfg), rec = recommendedSetup(cfg, ideal, holdSubs), user = userSetup(cfg, ideal, rec);
     return { cfg, ideal, rec, user, moved: rec !== ideal };
   }
@@ -854,9 +854,9 @@ const Core = (() => {
     const n = (v, d = 0) => Math.abs(v).toFixed(d);
     if (s.angle < im.angle - 3) add("Smaller picture", `Your ${cfg.tv.size}-inch looks like ${an(Math.round(sizeFor(dist(ideal.seat, scr.center), s.angle)))}-inch would from the ideal seat.`);
     if (s.angle > USES[cfg.use].target + 5) add("Very large picture", `The screen fills ${n(s.angle)}°, so your eyes move more to follow the action.`);
-    if (s.offAxis > type.full) add("Faded picture", `You sit ${n(s.offAxis)}° off centre, where this screen loses colour and contrast.`);
-    if (Math.abs(s.vertical) > 15) add("Neck strain", `The screen centre is ${n(s.vertical)}° ${s.vertical > 0 ? "above" : "below"} eye level.`);
-    if (s.dialogueAngle > 20) add("Off-centre sound stage", `Voices come from ${n(s.dialogueAngle)}° to your ${s.dialogueSide}.`);
+    if (s.offAxis > type.full) add("Faded picture", `You sit ${n(s.offAxis)}° off center, where this screen loses color and contrast.`);
+    if (Math.abs(s.vertical) > 15) add("Neck strain", `The screen center is ${n(s.vertical)}° ${s.vertical > 0 ? "above" : "below"} eye level.`);
+    if (s.dialogueAngle > 20) add("Off-center sound stage", `Voices come from ${n(s.dialogueAngle)}° to your ${s.dialogueSide}.`);
     if (s.hidden > 0.02) add("Blocked view", `${cap(itemName(s.hiddenBy))} hides ${Math.round(s.hidden * 100)}% of the screen.`);
     if (s.reflection.light > 0.03) add("Daylight reflection", `The window on the ${wallName(s.reflection.window.wall)} shows in ${Math.round(windowLight(cfg, scr, p, s.reflection.window) * 100)}% of the screen. Blackout curtains fix it.`);
     for (const o of cfg.openings) if (o.kind === "window" && o.wall === "front" && o.cover === "bare") { add("Daylight in your eyes", "The bare window on the TV wall faces you while you watch."); break; }
@@ -869,8 +869,8 @@ const Core = (() => {
     for (const b of s.surroundBlocked) add("Muffled surround", `${cap(itemName(b.item))} stands in front of the ${b.side} surround, costing 15 points.`);
     if (cfg.gear.surr !== "none") {
       const lo = Math.min(s.leftAngle, s.rightAngle), hi = Math.max(s.leftAngle, s.rightAngle);
-      if (lo < 90) add("Effects come from ahead of you", `The ${s.leftAngle < s.rightAngle ? "left" : "right"} surround is only ${n(lo)}° round from the screen. Aim for 110° to 120°.`);
-      else if (hi > 145) add("Surround behind you", `The ${s.leftAngle > s.rightAngle ? "left" : "right"} surround is ${n(hi)}° round, ${hi > 180 ? "past straight behind you" : "almost straight behind you"}.`);
+      if (lo < 90) add("Effects come from ahead of you", `The ${s.leftAngle < s.rightAngle ? "left" : "right"} surround is only ${n(lo)}° around from the screen. Aim for 110° to 120°.`);
+      else if (hi > 145) add("Surround behind you", `The ${s.leftAngle > s.rightAngle ? "left" : "right"} surround is ${n(hi)}° around, ${hi > 180 ? "past straight behind you" : "almost straight behind you"}.`);
       if (Math.abs(s.louder) > 3) add("Lopsided surround", `The ${s.louder > 0 ? "left" : "right"} surround sounds ${n(s.louder, 1)} dB louder than the other.`);
       if (s.dull > 4) add("Duller surround effects", `You sit outside the Play:1’s main beam, costing about ${Math.round(s.dull)} points of surround.`);
       if (Math.abs(s.timing) > 3) add("Surround timing", `Surround sound arrives ${n(s.timing)} ms ${s.timing > 0 ? "late" : "early"} here.`);
@@ -907,8 +907,8 @@ const Core = (() => {
     if (!moved) {
       const list = [
         `Sit with your eyes ${fmt(dist(ideal.seat, screenAt(cfg, 0).center))} from the screen, ${fmt(ideal.seat.y)} from the TV wall.`,
-        `Hang the TV with its centre ${cfg.tv.centre} in from the floor.`,
-        `Centre the ${BARS[g.bar].name} under the TV with a 4 in gap, out in the open and not in a cabinet.`,
+        `Hang the TV with its center ${cfg.tv.centre} in from the floor.`,
+        `Center the ${BARS[g.bar].name} under the TV with a 4 in gap, out in the open and not in a cabinet.`,
       ];
       if (g.surr !== "none") {
         list.push(`Left surround: ${surroundPlace(R, ideal.left, "left")}.`, `Right surround: ${surroundPlace(R, ideal.right, "right")}.`);
@@ -924,7 +924,7 @@ const Core = (() => {
     else for (const m of moves) list.push(`Move the ${m.what} ${fmt(m.d)}, from ${m.from} to ${m.to}.`);
     if (!leave && moves.some((m) => m.kind === "surround")) list.push(`${aim} Keep them at about ear height with 8 in clear around them.`);
     if (rec.swivel) list.push(`Turn the TV ${Math.abs(rec.swivel)}° toward the ${rec.swivel > 0 ? "right" : "left"} wall.`);
-    if (rec.centre < cfg.tv.centre) list.push(`Lower the TV so its centre is ${rec.centre} in from the floor, down from ${cfg.tv.centre} in.`);
+    if (rec.centre < cfg.tv.centre) list.push(`Lower the TV so its center is ${rec.centre} in from the floor, down from ${cfg.tv.centre} in.`);
     if (g.surr !== "none") {
       const at = leave ? user : rec, d = (dist(rec.seat, at.left) + dist(rec.seat, at.right)) / 2;
       list.push(`In the Sonos app, set the surround distance to about ${Math.round(d)} ft, then rerun Trueplay.`);
@@ -979,7 +979,7 @@ const Core = (() => {
       const short = wide < target - 0.5 ? ` Even that fills ${Math.round(wide)}°, short of the ${target}° target.` : "";
       if (pick.size !== cfg.tv.size && gain.picture >= 3) {
         bigger = pick.size > cfg.tv.size;
-        const raise = pick.cfg.tv.centre > cfg.tv.centre ? ` Raise its centre to ${pick.cfg.tv.centre} in so the soundbar still fits.` : "";
+        const raise = pick.cfg.tv.centre > cfg.tv.centre ? ` Raise its center to ${pick.cfg.tv.centre} in so the soundbar still fits.` : "";
         add("Buy", `${pick.size}-inch TV`, `Your ${cfg.tv.size}-inch fills ${Math.round(now)}° of your view and the target is ${target}°.${raise}${short}`, gain, { type: "tv", size: pick.size, centre: pick.cfg.tv.centre });
       } else {
         const tail = pick.size > cfg.tv.size && wide < target - 0.5 ? short : "";
@@ -995,7 +995,7 @@ const Core = (() => {
     if (tried.length) {
       const top = Math.max(...tried.map((t) => t.scores.picture)), pick = tried.find((t) => t.scores.picture >= top - 2), gain = gainOf(pick.scores);
       const off = Math.max(...base.list.map((s) => s.offAxis));
-      if (gain.picture >= 3) add("Buy", pick.type === "oled" ? "OLED screen" : "Wide-angle LED screen", `Someone sits ${Math.round(off)}° off centre, and your screen starts to fade at ${SCREENS[cfg.tv.type].full}°.`, { picture: gain.picture, sound: 0 }, { type: "screen", screen: pick.type });
+      if (gain.picture >= 3) add("Buy", pick.type === "oled" ? "OLED screen" : "Wide-angle LED screen", `Someone sits ${Math.round(off)}° off center, and your screen starts to fade at ${SCREENS[cfg.tv.type].full}°.`, { picture: gain.picture, sound: 0 }, { type: "screen", screen: pick.type });
     }
 
     // TV height and turn
@@ -1005,7 +1005,7 @@ const Core = (() => {
     }
     if (rec.centre < cfg.tv.centre) {
       const g = gainOf(rescored(cfg, user, { centre: rec.centre }).scores);
-      if (g.picture >= 1) add("Move", `Lower the TV centre to ${rec.centre} in`, `At ${cfg.tv.centre} in, the screen centre is ${Math.round(mean(base.list, (s) => s.vertical))}° above eye level.`, g, { type: "height", centre: rec.centre });
+      if (g.picture >= 1) add("Move", `Lower the TV center to ${rec.centre} in`, `At ${cfg.tv.centre} in, the screen center is ${Math.round(mean(base.list, (s) => s.vertical))}° above eye level.`, g, { type: "height", centre: rec.centre });
     }
 
     // Sofa
@@ -1043,7 +1043,7 @@ const Core = (() => {
       const mid = (side) => Math.round(surroundAngle(user.seat, screenAt(cfg, 0).center, user[side], side));
       if (both && both.sound >= 1 && both.sound > Math.max(0, best.gain.sound) / 0.6) {
         const [a, b] = try1.map((t) => fmt(t.d)), how = a === b ? `Move both surrounds ${a}` : `Move the left surround ${a} and the right one ${b}`;
-        add("Move", how, `They sit ${mid("left")}° and ${mid("right")}° round from the screen, and matched spots near 115° suit this sofa better. Left: ${surroundPlace(cfg.room, rec.left, "left")}. Right: ${surroundPlace(cfg.room, rec.right, "right")}.${notes(["left", "right"])}`, { picture: 0, sound: both.sound }, { type: "speakers", left: rec.left, right: rec.right });
+        add("Move", how, `They sit ${mid("left")}° and ${mid("right")}° around from the screen, and matched spots near 115° suit this sofa better. Left: ${surroundPlace(cfg.room, rec.left, "left")}. Right: ${surroundPlace(cfg.room, rec.right, "right")}.${notes(["left", "right"])}`, { picture: 0, sound: both.sound }, { type: "speakers", left: rec.left, right: rec.right });
       } else if (best && best.gain.sound >= 0.5) {
         const side = best.side, other = side === "left" ? "right" : "left";
         const dNow = dist(user.seat, user[side]), dOther = dist(user.seat, user[other]);
@@ -1332,7 +1332,7 @@ const Core = (() => {
   return {
     TV_SIZES, SCREENS, USES, BARS, SURROUNDS, SUBS, KINDS, OPENINGS, COVERS, WALLS, LAYOUTS, LIMITS, PARTS, EAR, C, BACK, SPK_Z,
     blockedPair, clamp, dist, fmt, label, mean, tvWidth, tvHeight, sizeFor, barHeightFor, wallLength, fitItem, fitOpening, makeCfg, tvXFor, minSeatY, maxSeatY, fitSeat, sofaBoxes, peopleAt, fitPerson,
-    screenAt, barAt, itemBox, blocker, bounces, overlap, leaves, wallPoint, wallBox, bassModel, score, scoreSetup, weakest, placeSurrounds, placeSubs, findIdeal, analyse, fitSpeaker,
+    screenAt, barAt, itemBox, blocker, bounces, overlap, leaves, wallPoint, wallBox, bassModel, score, scoreSetup, weakest, placeSurrounds, placeSubs, findIdeal, analyze, fitSpeaker,
     effects, steps, recommend, swaps, fitWarnings, findSpace, findWall, clearances, heat, subPlace, surroundPlace, itemName, openingName, wallName, gearName, centreForSize, cap, points,
     startShared, startLayout, validate, merge,
   };
@@ -1523,7 +1523,7 @@ const Core = (() => {
     mount($("setTv"), [
       selectField({ label: "TV size", key: "set:size", get: () => cfgNow().tv.size, set: (v) => { S().tv.size = +v; }, options: () => K.TV_SIZES.map((s) => { const off = K.tvWidth(s) > S().room.width - 1; return [s, `${s} in${off ? " (too wide for this room)" : ""}`, off]; }) }),
       selectField({ label: "Screen type", key: "set:type", options: () => names(K.SCREENS), get: () => S().tv.type, set: (v) => { S().tv.type = v; } }),
-      num("Screen centre height", "in", K.LIMITS.centre, 1, () => S().tv, "centre", { text: (v) => fmt(v / 12) }),
+      num("Screen center height", "in", K.LIMITS.centre, 1, () => S().tv, "centre", { text: (v) => fmt(v / 12) }),
       tvField(),
       num("Screen distance out from wall", "in", K.LIMITS.tvOut, 0.5, layout, "tvOut"),
       selectField({ label: "Mostly for", key: "set:use", options: () => names(K.USES), get: () => S().use, set: (v) => { S().use = v; } }),
@@ -1557,12 +1557,12 @@ const Core = (() => {
   }
   function tvField() {
     const half = () => K.tvWidth(cfgNow().tv.size) / 2 + 0.1;
-    return numberField({ label: "TV centre from left wall", unit: "ft", step: 0.1, fine: 0.01, key: "tv", range: () => [half(), shared().room.width - half()], get: () => cfgNow().tv.x, set: (x) => { layout().tvOffset = x - shared().room.width / 2; } });
+    return numberField({ label: "TV center from left wall", unit: "ft", step: 0.1, fine: 0.01, key: "tv", range: () => [half(), shared().room.width - half()], get: () => cfgNow().tv.x, set: (x) => { layout().tvOffset = x - shared().room.width / 2; } });
   }
   const screenDist = (p) => dist(p, K.screenAt(an.cfg, 0).center);
   function offCentre(x) {
     const d = x - an.cfg.tv.x;
-    return Math.abs(d) < INCH / 2 ? "in line with the TV" : `${fmt(Math.abs(d))} ${d < 0 ? "left" : "right"} of the TV centre`;
+    return Math.abs(d) < INCH / 2 ? "in line with the TV" : `${fmt(Math.abs(d))} ${d < 0 ? "left" : "right"} of the TV center`;
   }
   function movePerson(p) {
     const l = layout();
@@ -1596,7 +1596,7 @@ const Core = (() => {
         selectField({ label: "L-shape", key: "sofa", options: () => [["none", "Straight"], ["left", "Short side on the left"], ["right", "Short side on the right"]], get: () => so().shape, set: (v) => { so().shape = v; } }),
         pos("Eyes from the TV wall", () => [K.minSeatY(an.cfg), K.maxSeatY(an.cfg)], () => user().y, (y) => { layout().seat = { x: user().x, y }; }),
         pos("Main seat from the left wall", () => [1, R().width - 1], () => user().x, (x) => { layout().seat = { x, y: user().y }; }),
-        pos("Seats to sofa centre", () => K.LIMITS.dx, () => so().dx, (v) => { so().dx = v; }),
+        pos("Seats to sofa center", () => K.LIMITS.dx, () => so().dx, (v) => { so().dx = v; }),
       ];
       if (so().shape !== "none") out.splice(3, 0, numberField({ label: "Short side length", unit: "ft", step: 0.1, key: "sofa", range: () => K.LIMITS.shortL, get: () => so().sl, set: (v) => { so().sl = v; } }));
       return out;
@@ -1614,15 +1614,15 @@ const Core = (() => {
       const size = (label, k, max) => numberField({ label, unit: "ft", step: 0.1, key, range: () => [k === "h" ? 0 : K.LIMITS.itemSize[0], max()], get: () => f()[k], set: (v) => { it()[k] = v; } });
       return [
         textField({ label: "Name", key, get: () => it().name, set: (v) => { it().name = v; } }),
-        pos("Centre from the left wall", () => [f().w / 2, R().width - f().w / 2], () => f().x, (v) => { it().x = v; }),
-        pos("Centre from the TV wall", () => [f().d / 2, R().depth - f().d / 2], () => f().y, (v) => { it().y = v; }),
+        pos("Center from the left wall", () => [f().w / 2, R().width - f().w / 2], () => f().x, (v) => { it().x = v; }),
+        pos("Center from the TV wall", () => [f().d / 2, R().depth - f().d / 2], () => f().y, (v) => { it().y = v; }),
         size("Width, left to right", "w", () => R().width), size("Depth, front to back", "d", () => R().depth), size("Height", "h", () => R().height),
       ];
     }
     const id = sel.id, it = () => openingById(id) || { wall: "back", kind: "window", pos: 1, w: 1 }, f = () => K.fitOpening(R(), it()), len = () => K.wallLength(R(), it().wall), set = (k) => (v) => { it()[k] = v; };
     const out = [
       selectField({ label: "Wall", key, options: () => names(K.WALLS), get: () => it().wall, set: set("wall") }),
-      pos("Centre along the wall", () => [f().w / 2, len() - f().w / 2], () => f().pos, set("pos")),
+      pos("Center along the wall", () => [f().w / 2, len() - f().w / 2], () => f().pos, set("pos")),
       numberField({ label: "Width", unit: "ft", step: 0.1, key, range: () => [1, len()], get: () => f().w, set: set("w") }),
     ];
     if (it().kind === "window") out.push(selectField({ label: "Covering", key, options: () => names(K.COVERS), get: () => it().cover, set: set("cover") }));
@@ -1688,7 +1688,7 @@ const Core = (() => {
   let recTimer = 0;
   function refresh(delay) {
     const cfg = K.makeCfg(shared(), layout());
-    an = frozen ? K.analyse(cfg, frozen.ideal, frozen.subs) : K.analyse(cfg);
+    an = frozen ? K.analyze(cfg, frozen.ideal, frozen.subs) : K.analyze(cfg);
     if (!an.moved) view = "user";
     setup = view === "rec" ? an.rec : an.user;
     person = clamp(person, 0, cfg.people - 1);
@@ -1739,11 +1739,11 @@ const Core = (() => {
     $("personH").textContent = `Person ${person + 1}`;
     $("moveH").textContent = `Move person ${person + 1}`;
     put($("whoBtns"), Array.from({ length: n }, (_, i) => `<button class="btn" type="button" data-act="person" data-v="${i}" data-k="p${i}" aria-pressed="${i === person}">Person ${i + 1}</button>`).join(""));
-    const box = (t, v) => `<div>${t}<b>${Math.round(v)}</b>${K.label(v)}</div>`, colour = { size: "picture", offScore: "picture", tilt: "picture", view: "picture", glare: "picture", dialogue: "primary", surround: "surround", overhead: "height", bass: "bass" };
+    const box = (t, v) => `<div>${t}<b>${Math.round(v)}</b>${K.label(v)}</div>`, color = { size: "picture", offScore: "picture", tilt: "picture", view: "picture", glare: "picture", dialogue: "primary", surround: "surround", overhead: "height", bass: "bass" };
     const fx = K.effects(an, setup, person);
     put($("person"), `<div class="scores">${box("Overall", s.overall)}${box("Picture", s.picture)}${box("Sound", s.sound)}</div>` +
       `<h3>What this seat does</h3>` + (fx.length ? `<ul class="list">${fx.map((e) => `<li><b>${esc(e.title)}.</b> ${esc(e.text)}</li>`).join("")}</ul>` : `<p>Picture and sound are both on target here.</p>`) +
-      `<h3>Score by part</h3><ul class="parts">${K.PARTS.map(([k, t]) => `<li><span>${t}</span><span class="num">${grade(s[k])}</span><span class="bar" aria-hidden="true"><i style="width:${s[k]}%;--c:var(--${colour[k]})"></i></span></li>`).join("")}</ul>`);
+      `<h3>Score by part</h3><ul class="parts">${K.PARTS.map(([k, t]) => `<li><span>${t}</span><span class="num">${grade(s[k])}</span><span class="bar" aria-hidden="true"><i style="width:${s[k]}%;--c:var(--${color[k]})"></i></span></li>`).join("")}</ul>`);
   }
 
   function renderAdvice() {
@@ -1766,7 +1766,7 @@ const Core = (() => {
 
   function renderTables() {
     const { cfg, ideal, user, rec } = an;
-    put($("everyone"), `<table><thead><tr>${["Person", "Distance", "Screen fills", "Off centre", "Picture", "Sound", "Weakest part"].map((t) => `<th scope="col">${t}</th>`).join("")}</tr></thead><tbody>${setup.scores.list.map((s, i) => { const w = K.weakest(s); return `<tr data-on="${i === person ? 1 : 0}"><th scope="row">${i + 1}</th><td>${fmt(s.distance)}</td><td>${Math.round(s.angle)}°</td><td>${Math.round(s.offAxis)}°</td><td>${grade(s.picture)}</td><td>${grade(s.sound)}</td><td>${w[1]}, ${Math.round(s[w[0]])}</td></tr>`; }).join("")}</tbody></table>`);
+    put($("everyone"), `<table><thead><tr>${["Person", "Distance", "Screen fills", "Off center", "Picture", "Sound", "Weakest part"].map((t) => `<th scope="col">${t}</th>`).join("")}</tr></thead><tbody>${setup.scores.list.map((s, i) => { const w = K.weakest(s); return `<tr data-on="${i === person ? 1 : 0}"><th scope="row">${i + 1}</th><td>${fmt(s.distance)}</td><td>${Math.round(s.angle)}°</td><td>${Math.round(s.offAxis)}°</td><td>${grade(s.picture)}</td><td>${grade(s.sound)}</td><td>${w[1]}, ${Math.round(s[w[0]])}</td></tr>`; }).join("")}</tbody></table>`);
     const cols = [["Ideal seat", ideal], [cfg.placed ? "Your seat, your speakers" : "Your seat, nothing else moved", user], ["Your seat, recommended spots", rec]], avg = (s, k) => K.mean(s.scores.list, (v) => v[k]);
     const rows = [["Distance", (s) => fmt(dist(s.seat, K.screenAt(cfg, 0).center))], ["Screen fills", (s) => `${Math.round(avg(s, "angle"))}°`], ["Picture", (s) => grade(s.scores.picture)], ["Sound", (s) => grade(s.scores.sound)], ["Overall", (s) => grade(s.scores.overall)],
       ["Voices", (s) => grade(avg(s, "dialogue"))], ["Surround", (s) => grade(avg(s, "surround"))], ["Overhead effects", (s) => grade(avg(s, "overhead"))], ["Bass", (s) => grade(avg(s, "bass"))]];
@@ -1999,7 +1999,7 @@ const Core = (() => {
     if (differs) { const k = Math.tan(im.angle * rad) / Math.tan(ms.angle * rad); s += poly([Q(0, 0, k), Q(1, 0, k), Q(1, 1, k), Q(0, 1, k)], `fill="none" stroke="var(--fg)" stroke-width="2" stroke-dasharray="7 5"`); }
     view.setAttribute("viewBox", `0 0 ${W} ${H}`); view.style.width = "100%"; view.innerHTML = s + "</g>";
     $("seatH").textContent = `View from seat ${person + 1}`;
-    $("seatDesc").textContent = `The ${size}-inch screen fills ${Math.round(ms.angle)}° of your view from ${fmt(ms.distance)}, ${Math.round(ms.offAxis)}° off centre.` + (ms.hidden > 0.02 ? ` ${upper(K.itemName(ms.hiddenBy))} hides ${Math.round(ms.hidden * 100)}% of it.` : "") + (differs ? ` The dashed outline is its size from the ideal seat, ${Math.round(im.angle)}°.` : "");
+    $("seatDesc").textContent = `The ${size}-inch screen fills ${Math.round(ms.angle)}° of your view from ${fmt(ms.distance)}, ${Math.round(ms.offAxis)}° off center.` + (ms.hidden > 0.02 ? ` ${upper(K.itemName(ms.hiddenBy))} hides ${Math.round(ms.hidden * 100)}% of it.` : "") + (differs ? ` The dashed outline is its size from the ideal seat, ${Math.round(im.angle)}°.` : "");
   }
 
   /* ---------- from the side ---------- */
@@ -2025,7 +2025,7 @@ const Core = (() => {
     const e = $("side");
     e.setAttribute("viewBox", `0 0 ${f1(W)} ${f1(H)}`); e.setAttribute("width", f1(W)); e.setAttribute("height", f1(H)); e.innerHTML = g;
     const v = Math.round(ms.vertical);
-    $("sideDesc").textContent = `The screen centre is ${v === 0 ? "level with your eyes" : `${Math.abs(v)}° ${v > 0 ? "above" : "below"} eye level`}.` + (ms.ceilingAngle !== null ? ` Height effects bounce off the ceiling and reach you from ${Math.round(ms.ceilingAngle)}° up${flat ? "" : ", weakened by this ceiling"}.` : "");
+    $("sideDesc").textContent = `The screen center is ${v === 0 ? "level with your eyes" : `${Math.abs(v)}° ${v > 0 ? "above" : "below"} eye level`}.` + (ms.ceilingAngle !== null ? ` Height effects bounce off the ceiling and reach you from ${Math.round(ms.ceilingAngle)}° up${flat ? "" : ", weakened by this ceiling"}.` : "");
   }
 
   /* ---------- dragging ---------- */
